@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net/netip"
 	"strconv"
 	"time"
 
@@ -130,7 +131,38 @@ func addRangeAccessSubnet(spec *model.VictimSpec, challenge model.Challenge, vic
 		ExcludeIps:   []string{gateway.Network.IP},
 		NetAttachDef: &model.NetAttachDef{Name: fmt.Sprintf("nad-%d-%d-%s", victim.ChallengeID, victim.UserID.V, utils.RandHexStr(6))},
 	})
+	if !spec.SharedPod || len(spec.Pods) == 0 {
+		return model.SuccessRetVal()
+	}
+	// 节点共享一个 Pod 时只有一个地址,把它挂到接入网段上,
+	// 跳板与选手才知道去哪里找节点。
+	address, ret := sharedPodAddress(gateway)
+	if !ret.OK {
+		return ret
+	}
+	spec.Pods[0].Networks = append(spec.Pods[0].Networks, model.Network{
+		Definition: gateway.Subnet,
+		Attachment: model.NetworkAttachment{Name: gateway.Subnet.Name, IP: address},
+	})
 	return model.SuccessRetVal()
+}
+
+// sharedPodAddress 给共享 Pod 的节点挑接入网段上的地址。
+// 网关与网关地址已经占用,取网段里第一个没用掉的地址。
+func sharedPodAddress(gateway model.RangeGateway) (string, model.RetVal) {
+	prefix, err := netip.ParsePrefix(gateway.Subnet.CIDR)
+	if err != nil {
+		return "", model.FailRetVal(i18n.Model.CreateError, "RangeAccessNetwork", gateway.Subnet.CIDR, err)
+	}
+	used := map[string]bool{gateway.Subnet.Gateway: true, gateway.Network.IP: true}
+	address := prefix.Masked().Addr().Next()
+	for prefix.Contains(address) && used[address.String()] {
+		address = address.Next()
+	}
+	if !prefix.Contains(address) {
+		return "", model.FailRetVal(i18n.Model.CreateError, "RangeAccessNetwork", gateway.Subnet.CIDR, nil)
+	}
+	return address.String(), model.SuccessRetVal()
 }
 
 // syncRangeTeamFlags 把队伍在该题的答案同步成实例里的取值。

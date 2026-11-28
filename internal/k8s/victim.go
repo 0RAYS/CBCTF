@@ -354,10 +354,19 @@ func createVictimNetworkResources(
 		return nil
 	}
 
-	if victim.Spec.NetworkPlan.Name == "" {
+	if victim.Spec.SharedPod {
 		// 共享 Pod 网络下所有容器共用一个 Pod，出站策略取所有条目的并集。
+		// 所在网段始终放行，否则跳板与同网段的容器互相不可达。
+		subnetCIDRs := make([]string, 0)
+		for _, podSpec := range victim.Spec.Pods {
+			for _, network := range podSpec.Networks {
+				if network.Definition.CIDR != "" {
+					subnetCIDRs = append(subnetCIDRs, network.Definition.CIDR)
+				}
+			}
+		}
 		wg.Go(func() error {
-			return createNetworkPolicy(labels, "", nil, nil, nil)
+			return createNetworkPolicy(labels, "", subnetCIDRs, nil, nil)
 		})
 	} else {
 		subnetCIDRByName := make(map[string]string)

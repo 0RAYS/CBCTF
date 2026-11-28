@@ -268,6 +268,8 @@ type VictimSpec struct {
 	NetworkPolicies NetworkPolicies `json:"network_policies"`
 	FrpEnabled      bool            `json:"frp_enabled"`
 	Routes          []RouteLink     `json:"routes"`
+	// SharedPod 表示所有容器合并在同一个 Pod 里,策略按整块 Pod 汇总。
+	SharedPod bool `json:"shared_pod"`
 }
 
 type VictimResources struct {

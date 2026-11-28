@@ -122,6 +122,23 @@ func (v Victim) RemoteAddr() []string {
 		}
 		data = append(data, addr)
 	}
+	// 共享 Pod 的靶场节点没有各自的地址,选手看到的是节点 Pod 在接入网段上的地址。
+	if v.IsRange() && v.Spec.SharedPod {
+		for _, pod := range v.Spec.Pods {
+			for _, network := range pod.Networks {
+				if network.Attachment.IP == "" {
+					continue
+				}
+				if len(pod.ServicePorts) == 0 {
+					data = append(data, fmt.Sprintf("tcp://%s", network.Attachment.IP))
+					continue
+				}
+				for _, port := range pod.ServicePorts {
+					data = append(data, fmt.Sprintf("%s://%s:%d", strings.ToLower(port.Protocol), network.Attachment.IP, port.Port))
+				}
+			}
+		}
+	}
 	return data
 }
 

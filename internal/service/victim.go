@@ -159,6 +159,7 @@ func buildVictimSpec(_ *gorm.DB, victim model.Victim, source victimSpecSource) (
 			}
 		}
 		spec.Pods = append(spec.Pods, mergedPod)
+		spec.SharedPod = true
 		return spec, model.SuccessRetVal()
 	}
 
