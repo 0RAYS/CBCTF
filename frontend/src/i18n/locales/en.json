@@ -1331,7 +1331,6 @@
       "contestSearch": {
         "placeholder": "Search contests...",
         "all": "All contests",
-        "selected": "Selected",
         "empty": "No contest matches this search"
       },
       "copy": {
