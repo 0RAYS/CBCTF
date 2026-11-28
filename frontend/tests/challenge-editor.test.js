@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {
     createGuideConfig,
     createGuideGroup,
+    createGuideRange,
     createGuideService,
     createGuideUser,
     createGuideWriteFile,
     getGuideServiceTargets,
+    guideConfigForMode,
     modeSupportsRange,
     normalizeGuideConfigForMode,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
@@ -951,6 +953,23 @@ test('only the vpc and vm modes carry networks and a range topology', () => {
   assert.equal(modeSupportsRange('pod'), false);
   assert.equal(modeSupportsRange('vpc'), true);
   assert.equal(modeSupportsRange('vm'), true);
+});
+
+test('a new challenge enables the range topology in the vm mode only', () => {
+  const config = { ...createGuideConfig(), services: [service({ name: 'node' })] };
+  const vm = guideConfigForMode(config, 'vm', true);
+  assert.ok(vm.range);
+  assert.equal(vm.range.gateway, '');
+  assert.equal(vm.range.leaseDuration, 7200);
+  assert.equal(guideConfigForMode(config, 'vpc', true).range, null);
+  assert.equal(guideConfigForMode(config, 'vm', false).range, null);
+  const declared = { ...config, range: createGuideRange() };
+  assert.equal(guideConfigForMode(declared, 'vm', true).range, declared.range);
+});
+
+test('the range gateway defaults to the first service', () => {
+  assert.equal(createGuideRange([{ name: 'jumper' }]).gateway, 'jumper');
+  assert.equal(createGuideRange().gateway, '');
 });
 
 test('the shared pod keeps only the gateway network the mode allows', () => {

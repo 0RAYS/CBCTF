@@ -414,6 +414,7 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | 位置 | 行为 |
 |------|------|
 | 顶部形态选择 | `pod` / `vpc` / `vm` 三个按钮，切换后立即重算字段与校验 |
+| 形态默认值 | 新建题目切到虚拟机形态时自动启用靶场拓扑，网关留空由作者指定；VPC 形态默认不启用 |
 | `pod` 形态 | 不显示网段选择与虚拟机开关；表单保存时只输出跳板用到的网段 |
 | `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示 |
 | `vm` 形态 | 虚拟机开关隐藏（节点一定是虚拟机），每个 service 必须填 MAC 与 `mem_limit` |
