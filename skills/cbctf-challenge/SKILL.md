@@ -51,7 +51,7 @@
 | `x-fixed-flags` | 声明环境里已有的 flag | `[{name, value}]`，不注入环境，只用于判定 |
 | `x-kubevirt` | 该 service 是虚拟机 | `true`；vm 形态下非跳板 service 必填 |
 | `x-boot` | 虚拟机引导 | `{bootloader: efi|bios, secure_boot: bool}` |
-| `x-cloudinit` | 虚拟机 cloud-init | 见 4.4 |
+| `x-cloudinit` | 虚拟机 cloud-init | 见 2.6 |
 | `x-role` | 靶场节点角色 | `node` / `router` / `gateway`，仅靶场题可用 |
 
 ### 2.3 三种形态的差异
@@ -69,6 +69,7 @@
 `port %d conflicts with service %s in the shared pod`。
 
 **靶场跳板例外**：靶场题的 `x-range.gateway` service 是平台固定的跳板容器，它独占接入网段，不受形态约束（共享 Pod 形态的靶场题仍需在 `networks` 里声明接入网段）。
+
 ### 2.4 网段与地址规则
 
 网段定义（顶层 `networks`）：
@@ -123,6 +124,41 @@ service 侧挂载：
 - 容器题目（非靶场题）**至少要暴露一个端口**，否则报 `Container challenges must expose at least one port`。
 - 对外暴露由平台完成（NodePort / FRP），作者不需要写 NodePort、hostPort 或 frpc 配置。
 
+### 2.6 cloud-init 字段
+
+只有虚拟机（`x-kubevirt: true`）能写 `x-cloudinit`：
+
+```yaml
+    x-cloudinit:
+      users:
+        - name: ctf
+          gecos: CTF User
+          groups: [sudo]
+          sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+          shell: /bin/bash
+          homedir: /home/ctf
+          lock_passwd: false
+          passwd: "hashed"
+          plain_text_passwd: ctfpassword
+          ssh_authorized_keys: [ssh-ed25519 AAAA...]
+          no_create_home: false
+          system: false
+      groups:
+        - name: ctf
+          members: [ctf]
+      write_files:
+        - path: /flag
+          content: uuid{}
+          owner: root:root
+          permissions: "0400"
+          encoding: text/plain
+          append: false
+          defer: false
+      ssh_authorized_keys: [ssh-ed25519 AAAA...]
+```
+
+`write_files[*].content` 支持 flag 模板；`users[*].passwd` 是 shadow 格式的哈希，`plain_text_passwd` 是明文。
+
 ---
 
 ## 三、Flag 规范
@@ -132,7 +168,7 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
 | 语法 | 行为 | 示例 |
 |------|------|------|
 | `static{...}` | 所有队伍相同，内容就是花括号里的文本 | `static{this_is_the_flag}` |
-| `leet{...}` | 每队独立，花括号内文本做可读性变异 | `leet{find_the_key}` |
+| `leet{...}` | 每队独立，逐字符随机替换成同形字符（`a`→`@`/`4`，`0`→`O` 等） | `leet{find_the_key}` |
 | `uuid{}` | 每队随机 UUID v4，花括号留空 | `uuid{}` |
 
 三种写法在实例创建时渲染成实际值，队伍领取实例时拿到的是渲染后的值。
@@ -145,7 +181,7 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
         value: static{d41d8cd98f00b204e9800998ecf8427e}
 ```
 
-固定 flag 不注入环境，队伍提交的答案就是申明值。
+固定 flag 不注入环境，队伍提交的答案就是申明值渲染后的文本（`static{}` 取字面量，比赛中不加比赛前缀）。
 
 ---
 
@@ -157,13 +193,15 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
 
 | 字段 | 说明 | 默认 |
 |------|------|------|
-| `pool_size` | 常驻就绪实例数，租约结束销毁实例并补建 | 无默认，必填 |
-| `max_leased` | 同时可租出的实例数上限 | 平台默认 |
+| `pool_size` | 常驻就绪实例数，租约结束销毁实例并补建 | 0 表示不预热 |
+| `max_leased` | 同时可租出的实例数上限 | 0 表示不限 |
 | `lease_duration` | 单次租约时长（秒） | 7200（2 小时） |
 | `gateway` | 玩家跳板对应的 service 名 | 必填 |
-| `access_network` | 玩家接入网段名 | 必填 |
+| `access_network` | 玩家接入网段名 | 省略时取网关唯一的网段 |
 | `ssh_user` | 跳板登录用户 | `ctfer` |
 | `routes` | 网段间三层互通关系 `[{from, to}]`，双向 | 无 |
+
+互通是逐跳的：接入网段只连到 `internal` 时，选手到第三个网段要经 `internal` 转发；接入网段没有和任何网段互通、而节点又不在接入网段上，平台会拒绝这份配置（`x-range access network %s must be connected by a route`）。
 
 ### 4.2 节点角色（service 的 x-role）
 
@@ -194,9 +232,7 @@ x-range:
 
 services:
   jumper:
-    # 镜像可以留空，平台会用 k8s.range.jumper_image 补上
-    ports:
-      - "22:22"
+    # 镜像与端口都不用写：镜像由平台补上，SSH 端口固定 22
     networks:
       access:
         ipv4_address: 192.168.99.254
@@ -223,6 +259,13 @@ networks:
 ```
 
 玩家拿到的是跳板的 SSH 地址、登录用户与平台下发的私钥；题目环境里的 flag 与凭据按普通容器题目注入，跳板本身是干净的 SSH 容器。
+
+靶场题的节点可以两种写法二选一：
+
+- **各自选网段**：每个节点挂自己的网段，跨网段靠 `x-range.routes` 声明互通；
+- **全部共享一个 Pod**：节点都不选网段时，平台把它们合并进同一个 Pod，容器之间走 `127.0.0.1`，选手经集群网络访问。
+
+只选一部分节点（有的选网段、有的不选）会被平台拒绝；虚拟机需要网卡，不能落在共享 Pod 里。虚拟机节点的端口不对外暴露，出题人写的端口声明会被忽略。
 
 ---
 
