@@ -72,21 +72,23 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
 创建容器题时，通过 Compose 配置选择网络模式：
 
-| 模式      | 判断条件              | 说明                              |
-| ------- | ----------------- | ------------------------------- |
-| **Pod** | 未配置 `networks` 字段 | 使用默认网络，容器间可直接通信                 |
-| **VPC** | 配置了 `networks` 字段 | 基于 Kube-OVN 的 VPC 网络隔离，需手动指定 IP |
+| 模式      | 声明方式          | 说明                              |
+| ------- | ------------- | ------------------------------- |
+| **Pod** | `x-mode: pod` | 所有容器在同一个 Pod 内运行，共享网络命名空间       |
+| **VPC** | `x-mode: vpc` | 基于 Kube-OVN 的 VPC 网络隔离，需手动指定 IP |
+| **VM**  | `x-mode: vm`  | 每个 service 一台 KubeVirt 虚拟机      |
+
+形态由 Compose 顶层的 `x-mode` 显式声明，缺失时平台拒绝保存题目。
 
 ### 配置示例
 
 **Pod 模式**
 
 ```yaml
-version: '3'
+x-mode: pod
 services:
   web:
     image: nginx:alpine
-    x-kubevirt: false
     ports:
       - "80:80"
 ```
@@ -96,7 +98,7 @@ services:
 **VPC 模式（含 KubeVirt 虚拟机）**
 
 ```yaml
-version: '3'
+x-mode: vpc
 services:
   web:
     # 替换为自行制作的可启动 containerDisk 镜像，普通 nginx 镜像不能启动虚拟机
