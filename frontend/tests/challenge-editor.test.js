@@ -34,25 +34,29 @@ const service = (overrides = {}) => ({
   ports: [{ published: 'http', target: '80', protocol: 'tcp' }],
   ...overrides,
 });
-const sharedConfig = () => ({ services: [service()], networks: [] });
+const sharedConfig = () => ({ mode: 'pod', modeExplicit: true, services: [service()], networks: [] });
 const vpcConfig = () => ({
+  mode: 'vpc',
+  modeExplicit: true,
   services: [service({ networks: [{ name: 'lan', ipv4Address: '10.1.0.2', macAddress: '' }] })],
   networks: [{ name: 'lan', subnet: '10.1.0.0/24', gateway: '10.1.0.1' }],
 });
 const errorKey = (key) => `admin.challengeModal.composeGuide.validation.${key}`;
 
-test('guide factories do not share nested state; mode normalization only disables VMs', () => {
+test('guide factories do not share nested state; mode normalization follows the declared mode', () => {
   const first = createGuideService();
   first.userData.users.push(createGuideUser());
   assert.deepEqual(createGuideService().userData.users, []);
-  assert.deepEqual(createGuideConfig(), { services: [], networks: [], range: null });
-  const config = { services: [service({ kubeVirt: true, bootloader: 'efi' })], networks: [] };
+  assert.deepEqual(createGuideConfig(), { mode: 'pod', modeExplicit: false, services: [], networks: [], range: null });
+  const config = { mode: 'pod', services: [service({ kubeVirt: true, bootloader: 'efi' })], networks: [] };
   const normalized = normalizeGuideConfigForMode(config);
   assert.equal(normalized.services[0].kubeVirt, false);
   assert.equal(normalized.services[0].bootloader, 'efi');
   assert.equal(config.services[0].kubeVirt, true);
   const vpc = vpcConfig();
-  assert.equal(normalizeGuideConfigForMode(vpc), vpc);
+  assert.equal(normalizeGuideConfigForMode(vpc).services[0].kubeVirt, false);
+  const vm = normalizeGuideConfigForMode({ ...vpc, mode: 'vm' });
+  assert.equal(vm.services[0].kubeVirt, true);
 });
 
 test('shared Compose serialization retains field ordering and x-volumes flag defaults', () => {
@@ -70,6 +74,7 @@ test('shared Compose serialization retains field ordering and x-volumes flag def
   assert.equal(
     yaml,
     [
+      'x-mode: pod',
       'services:',
       '  web:',
       '    container_name: web-container',
@@ -170,12 +175,13 @@ test('serializer omits incomplete list entries and VM-only fields in shared mode
   assert.ok(!yaml.includes('x-cloudinit'));
   assert.ok(!yaml.includes('environment:'));
   assert.ok(!yaml.includes('x-volumes:'));
-  assert.equal(buildGuidedComposeYaml(createGuideConfig()), 'services:');
+  assert.equal(buildGuidedComposeYaml(createGuideConfig()), 'x-mode: pod\nservices:');
 });
 
 test('parser accepts supported handwritten short ports, mapping environment, comments and CRLF', () => {
   const yaml = [
     '# handwritten',
+    'x-mode: pod',
     'services:',
     '  web:',
     '    image: nginx:alpine # image',
@@ -223,7 +229,10 @@ for (const [name, yaml, expected, line] of [
 
 test('missing services remains a parse error distinct from guide validation', () => {
   assert.deepEqual(parseComposeYamlToGuideConfig('').errors, [errorKey('servicesMissing')]);
-  assert.deepEqual(validateGuidedCompose(createGuideConfig()).fields, { services: [errorKey('serviceRequired')] });
+  assert.deepEqual(validateGuidedCompose(createGuideConfig()).fields, {
+    services: [errorKey('serviceRequired')],
+    mode: [errorKey('modeRequired')],
+  });
 });
 
 test('validation retains indexed service and list field errors', () => {
@@ -267,6 +276,8 @@ test('validation retains indexed service and list field errors', () => {
 
 test('validation enforces required open ports and duplicate service/container names', () => {
   const config = {
+    mode: 'pod',
+    modeExplicit: true,
     services: [service({ ports: [], containerName: 'same' }), service({ ports: [], containerName: 'same' })],
     networks: [],
   };
@@ -302,7 +313,7 @@ test('network definition and selection errors retain their original paths', () =
   config.networks.push({ ...config.networks[0] });
   let fields = validateGuidedCompose(config).fields;
   assert.deepEqual(fields['network.1.name'], [errorKey('networkDefinitionNameUnique')]);
-  assert.deepEqual(fields['network.1.subnet'], [errorKey('subnetUnique')]);
+  assert.deepEqual(fields['network.1.subnet'], [errorKey('subnetUnique'), errorKey('subnetOverlaps')]);
   assert.deepEqual(fields['network.1.gateway'], [errorKey('gatewayUnique')]);
   config.networks = [{ name: '', subnet: '', gateway: '' }];
   fields = validateGuidedCompose(config).fields;
@@ -313,7 +324,7 @@ test('network definition and selection errors retain their original paths', () =
   config.networks = [{ name: 'lan', subnet: 'bad', gateway: 'bad' }];
   fields = validateGuidedCompose(config).fields;
   assert.deepEqual(fields['network.0.subnet'], [errorKey('subnetInvalid')]);
-  assert.deepEqual(fields['network.0.gateway'], [errorKey('gatewayInvalid'), errorKey('gatewayUnique')]);
+  assert.deepEqual(fields['network.0.gateway'], [errorKey('gatewayInvalid')]);
   config.networks[0] = { name: 'lan', subnet: '10.1.0.0/24', gateway: '10.2.0.1' };
   assert.deepEqual(validateGuidedCompose(config).fields['network.0.gateway'], [errorKey('gatewayOutOfSubnet')]);
   config.services[0].networks = [];
@@ -631,6 +642,7 @@ test('serializer preserves existing quote and backslash escaping for list values
 });
 
 const rangeYaml = [
+  'x-mode: vpc',
   'x-range:',
   '  pool_size: 4',
   '  max_leased: 20',
@@ -701,7 +713,8 @@ test('range topology survives a serializer round trip', () => {
   parsed.config.services[0].role = 'gateway';
   parsed.config.services[1].role = 'node';
   const yaml = buildGuidedComposeYaml(parsed.config);
-  assert.ok(yaml.startsWith('x-range:\n'));
+  assert.ok(yaml.startsWith('x-mode: vpc\n'));
+  assert.ok(yaml.includes('x-range:\n'));
   assert.ok(yaml.includes('  gateway: jumper'));
   assert.ok(yaml.includes('    - from: internal'));
   assert.ok(yaml.includes('    x-role: gateway'));
@@ -716,6 +729,7 @@ test('range topology survives a serializer round trip', () => {
 
 test('range nodes may share one pod without selecting a network', () => {
   const yaml = [
+    'x-mode: pod',
     'x-range:',
     '  gateway: jumper',
     '  access_network: access',
@@ -772,6 +786,8 @@ test('fixed flags survive a parser and serializer round trip', () => {
 
 test('the range gateway takes its image from the platform', () => {
   const config = {
+    mode: 'pod',
+    modeExplicit: true,
     services: [service({ name: 'jumper', image: '', ports: [] })],
     networks: [],
     range: {
@@ -795,6 +811,8 @@ test('range routes accept the flow mapping notation', () => {
 
 test('range validation mirrors the backend topology constraints', () => {
   const config = {
+    mode: 'vpc',
+    modeExplicit: true,
     services: [
       service({ name: 'jumper', ports: [], networks: [{ name: 'mgmt', ipv4Address: '192.168.99.254' }] }),
       service({ name: 'web', role: 'gateway', networks: [{ name: 'internal', ipv4Address: '10.10.0.2' }] }),
@@ -835,6 +853,8 @@ test('range validation mirrors the backend topology constraints', () => {
 
 test('range challenges may hide their ports and need x-range for roles', () => {
   const config = {
+    mode: 'pod',
+    modeExplicit: true,
     services: [service({ ports: [] })],
     networks: [],
     range: {
@@ -852,4 +872,76 @@ test('range challenges may hide their ports and need x-range for roles', () => {
   assert.deepEqual(validateGuidedCompose(withoutRange).fields['service.0.role'], [
     errorKey('rangeRoleRequiresRange'),
   ]);
+});
+
+test('the challenge mode is declared by x-mode and survives a serializer round trip', () => {
+  const yaml = [
+    'x-mode: vm',
+    'services:',
+    '  guest:',
+    '    image: quay.io/kubevirt/demo:1',
+    '    mem_limit: 1g',
+  ].join('\n');
+  const parsed = parseComposeYamlToGuideConfig(yaml);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.config.mode, 'vm');
+  assert.equal(parsed.config.modeExplicit, true);
+  const built = buildGuidedComposeYaml(parsed.config);
+  assert.ok(built.startsWith('x-mode: vm\n'));
+  assert.equal(parseComposeYamlToGuideConfig(built).config.mode, 'vm');
+});
+
+test('a compose without x-mode is inferred and reported as missing the declaration', () => {
+  const parsed = parseComposeYamlToGuideConfig('services:\n  web:\n    image: nginx\n');
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.config.mode, 'pod');
+  assert.equal(parsed.config.modeExplicit, false);
+  assert.deepEqual(validateGuidedCompose(parsed.config).fields.mode, [errorKey('modeRequired')]);
+  const invalid = parseComposeYamlToGuideConfig('x-mode: hypervisor\nservices:\n  web:\n    image: nginx\n');
+  assert.equal(invalid.ok, false);
+  assert.ok(invalid.errors.includes(errorKey('modeInvalid')));
+});
+
+test('the mode decides which service fields are legal', () => {
+  const pod = sharedConfig();
+  pod.services.push(service({ name: 'db', ports: [] }));
+  assert.deepEqual(validateGuidedCompose(pod).fields['service.1.networks'], undefined);
+  const podWithVm = { ...pod, services: [service({ kubeVirt: true, memLimit: '1g' })] };
+  assert.deepEqual(validateGuidedCompose(podWithVm).fields['service.0.kubeVirt'], [errorKey('serviceVirtualNotAllowed')]);
+  const vm = vpcConfig();
+  vm.mode = 'vm';
+  assert.deepEqual(validateGuidedCompose(vm).fields['service.0.kubeVirt'], [errorKey('serviceVirtualRequired')]);
+  const podWithNetwork = sharedConfig();
+  podWithNetwork.services[0].networks = [{ name: 'lan', ipv4Address: '10.1.0.2', macAddress: '' }];
+  assert.deepEqual(validateGuidedCompose(podWithNetwork).fields['service.0.networks'], [errorKey('serviceNetworkNotAllowed')]);
+  const podWithNetworks = sharedConfig();
+  podWithNetworks.networks = [{ name: 'lan', subnet: '10.1.0.0/24', gateway: '10.1.0.1' }];
+  assert.deepEqual(validateGuidedCompose(podWithNetworks).fields.mode, [errorKey('modeNetworksNotAllowed')]);
+});
+
+test('the shared pod rejects a port that another service already listens on', () => {
+  const config = sharedConfig();
+  config.services.push(service({ name: 'db', ports: [{ published: '', target: '80', protocol: 'tcp' }] }));
+  assert.deepEqual(validateGuidedCompose(config).fields['service.1.ports.0.target'], [errorKey('portTargetSharedPodUnique')]);
+});
+
+test('network validation rejects addresses outside the subnet, reserved addresses and duplicate MACs', () => {
+  const config = vpcConfig();
+  config.services[0].networks[0].ipv4Address = '10.2.0.2';
+  assert.deepEqual(validateGuidedCompose(config).fields['service.0.networks.0.ipv4Address'], [errorKey('ipOutOfSubnet')]);
+  config.services[0].networks[0].ipv4Address = '10.1.0.1';
+  assert.deepEqual(validateGuidedCompose(config).fields['service.0.networks.0.ipv4Address'], [errorKey('ipUnique')]);
+  config.services[0].networks[0].ipv4Address = '10.1.0.0';
+  assert.deepEqual(validateGuidedCompose(config).fields['service.0.networks.0.ipv4Address'], [errorKey('ipReserved')]);
+  const mac = vpcConfig();
+  mac.services[0].networks[0].macAddress = '02:00:00:00:00:01';
+  mac.services.push(service({ name: 'other', networks: [{ name: 'lan', ipv4Address: '10.1.0.3', macAddress: '02:00:00:00:00:01' }] }));
+  assert.deepEqual(validateGuidedCompose(mac).fields['service.1.networks.0.macAddress'], [errorKey('macAddressUnique')]);
+});
+
+test('network definitions reject overlapping subnets', () => {
+  const config = vpcConfig();
+  config.networks.push({ name: 'wide', subnet: '10.1.0.0/16', gateway: '10.1.0.1' });
+  const fields = validateGuidedCompose(config).fields;
+  assert.ok(fields['network.1.subnet'].includes(errorKey('subnetOverlaps')));
 });
