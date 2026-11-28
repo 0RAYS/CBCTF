@@ -31,7 +31,7 @@ var rangeAliveStatuses = []string{
 // buildRangeSpec 构造池化靶场实例的规格。
 // flag 渲染进实例环境,取值随实例而定,队伍领取时按这个取值给答案。
 func buildRangeSpec(challenge model.Challenge, victim model.Victim, flags []victimFlagSpec, testMode bool) (model.VictimSpec, model.RetVal) {
-	template := model.ChallengeTemplate{Pods: make([]model.ChallengePodTemplate, 0, len(challenge.Template.Pods))}
+	template := model.ChallengeTemplate{Mode: challenge.Template.Mode, Pods: make([]model.ChallengePodTemplate, 0, len(challenge.Template.Pods))}
 	for _, pod := range challenge.Template.Pods {
 		if pod.Role == model.RangeGatewayRole {
 			continue

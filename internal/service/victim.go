@@ -36,17 +36,6 @@ func shuffleTeams(teams []model.Team) model.RetVal {
 	return model.SuccessRetVal()
 }
 
-func needVPC(pods []model.ChallengePodTemplate) bool {
-	for _, pod := range pods {
-		for _, network := range pod.Networks {
-			if network.Definition.CIDR != "" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // isKubeVirtTemplate 判断题目里的这个节点是否按虚拟机创建。
 func isKubeVirtTemplate(pod model.ChallengePodTemplate) bool {
 	return len(pod.Containers) > 0 && pod.Containers[0].KubeVirt
@@ -130,7 +119,8 @@ func buildVictimSpec(_ *gorm.DB, victim model.Victim, source victimSpecSource) (
 		containerFlags[key] = append(containerFlags[key], flag)
 	}
 	testMode := source.TestMode
-	if !needVPC(source.Template.Pods) {
+	// 共享 Pod 的题目所有容器合并成一个 Pod,策略按整块 Pod 汇总。
+	if source.Template.Mode == model.PodMode {
 		containerCount := 0
 		for _, podTemplate := range source.Template.Pods {
 			containerCount += len(podTemplate.Containers)

@@ -7,7 +7,8 @@ import (
 )
 
 func TestNativeVolumeCollectionKeepsComposeFlagsAndValidation(t *testing.T) {
-	compose := `services:
+	compose := `x-mode: pod
+services:
   web:
     image: alpine:latest
     ports: ["80"]

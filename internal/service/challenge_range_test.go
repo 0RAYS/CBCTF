@@ -9,7 +9,8 @@ import (
 	"CBCTF/internal/model"
 )
 
-const rangeCompose = `x-range:
+const rangeCompose = `x-mode: vpc
+x-range:
   pool_size: 3
   max_leased: 10
   lease_duration: 1800

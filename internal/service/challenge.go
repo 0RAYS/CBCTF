@@ -32,20 +32,38 @@ func invalidComposeYamlRetVal(err string) model.RetVal {
 	return model.FailRetVal(i18n.Model.Docker.InvalidComposeYaml, "DockerCompose", "", errors.New(err))
 }
 
+// challengeMode 读取 compose 顶层声明的题目形态。
+func challengeMode(project *types.Project) (model.ChallengeMode, model.RetVal) {
+	value, ok := project.Extensions[model.XModeExtension].(string)
+	if !ok || strings.TrimSpace(value) == "" {
+		return "", invalidComposeYamlRetVal("x-mode is required")
+	}
+	mode := model.ChallengeMode(strings.TrimSpace(value))
+	switch mode {
+	case model.PodMode, model.VPCMode, model.VMMode:
+		return mode, model.SuccessRetVal()
+	}
+	return "", invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s should be pod, vpc or vm", value))
+}
+
 func validateChallengeCompose(project *types.Project) model.RetVal {
 	if len(project.Services) == 0 {
 		return invalidComposeYamlRetVal("At least one service is required")
 	}
+	mode, ret := challengeMode(project)
+	if !ret.OK {
+		return ret
+	}
 
-	hasVpcNetworks := false
 	networkSubnets := make(map[string]struct{})
 	networkGateways := make(map[string]struct{})
+	networkCIDRs := make(map[string]netip.Prefix)
+	networkGatewayIPs := make(map[string]netip.Addr)
 	for _, network := range project.Networks {
 		name := strings.TrimSpace(strings.TrimPrefix(network.Name, project.Name+"_"))
 		if name == "" || name == "default" {
 			continue
 		}
-		hasVpcNetworks = true
 		if len(network.Ipam.Config) == 0 {
 			return invalidComposeYamlRetVal("Empty IPAM")
 		}
@@ -58,6 +76,17 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet must be unique", name))
 		}
 		networkSubnets[subnet] = struct{}{}
+		prefix, err := netip.ParsePrefix(subnet)
+		if err != nil {
+			return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet is invalid", name))
+		}
+		prefix = prefix.Masked()
+		for other, otherPrefix := range networkCIDRs {
+			if prefix.Overlaps(otherPrefix) {
+				return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet overlaps network %s", name, other))
+			}
+		}
+		networkCIDRs[name] = prefix
 		if gateway == "" {
 			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway is required", name))
 		}
@@ -65,6 +94,20 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway must be unique", name))
 		}
 		networkGateways[gateway] = struct{}{}
+		gatewayAddr, err := netip.ParseAddr(gateway)
+		if err != nil || !gatewayAddr.Is4() {
+			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway is invalid", name))
+		}
+		if !prefix.Contains(gatewayAddr) {
+			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway is outside subnet %s", name, subnet))
+		}
+		networkGatewayIPs[name] = gatewayAddr
+	}
+	if mode.UsesVpc() && len(networkCIDRs) == 0 {
+		return invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s requires custom networks", mode))
+	}
+	if mode == model.PodMode && len(networkCIDRs) > 0 && !rangeChallenge(project) {
+		return invalidComposeYamlRetVal("x-mode pod does not allow custom networks")
 	}
 
 	serviceNames := make(map[string]struct{})
@@ -72,10 +115,8 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 	nonKubeVirtServiceCount := 0
 	openPortCount := 0
 	assignedIPs := make(map[string]map[string]struct{})
-	sharedPodTargets, ret := rangeTargetsSharePod(project)
-	if !ret.OK {
-		return ret
-	}
+	assignedMACs := make(map[string]struct{})
+	sharedPodPorts := make(map[string]string)
 	gatewayKey := rangeGatewayKey(project)
 
 	for _, service := range project.Services {
@@ -101,8 +142,12 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			return model.FailRetVal(i18n.Model.Challenge.EmptyImage, "Challenge", "service="+label, nil)
 		}
 		kubeVirt, _ := service.Extensions[model.XKubeVirtExtension].(bool)
-		if kubeVirt && !hasVpcNetworks {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires VPC networks", label))
+		isGateway := name == gatewayKey
+		if kubeVirt && !mode.UsesVpc() {
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires x-mode vpc or vm", label))
+		}
+		if mode.UsesVm() && !isGateway && !kubeVirt {
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-mode vm requires x-kubevirt: true", label))
 		}
 		if _, ok := service.Extensions[model.XRoleExtension]; ok && !rangeChallenge(project) {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-role requires an x-range topology", label))
@@ -115,11 +160,6 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 		}
 		if kubeVirt && service.MemLimit == 0 {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s mem_limit is required when x-kubevirt is true", label))
-		}
-		// 共享 Pod 的靶场节点不占网段,虚拟机需要网卡,不能落在这里。
-		sharedPod := sharedPodTargets && name != gatewayKey
-		if kubeVirt && sharedPod {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires VPC networks", label))
 		}
 		if !kubeVirt {
 			nonKubeVirtServiceCount++
@@ -138,6 +178,14 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 				protocol := strings.TrimSpace(port.Protocol)
 				if protocol != "" && protocol != "tcp" && protocol != "udp" {
 					return invalidComposeYamlRetVal(fmt.Sprintf("%s port protocol should be tcp or udp", label))
+				}
+				// 共享 Pod 的容器共用一套网络,端口不能重复。
+				if mode == model.PodMode && !isGateway {
+					key := fmt.Sprintf("%d/%s", port.Target, strings.ToLower(protocol))
+					if other, ok := sharedPodPorts[key]; ok {
+						return invalidComposeYamlRetVal(fmt.Sprintf("%s port %d conflicts with service %s in the shared pod", label, port.Target, other))
+					}
+					sharedPodPorts[key] = label
 				}
 				openPortCount++
 			}
@@ -166,18 +214,17 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			}
 		}
 
-		if hasVpcNetworks && len(service.Networks) == 0 && !sharedPod {
+		if mode.UsesVpc() && !serviceSelectsNetwork(service) {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s choose a network and fill in IP after configuring custom networks", label))
 		}
-		if sharedPod {
-			// 共享 Pod 的节点不选网段,后面的网段校验对它没有意义。
-			continue
+		if mode == model.PodMode && !isGateway && serviceSelectsNetwork(service) {
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-mode pod does not allow a service to select a network", label))
 		}
 		serviceNetworkNames := make(map[string]struct{})
 		for networkName, network := range service.Networks {
 			// compose-go injects an implicit default network even when the YAML
 			// requests the shared Pod mode. It needs no static IP configuration.
-			if !hasVpcNetworks && networkName == "default" {
+			if !mode.UsesVpc() && networkName == "default" {
 				continue
 			}
 			if network == nil {
@@ -206,6 +253,17 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address must be unique within the same network", label, name))
 			}
 			assignedIPs[name][ipv4Address] = struct{}{}
+			if prefix, ok := networkCIDRs[name]; ok {
+				if !prefix.Contains(ip) {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is outside subnet %s", label, name, prefix))
+				}
+				if gatewayAddr, ok := networkGatewayIPs[name]; ok && gatewayAddr == ip {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is the gateway address", label, name))
+				}
+				if ip == prefix.Masked().Addr() || ip == prefixBroadcast(prefix) {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is a reserved subnet address", label, name))
+				}
+			}
 
 			macAddress := strings.TrimSpace(network.MacAddress)
 			if kubeVirt && macAddress == "" {
@@ -215,6 +273,10 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 				if _, err := net.ParseMAC(macAddress); err != nil {
 					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is invalid", label, name))
 				}
+				if _, ok := assignedMACs[macAddress]; ok {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address must be unique", label, name))
+				}
+				assignedMACs[macAddress] = struct{}{}
 			}
 		}
 	}
@@ -244,10 +306,15 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		model.XRangeExtension:      model.XRange{},
 		model.XRoleExtension:       "",
 		model.XFixedFlagsExtension: []model.XFixedFlag{},
+		model.XModeExtension:       "",
 	})
 	if err != nil {
 		log.Logger.Warningf("Failed to load DockerCompose: %v", err)
 		return model.ChallengeTemplate{}, nil, nil, model.FailRetVal(i18n.Common.UnknownError, "ChallengeTemplate", "", err)
+	}
+	mode, ret := challengeMode(project)
+	if !ret.OK {
+		return model.ChallengeTemplate{}, nil, nil, ret
 	}
 	if ret := validateChallengeCompose(project); !ret.OK {
 		return model.ChallengeTemplate{}, nil, nil, ret
@@ -260,12 +327,9 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 	if !ret.OK {
 		return model.ChallengeTemplate{}, nil, nil, ret
 	}
-	sharedPodTargets, ret := rangeTargetsSharePod(project)
-	if !ret.OK {
-		return model.ChallengeTemplate{}, nil, nil, ret
-	}
 
 	template := model.ChallengeTemplate{
+		Mode: mode,
 		Pods: make([]model.ChallengePodTemplate, 0, len(project.Services)),
 	}
 	flagOptions := make([]model.ChallengeFlag, 0)
@@ -298,7 +362,7 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 				seenPorts = append(seenPorts, target)
 			}
 		}
-		networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions, sharedPodTargets && rangeRole(rangeConfig, app) != model.RangeGatewayRole)
+		networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions, mode == model.PodMode && rangeRole(rangeConfig, app) != model.RangeGatewayRole)
 		if !ret.OK {
 			return model.ChallengeTemplate{}, nil, nil, ret
 		}
@@ -399,6 +463,16 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		}
 	}
 	return template, flagOptions, rangeConfig, model.SuccessRetVal()
+}
+
+// prefixBroadcast 返回网段的广播地址。
+func prefixBroadcast(prefix netip.Prefix) netip.Addr {
+	mask := net.CIDRMask(prefix.Bits(), 32)
+	addr := prefix.Masked().Addr().As4()
+	for i := range addr {
+		addr[i] |= ^mask[i]
+	}
+	return netip.AddrFrom4(addr)
 }
 
 func parseChallengeNetworks(networks types.Networks, prefix string) (map[string]model.NetworkDefinition, model.RetVal) {

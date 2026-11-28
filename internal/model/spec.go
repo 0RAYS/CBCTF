@@ -20,7 +20,26 @@ const (
 	XRangeExtension      = "x-range"
 	XRoleExtension       = "x-role"
 	XFixedFlagsExtension = "x-fixed-flags"
+	XModeExtension       = "x-mode"
 )
+
+// ChallengeMode 容器题目的运行形态，由 compose 顶层的 x-mode 显式声明。
+type ChallengeMode string
+
+const (
+	// PodMode 所有容器合并进同一个 Pod，共用一套网络。
+	PodMode ChallengeMode = "pod"
+	// VPCMode 每个容器独占一个 Pod，挂在自定义网段上。
+	VPCMode ChallengeMode = "vpc"
+	// VMMode 每个节点是一台虚拟机。
+	VMMode ChallengeMode = "vm"
+)
+
+// UsesVpc 形态是否需要自定义网段。
+func (m ChallengeMode) UsesVpc() bool { return m == VPCMode || m == VMMode }
+
+// UsesVm 形态的节点是否是虚拟机。
+func (m ChallengeMode) UsesVm() bool { return m == VMMode }
 
 type XVolume struct {
 	Path    string `yaml:"path"`
@@ -231,6 +250,7 @@ type ChallengePodTemplate struct {
 }
 
 type ChallengeTemplate struct {
+	Mode ChallengeMode           `json:"mode"`
 	Pods []ChallengePodTemplate `json:"pods"`
 }
 
@@ -291,7 +311,7 @@ type NodePortEndpoint struct {
 // 模板内含多层 slice / map，浅拷贝会让题库与比赛共享底层数组，改动一侧会污染另一侧。
 func (t ChallengeTemplate) DeepCopy() ChallengeTemplate {
 	if t.Pods == nil {
-		return ChallengeTemplate{}
+		return ChallengeTemplate{Mode: t.Mode}
 	}
 	pods := make([]ChallengePodTemplate, 0, len(t.Pods))
 	for _, pod := range t.Pods {
@@ -304,7 +324,7 @@ func (t ChallengeTemplate) DeepCopy() ChallengeTemplate {
 			Containers:   copyChallengeContainers(pod.Containers),
 		})
 	}
-	return ChallengeTemplate{Pods: pods}
+	return ChallengeTemplate{Mode: t.Mode, Pods: pods}
 }
 
 func copyChallengeContainers(containers []ChallengeContainerTemplate) []ChallengeContainerTemplate {

@@ -15,6 +15,12 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 	if rangeConfig != nil {
 		cfg.Extensions = types.Extensions{model.XRangeExtension: rangeConfig.XRange()}
 	}
+	if template.Mode != "" {
+		if cfg.Extensions == nil {
+			cfg.Extensions = types.Extensions{}
+		}
+		cfg.Extensions[model.XModeExtension] = string(template.Mode)
+	}
 
 	networks := make(map[string]model.NetworkDefinition)
 	for _, pod := range template.Pods {

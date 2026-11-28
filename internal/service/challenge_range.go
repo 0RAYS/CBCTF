@@ -36,29 +36,6 @@ func serviceSelectsNetwork(service types.ServiceConfig) bool {
 	return false
 }
 
-// rangeTargetsSharePod 判断靶场题的节点是否共享一个 Pod。
-// 节点都不选网段时共享一个 Pod,只选一部分是作者写漏了。
-func rangeTargetsSharePod(project *types.Project) (bool, model.RetVal) {
-	gateway := rangeGatewayKey(project)
-	if gateway == "" {
-		return false, model.SuccessRetVal()
-	}
-	targets, selected := 0, 0
-	for _, service := range project.Services {
-		if service.Name == gateway {
-			continue
-		}
-		targets++
-		if serviceSelectsNetwork(service) {
-			selected++
-		}
-	}
-	if selected > 0 && selected != targets {
-		return false, invalidComposeYamlRetVal("Range services must all select a network or all share one pod")
-	}
-	return targets > 0 && selected == 0, model.SuccessRetVal()
-}
-
 // definedNetworkNames 返回 compose 中定义的自定义网段名。
 // compose 会给网段名加上项目名前缀,作者在 x-range 里写的是不带前缀的名字。
 func definedNetworkNames(project *types.Project) map[string]struct{} {
