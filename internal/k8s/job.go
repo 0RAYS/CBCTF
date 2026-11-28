@@ -14,6 +14,9 @@ import (
 	"CBCTF/internal/utils"
 )
 
+// defaultJobDeadlineSeconds bounds a Job that does not set its own deadline.
+const defaultJobDeadlineSeconds = 600
+
 type CreateJobOptions struct {
 	Name               string
 	Labels             map[string]string
@@ -21,6 +24,8 @@ type CreateJobOptions struct {
 	PullPolicy         string
 	SelectedNode       string
 	ServiceAccountName string
+	// ActiveDeadlineSeconds bounds the Job lifetime. Zero keeps the default.
+	ActiveDeadlineSeconds int64
 }
 
 func CreateJob(ctx context.Context, options CreateJobOptions) (*batchv1.Job, model.RetVal) {
@@ -50,6 +55,10 @@ func CreateJob(ctx context.Context, options CreateJobOptions) (*batchv1.Job, mod
 			RestartPolicy:   new(corev1.ContainerRestartPolicyNever),
 		})
 	}
+	deadline := options.ActiveDeadlineSeconds
+	if deadline <= 0 {
+		deadline = defaultJobDeadlineSeconds
+	}
 	job := &batchv1.Job{
 		Name:      options.Name,
 		Namespace: globalNamespace,
@@ -57,7 +66,7 @@ func CreateJob(ctx context.Context, options CreateJobOptions) (*batchv1.Job, mod
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            new(int32(0)),
 			TTLSecondsAfterFinished: new(int32(0)),
-			ActiveDeadlineSeconds:   new(int64(600)),
+			ActiveDeadlineSeconds:   new(deadline),
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
 					Labels:    options.Labels,

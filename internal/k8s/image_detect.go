@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/cache"
@@ -22,6 +23,13 @@ const (
 	// node.status.images. A node below the limit reports every image it holds,
 	// a node at the limit only reports its largest images.
 	nodeImageReportLimit = 50
+	// detectionProbeTimeout bounds how long a probe may answer. A probe whose
+	// image the node does not hold stays pending instead of failing, so the
+	// run gives up on it quickly and reports the image as unverified.
+	detectionProbeTimeout = 120 * time.Second
+	// detectionProbeDeadline cleans up a probe that never answers. It outlives
+	// detectionProbeTimeout so a probe that is about to answer is not cut off.
+	detectionProbeDeadline = 150
 )
 
 // DetectNodeImages determines the images of every node from three sources:
@@ -125,12 +133,13 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 		for i := 0; i < len(unresolved); i += detectionChunkSize {
 			chunk := unresolved[i:min(i+detectionChunkSize, len(unresolved))]
 			_, ret := CreateJob(ctx, CreateJobOptions{
-				Name:               "detect-" + utils.RandHexStr(20),
-				Labels:             map[string]string{detectLabel: batch},
-				Images:             chunk,
-				PullPolicy:         string(corev1.PullNever),
-				SelectedNode:       node.Name,
-				ServiceAccountName: runtimeServiceAccount(),
+				Name:                 "detect-" + utils.RandHexStr(20),
+				Labels:               map[string]string{detectLabel: batch},
+				Images:               chunk,
+				PullPolicy:           string(corev1.PullNever),
+				SelectedNode:         node.Name,
+				ServiceAccountName:   runtimeServiceAccount(),
+				ActiveDeadlineSeconds: detectionProbeDeadline,
 			})
 			if !ret.OK {
 				// A failed probe leaves its images unverified instead of
@@ -149,6 +158,8 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 	}
 
 	results := observed.snapshot
+	waitCtx, cancel := context.WithTimeout(ctx, detectionProbeTimeout)
+	defer cancel()
 	for len(pending) > 0 {
 		for target := range results() {
 			if !pending[target] {
@@ -160,9 +171,10 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 			break
 		}
 		select {
-		case <-ctx.Done():
-			// The probes that never answered stay unverified.
-			log.Logger.Warningf("Image detection ended with %d unanswered probes: %s", len(pending), ctx.Err())
+		case <-waitCtx.Done():
+			// The probes that never answered stay unverified. The run still
+			// reports them instead of waiting for the whole task timeout.
+			log.Logger.Warningf("Image detection gave up on %d unanswered probes: %s", len(pending), waitCtx.Err())
 			pending = nil
 		case <-observed.changed:
 		}
