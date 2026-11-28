@@ -72,6 +72,11 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 	nonKubeVirtServiceCount := 0
 	openPortCount := 0
 	assignedIPs := make(map[string]map[string]struct{})
+	sharedPodTargets, ret := rangeTargetsSharePod(project)
+	if !ret.OK {
+		return ret
+	}
+	gatewayKey := rangeGatewayKey(project)
 
 	for _, service := range project.Services {
 		name := strings.TrimSpace(service.Name)
@@ -110,6 +115,11 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 		}
 		if kubeVirt && service.MemLimit == 0 {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s mem_limit is required when x-kubevirt is true", label))
+		}
+		// 共享 Pod 的靶场节点不占网段,虚拟机需要网卡,不能落在这里。
+		sharedPod := sharedPodTargets && name != gatewayKey
+		if kubeVirt && sharedPod {
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires VPC networks", label))
 		}
 		if !kubeVirt {
 			nonKubeVirtServiceCount++
@@ -156,8 +166,12 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			}
 		}
 
-		if hasVpcNetworks && len(service.Networks) == 0 {
+		if hasVpcNetworks && len(service.Networks) == 0 && !sharedPod {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s choose a network and fill in IP after configuring custom networks", label))
+		}
+		if sharedPod {
+			// 共享 Pod 的节点不选网段,后面的网段校验对它没有意义。
+			continue
 		}
 		serviceNetworkNames := make(map[string]struct{})
 		for networkName, network := range service.Networks {
@@ -246,6 +260,10 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 	if !ret.OK {
 		return model.ChallengeTemplate{}, nil, nil, ret
 	}
+	sharedPodTargets, ret := rangeTargetsSharePod(project)
+	if !ret.OK {
+		return model.ChallengeTemplate{}, nil, nil, ret
+	}
 
 	template := model.ChallengeTemplate{
 		Pods: make([]model.ChallengePodTemplate, 0, len(project.Services)),
@@ -280,7 +298,7 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 				seenPorts = append(seenPorts, target)
 			}
 		}
-		networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions)
+		networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions, sharedPodTargets && rangeRole(rangeConfig, app) != model.RangeGatewayRole)
 		if !ret.OK {
 			return model.ChallengeTemplate{}, nil, nil, ret
 		}
@@ -411,7 +429,7 @@ func parseChallengeNetworks(networks types.Networks, prefix string) (map[string]
 	return definitions, model.SuccessRetVal()
 }
 
-func buildChallengeNetworks(attachments map[string]*types.ServiceNetworkConfig, definitions map[string]model.NetworkDefinition) (model.Networks, model.RetVal) {
+func buildChallengeNetworks(attachments map[string]*types.ServiceNetworkConfig, definitions map[string]model.NetworkDefinition, sharedPod bool) (model.Networks, model.RetVal) {
 	networks := make(model.Networks, 0, len(attachments))
 	for name, attachment := range attachments {
 		if name == "default" {
@@ -445,7 +463,7 @@ func buildChallengeNetworks(attachments map[string]*types.ServiceNetworkConfig, 
 			},
 		})
 	}
-	if len(definitions) > 0 && len(networks) == 0 {
+	if len(definitions) > 0 && len(networks) == 0 && !sharedPod {
 		return nil, invalidComposeYamlRetVal("Invalid networks")
 	}
 	return networks, model.SuccessRetVal()

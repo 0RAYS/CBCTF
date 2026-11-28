@@ -16,6 +16,49 @@ func rangeChallenge(project *types.Project) bool {
 	return ok
 }
 
+// rangeGatewayKey 返回 x-range 声明的跳板 service 名。
+func rangeGatewayKey(project *types.Project) string {
+	xRange, ok := project.Extensions[model.XRangeExtension].(model.XRange)
+	if !ok {
+		return ""
+	}
+	return xRange.Gateway
+}
+
+// serviceSelectsNetwork 判断 service 是否选了自定义网段。
+// compose 会给没写 networks 的 service 注入一个空的 default 网段。
+func serviceSelectsNetwork(service types.ServiceConfig) bool {
+	for name := range service.Networks {
+		if name != "default" {
+			return true
+		}
+	}
+	return false
+}
+
+// rangeTargetsSharePod 判断靶场题的节点是否共享一个 Pod。
+// 节点都不选网段时共享一个 Pod,只选一部分是作者写漏了。
+func rangeTargetsSharePod(project *types.Project) (bool, model.RetVal) {
+	gateway := rangeGatewayKey(project)
+	if gateway == "" {
+		return false, model.SuccessRetVal()
+	}
+	targets, selected := 0, 0
+	for _, service := range project.Services {
+		if service.Name == gateway {
+			continue
+		}
+		targets++
+		if serviceSelectsNetwork(service) {
+			selected++
+		}
+	}
+	if selected > 0 && selected != targets {
+		return false, invalidComposeYamlRetVal("Range services must all select a network or all share one pod")
+	}
+	return targets > 0 && selected == 0, model.SuccessRetVal()
+}
+
 // definedNetworkNames 返回 compose 中定义的自定义网段名。
 // compose 会给网段名加上项目名前缀,作者在 x-range 里写的是不带前缀的名字。
 func definedNetworkNames(project *types.Project) map[string]struct{} {
@@ -90,6 +133,10 @@ func parseRangeTopology(project *types.Project) (*model.RangeConfig, model.RetVa
 	if !rangeAccessRouted(rangeConfig) {
 		for _, service := range project.Services {
 			if service.Name == rangeConfig.GatewayKey {
+				continue
+			}
+			if !serviceSelectsNetwork(service) {
+				// 共享 Pod 的节点没有网段,选手通过集群网络访问它们。
 				continue
 			}
 			for name := range service.Networks {
