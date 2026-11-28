@@ -1768,7 +1768,7 @@
           "guide": "Guided Mode",
           "pod": {
             "name": "Shared Pod",
-            "description": "All services share one Pod and one network namespace, they reach each other over 127.0.0.1."
+            "description": "All services share one Pod and one network namespace, they reach each other over 127.0.0.1. The form has no custom network or range topology settings, switch to the VPC network mode when the challenge needs them."
           },
           "vpc": {
             "name": "VPC Network",

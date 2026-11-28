@@ -89,6 +89,9 @@ export const validationKey = (key) => `admin.challengeModal.composeGuide.validat
 // 形态是否需要自定义网段。
 export const modeUsesVpc = (mode) => mode === MODE_VPC || mode === MODE_VM;
 
+// 形态是否支持靶场拓扑，共享 Pod 形态不在表单里配置。
+export const modeSupportsRange = (mode) => modeUsesVpc(mode);
+
 // 形态的节点是否是虚拟机。
 export const modeUsesVm = (mode) => mode === MODE_VM;
 
@@ -103,17 +106,28 @@ export const inferGuideMode = (config) => {
 };
 
 // 形态决定节点是不是虚拟机，跳板始终是平台固定的容器。
+// 共享 Pod 形态的节点不选网段，只有跳板占用的接入网段保留。
 export const normalizeGuideConfigForMode = (config) => {
   const mode = config.mode || MODE_POD;
   const gateway = (config.range?.gateway || '').trim();
+  const services = (config.services || []).map((service) => {
+    if (service.name.trim() === gateway) return { ...service, kubeVirt: false };
+    if (mode === MODE_POD) return { ...service, kubeVirt: false, networks: [] };
+    if (modeUsesVm(mode)) return { ...service, kubeVirt: true };
+    return service;
+  });
+  const gatewayNetworks = new Set(
+    services
+      .filter((service) => service.name.trim() === gateway)
+      .flatMap((service) => (service.networks || []).map((network) => network.name.trim()))
+  );
   return {
     ...config,
-    services: (config.services || []).map((service) => {
-      if (service.name.trim() === gateway) return { ...service, kubeVirt: false };
-      if (mode === MODE_POD) return { ...service, kubeVirt: false };
-      if (modeUsesVm(mode)) return { ...service, kubeVirt: true };
-      return service;
-    }),
+    services,
+    networks:
+      mode === MODE_POD
+        ? (config.networks || []).filter((network) => gatewayNetworks.has(network.name.trim()))
+        : config.networks || [],
   };
 };
 

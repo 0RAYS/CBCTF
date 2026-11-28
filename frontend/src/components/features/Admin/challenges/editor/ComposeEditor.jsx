@@ -4,6 +4,7 @@ import {
   createGuideService,
   emptyComposeYaml,
   getGuideServiceTargets,
+  modeSupportsRange,
   modeUsesVpc,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import { buildNetworkContext } from '@/components/features/Admin/challenges/editor/networkPolicy.js';
@@ -25,6 +26,7 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
   const { guideConfig, guideValidation, rawValidation, syncGuideConfig, updateDockerCompose } = compose;
   const mode = guideConfig.mode;
   const vpcMode = modeUsesVpc(mode);
+  const supportsRange = modeSupportsRange(mode);
   const range = guideConfig.range;
   const gatewayName = range ? range.gateway.trim() : '';
 
@@ -62,7 +64,7 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                   networks={guideConfig.networks}
                   mode={mode}
                   vpcMode={vpcMode}
-                  rangeMode={Boolean(range)}
+                  rangeMode={supportsRange && Boolean(range)}
                   isGateway={Boolean(range) && service.name.trim() === gatewayName}
                   gatewayName={gatewayName}
                   errors={guideValidation.fields}
@@ -83,15 +85,17 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                   }
                 />
               ))}
-              {/* 共享 Pod 形态没有自定义网段，靶场题的接入网段仍然要在这里声明。 */}
-              {(vpcMode || range) && (
+              {/* 自定义网段与靶场拓扑只属于 VPC 与虚拟机形态。 */}
+              {vpcMode && (
                 <NetworkDefinitionsEditor
                   config={guideConfig}
                   errors={guideValidation.fields}
                   onChange={syncGuideConfig}
                 />
               )}
-              <RangeConfigEditor config={guideConfig} errors={guideValidation.fields} onChange={syncGuideConfig} />
+              {supportsRange && (
+                <RangeConfigEditor config={guideConfig} errors={guideValidation.fields} onChange={syncGuideConfig} />
+              )}
             </div>
             <div className="border border-neutral-300/30 rounded-md overflow-hidden bg-black/30">
               <div className="px-3 py-2 border-b border-neutral-700 text-xs font-mono text-neutral-400">

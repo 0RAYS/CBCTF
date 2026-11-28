@@ -1768,7 +1768,7 @@
           "guide": "引导模式",
           "pod": {
             "name": "共享 Pod",
-            "description": "所有 service 合并进同一个 Pod 共用网络命名空间，容器之间用 127.0.0.1 互通。"
+            "description": "所有 service 合并进同一个 Pod 共用网络命名空间，容器之间用 127.0.0.1 互通。表单不提供自定义网段与靶场拓扑，需要时切换到 VPC 网络形态。"
           },
           "vpc": {
             "name": "VPC 网络",

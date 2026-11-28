@@ -7,6 +7,7 @@ import {
     createGuideUser,
     createGuideWriteFile,
     getGuideServiceTargets,
+    modeSupportsRange,
     normalizeGuideConfigForMode,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import {parseComposeYamlToGuideConfig} from '@/components/features/Admin/challenges/editor/composeParser.js';
@@ -944,4 +945,35 @@ test('network definitions reject overlapping subnets', () => {
   config.networks.push({ name: 'wide', subnet: '10.1.0.0/16', gateway: '10.1.0.1' });
   const fields = validateGuidedCompose(config).fields;
   assert.ok(fields['network.1.subnet'].includes(errorKey('subnetOverlaps')));
+});
+
+test('only the vpc and vm modes carry networks and a range topology', () => {
+  assert.equal(modeSupportsRange('pod'), false);
+  assert.equal(modeSupportsRange('vpc'), true);
+  assert.equal(modeSupportsRange('vm'), true);
+});
+
+test('the shared pod keeps only the gateway network the mode allows', () => {
+  const config = vpcConfig();
+  config.services.push(
+    service({
+      name: 'jumper',
+      image: '',
+      ports: [],
+      networks: [{ name: 'lan', ipv4Address: '10.1.0.9', macAddress: '' }],
+    })
+  );
+  config.range = { poolSize: 1, maxLeased: 1, leaseDuration: 3600, gateway: 'jumper', accessNetwork: 'lan', routes: [] };
+  const normalized = normalizeGuideConfigForMode({ ...config, mode: 'pod' });
+  assert.deepEqual(normalized.networks, [{ name: 'lan', subnet: '10.1.0.0/24', gateway: '10.1.0.1' }]);
+  assert.deepEqual(normalized.services[0].networks, []);
+  assert.deepEqual(normalized.services[1].networks, [{ name: 'lan', ipv4Address: '10.1.0.9', macAddress: '' }]);
+  assert.deepEqual(validateGuidedCompose(normalized).fields.mode, undefined);
+});
+
+test('the shared pod drops the networks it cannot use', () => {
+  const normalized = normalizeGuideConfigForMode({ ...vpcConfig(), mode: 'pod' });
+  assert.deepEqual(normalized.networks, []);
+  assert.deepEqual(normalized.services[0].networks, []);
+  assert.deepEqual(validateGuidedCompose(normalized).fields.mode, undefined);
 });

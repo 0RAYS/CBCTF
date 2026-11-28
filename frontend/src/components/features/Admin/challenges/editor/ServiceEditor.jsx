@@ -28,7 +28,8 @@ export default function ServiceEditor({
   const ct = (key, options) => t(`admin.challengeModal.composeGuide.${key}`, options);
   // 虚拟机形态的节点一定是虚拟机，共享 Pod 形态的节点一定不是。
   const vmMode = modeUsesVm(mode);
-  const showNetworks = vpcMode || isGateway;
+  // 选网段只属于挂自定义网段的形态。
+  const showNetworks = vpcMode;
   const update = (field, value) => onChange({ ...service, [field]: value });
   const updateItem = (field, index, itemField, value) =>
     update(
