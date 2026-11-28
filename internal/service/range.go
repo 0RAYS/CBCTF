@@ -118,6 +118,10 @@ func addRangeAccessSubnet(spec *model.VictimSpec, challenge model.Challenge, vic
 		subnet.ExcludeIps = append(subnet.ExcludeIps, gateway.Network.IP)
 		return model.SuccessRetVal()
 	}
+	if spec.NetworkPlan.Name == "" {
+		// 节点共享一个 Pod 时实例没有 VPC,接入网段要单独建出来给跳板挂载。
+		spec.NetworkPlan.Name = fmt.Sprintf("vpc-%d-%d-%s", victim.ChallengeID, victim.UserID.V, utils.RandHexStr(6))
+	}
 	spec.NetworkPlan.Subnets = append(spec.NetworkPlan.Subnets, &model.Subnet{
 		DefName:      gateway.Subnet.Name,
 		Name:         fmt.Sprintf("net-%d-%d-%s", victim.ChallengeID, victim.UserID.V, utils.RandHexStr(6)),
