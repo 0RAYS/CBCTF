@@ -18,9 +18,18 @@ import (
 	"CBCTF/internal/view"
 )
 
+// rangeAliveStatuses 靶场实例的存活状态。
+// 池中未租出的实例不在其中,它们没有归属人。
+var rangeAliveStatuses = []string{
+	model.WaitingVictimStatus,
+	model.PendingVictimStatus,
+	model.RunningVictimStatus,
+	model.TerminatingVictimStatus,
+}
+
 // buildRangeSpec 构造池化靶场实例的规格。
 // flag 渲染进实例环境,取值随实例而定,队伍领取时按这个取值给答案。
-func buildRangeSpec(challenge model.Challenge, victim model.Victim, flags []victimFlagSpec) (model.VictimSpec, model.RetVal) {
+func buildRangeSpec(challenge model.Challenge, victim model.Victim, flags []victimFlagSpec, testMode bool) (model.VictimSpec, model.RetVal) {
 	template := model.ChallengeTemplate{Pods: make([]model.ChallengePodTemplate, 0, len(challenge.Template.Pods))}
 	for _, pod := range challenge.Template.Pods {
 		if pod.Role == model.RangeGatewayRole {
@@ -32,6 +41,7 @@ func buildRangeSpec(challenge model.Challenge, victim model.Victim, flags []vict
 		Template:        template,
 		NetworkPolicies: challenge.NetworkPolicies,
 		Flags:           flags,
+		TestMode:        testMode,
 	}
 	spec, ret := buildVictimSpec(nil, victim, source)
 	if !ret.OK {
@@ -49,7 +59,8 @@ func buildRangeSpec(challenge model.Challenge, victim model.Victim, flags []vict
 
 // rangeFlagSpecs 返回实例环境里要注入的 flag 及其取值。
 // 取值在实例创建时渲染,队伍领取时按这个取值同步答案。
-func rangeFlagSpecs(challenge model.Challenge, contest model.Contest) ([]victimFlagSpec, map[uint]string) {
+// 测试实例没有队伍,取值按测试口径渲染。
+func rangeFlagSpecs(challenge model.Challenge, contest model.Contest, testMode bool) ([]victimFlagSpec, map[uint]string) {
 	flags := make([]victimFlagSpec, 0, len(challenge.ChallengeFlags))
 	values := make(map[uint]string)
 	for _, flag := range challenge.ChallengeFlags {
@@ -57,7 +68,9 @@ func rangeFlagSpecs(challenge model.Challenge, contest model.Contest) ([]victimF
 			continue
 		}
 		value := model.RenderFlagValue(flag.Value)
-		if contest.Prefix != "" {
+		if testMode {
+			value = testFlagValue(flag.Value)
+		} else if contest.Prefix != "" {
 			value = fmt.Sprintf("%s{%s}", contest.Prefix, value)
 		}
 		flags = append(flags, victimFlagSpec{
@@ -65,7 +78,7 @@ func rangeFlagSpecs(challenge model.Challenge, contest model.Contest) ([]victimF
 			Value:     flag.Value,
 			Binding:   flag.Binding,
 			TeamValue: value,
-			HasTeam:   true,
+			HasTeam:   !testMode,
 		})
 		values[flag.ID] = value
 	}
@@ -81,7 +94,7 @@ func rangeTemplateKey(challenge model.Challenge, victim model.Victim, flags []vi
 		templateFlags[i].HasTeam = false
 		templateFlags[i].TeamValue = ""
 	}
-	spec, ret := buildRangeSpec(challenge, victim, templateFlags)
+	spec, ret := buildRangeSpec(challenge, victim, templateFlags, false)
 	if !ret.OK {
 		return ""
 	}
@@ -157,15 +170,17 @@ func syncRangeTeamFlags(tx *gorm.DB, team model.Team, challenge model.Challenge,
 	return model.SuccessRetVal()
 }
 
-// CreateRangeInstance 创建池中的一个靶场实例。
-// 实例不带队伍,内容与出题人设计的拓扑一致。
-func CreateRangeInstance(tx *gorm.DB, challenge model.Challenge) (model.Victim, model.RetVal) {
+// buildRangeInstance 构造一个靶场实例。
+// userID 是实例的归属人,池中实例不带归属人,题库测试实例归发起测试的管理员。
+// testMode 表示实例没有队伍,flag 按测试口径渲染。
+func buildRangeInstance(tx *gorm.DB, challenge model.Challenge, userID uint, testMode bool) (model.Victim, model.RetVal) {
 	instance := model.Victim{
 		ChallengeID: challenge.ID,
 		ContestID:   challenge.ContestID,
 		Kind:        model.VictimKindRange,
 		Status:      model.WaitingVictimStatus,
 		Start:       time.Now(),
+		UserID:      sql.Null[uint]{V: userID, Valid: userID > 0},
 	}
 	if challenge.RangeConfig != nil {
 		instance.Duration = challenge.RangeConfig.LeaseDuration
@@ -182,16 +197,20 @@ func CreateRangeInstance(tx *gorm.DB, challenge model.Challenge) (model.Victim, 
 		return model.Victim{}, ret
 	}
 	challenge.ChallengeFlags = challengeFlags
-	flags, values := rangeFlagSpecs(challenge, contest)
-	spec, ret := buildRangeSpec(challenge, instance, flags)
+	flags, values := rangeFlagSpecs(challenge, contest, testMode)
+	spec, ret := buildRangeSpec(challenge, instance, flags, testMode)
 	if !ret.OK {
 		return model.Victim{}, ret
 	}
 	instance.Spec = spec
 	instance.FlagValues = flagValueMap(values)
 	instance.TemplateKey = rangeTemplateKey(challenge, instance, flags)
-	repo := db.InitVictimRepo(tx)
-	created, ret := repo.Create(instance)
+	return instance, model.SuccessRetVal()
+}
+
+// persistRangeInstance 把实例写进库并生成节点记录。
+func persistRangeInstance(tx *gorm.DB, instance model.Victim) (model.Victim, model.RetVal) {
+	created, ret := db.InitVictimRepo(tx).Create(instance)
 	if !ret.OK {
 		return model.Victim{}, ret
 	}
@@ -201,6 +220,16 @@ func CreateRangeInstance(tx *gorm.DB, challenge model.Challenge) (model.Victim, 
 	}
 	created.Pods = pods
 	return created, model.SuccessRetVal()
+}
+
+// CreateRangeInstance 创建池中的一个靶场实例。
+// 实例不带队伍,内容与出题人设计的拓扑一致。
+func CreateRangeInstance(tx *gorm.DB, challenge model.Challenge) (model.Victim, model.RetVal) {
+	instance, ret := buildRangeInstance(tx, challenge, 0, false)
+	if !ret.OK {
+		return model.Victim{}, ret
+	}
+	return persistRangeInstance(tx, instance)
 }
 
 // rangeContest 返回题目所属比赛,题目不归属比赛时返回空比赛。
@@ -378,6 +407,60 @@ func GetRangeVictim(tx *gorm.DB, teamID, challengeID uint) (model.Victim, model.
 		"challenge_id": challengeID,
 		"team_id":      teamID,
 	}})
+}
+
+// StartRangeTest 为题库里的靶场题启动一个测试实例。
+// 测试实例不归属任何队伍,跳板私钥随测试状态接口下发给管理员。
+func StartRangeTest(tx *gorm.DB, userID uint, challenge model.Challenge) model.RetVal {
+	if challenge.RangeConfig == nil {
+		return model.FailRetVal(i18n.Model.Victim.NotStartable, "Range", fmt.Sprintf("challenge_id=%d", challenge.ID), nil)
+	}
+	repo := db.InitVictimRepo(tx)
+	if _, ret := repo.GetRangeTestVictim(userID, challenge.ID, rangeAliveStatuses); ret.OK {
+		return model.FailRetVal(i18n.Model.Victim.NotStartable, "Victim", fmt.Sprintf("challenge_id=%d", challenge.ID), nil)
+	} else if ret.Msg != i18n.Model.NotFound {
+		return ret
+	}
+	instance, ret := buildRangeInstance(tx, challenge, userID, true)
+	if !ret.OK {
+		return ret
+	}
+	instance.LeaseExpireAt = time.Now().Add(instance.Duration)
+	created, ret := persistRangeInstance(tx, instance)
+	if !ret.OK {
+		return ret
+	}
+	if _, err := task.EnqueueStartRangeTask(created); err != nil {
+		log.Logger.Warningf("Failed to enqueue range test instance start: victim_id=%d error=%v", created.ID, err)
+		return model.FailRetVal(i18n.Task.EnqueueError, "Range", fmt.Sprintf("victim_id=%d", created.ID), err)
+	}
+	log.Logger.Infof("Range test instance queued: victim_id=%d user_id=%d challenge_id=%d", created.ID, userID, challenge.ID)
+	return model.SuccessRetVal()
+}
+
+// GetRangeTestStatus 返回管理员在靶场题上的测试实例状态。
+// 实例就绪后才有跳板入口与私钥。
+func GetRangeTestStatus(tx *gorm.DB, userID uint, challenge model.Challenge) view.VictimStatusView {
+	data := view.VictimStatusView{
+		Targets: make([]string, 0),
+		Status:  "Down",
+	}
+	if challenge.RangeConfig == nil {
+		return data
+	}
+	victim, ret := db.InitVictimRepo(tx).GetRangeTestVictim(userID, challenge.ID, rangeAliveStatuses)
+	if !ret.OK {
+		return data
+	}
+	data.Targets = victim.RemoteAddr()
+	data.Duration = victim.Duration.Seconds()
+	data.Status = victim.Status
+	data.Remaining = victim.Remaining().Seconds()
+	if victim.AccessKey != "" {
+		data.AccessKey = victim.AccessKey
+		data.AccessUser = challenge.RangeConfig.AccessUser()
+	}
+	return data
 }
 
 // BuildRangePoolView 汇总一个靶场题目的实例池状态。

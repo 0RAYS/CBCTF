@@ -75,17 +75,32 @@ func GenTestAttachment(tx *gorm.DB, challenge model.Challenge) model.RetVal {
 	return ret
 }
 
-func GetTestChallengeStatus(tx *gorm.DB, challenge model.Challenge) view.ChallengeStatusView {
-	return view.ChallengeStatusView{
+func GetTestChallengeStatus(tx *gorm.DB, userID uint, challenge model.Challenge) view.ChallengeStatusView {
+	status := view.ChallengeStatusView{
 		Attempts: 0,
 		Init:     true,
 		Solved:   false,
-		Remote:   GetVictimStatus(tx, 0, challenge.ID, challenge),
 		FileName: buildSourceFileName(tx, challenge, 0),
 	}
+	if challenge.RangeConfig != nil {
+		status.Remote = GetRangeTestStatus(tx, userID, challenge)
+		return status
+	}
+	status.Remote = GetVictimStatus(tx, 0, challenge.ID, challenge)
+	return status
 }
 
-func StopTestVictim(tx *gorm.DB, challenge model.Challenge) model.RetVal {
+func StopTestVictim(tx *gorm.DB, userID uint, challenge model.Challenge) model.RetVal {
+	if challenge.RangeConfig != nil {
+		victim, ret := db.InitVictimRepo(tx).GetRangeTestVictim(userID, challenge.ID, rangeAliveStatuses)
+		if !ret.OK {
+			if ret.Msg == i18n.Model.NotFound {
+				return model.SuccessRetVal()
+			}
+			return ret
+		}
+		return StopRange(tx, victim)
+	}
 	victim, ret := db.InitVictimRepo(tx).HasAliveVictim(0, challenge.ID)
 	if !ret.OK {
 		return ret

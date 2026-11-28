@@ -208,6 +208,12 @@ func buildVictimSpec(_ *gorm.DB, victim model.Victim, source victimSpecSource) (
 	return spec, model.SuccessRetVal()
 }
 
+// testFlagValue 测试环境里的 flag 取值。
+// 测试实例没有队伍,flag 用占位值渲染。
+func testFlagValue(value string) string {
+	return fmt.Sprintf("flag{%s}", model.RenderFlagValue(value))
+}
+
 func buildVictimContainerSpec(template model.ChallengeContainerTemplate, flags []victimFlagSpec, testMode bool) (model.VictimContainerSpec, model.RetVal) {
 	spec := model.VictimContainerSpec{
 		Key:   template.Key,
@@ -233,7 +239,7 @@ func buildVictimContainerSpec(template model.ChallengeContainerTemplate, flags [
 		if flag.HasTeam {
 			value = flag.TeamValue
 		} else if testMode {
-			value = fmt.Sprintf("flag{%s}", model.RenderFlagValue(flag.Value))
+			value = testFlagValue(flag.Value)
 		}
 		switch flag.Binding.Type {
 		case model.EnvFlagBindingType:

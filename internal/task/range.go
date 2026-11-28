@@ -62,8 +62,9 @@ func HandleRangeGatewayTask(ctx context.Context, t *asynq.Task) error {
 			}
 			return fmt.Errorf("get range victim failed: %w", ret.AsError())
 		}
-		if victim.Status != model.RunningVictimStatus || !victim.TeamID.Valid {
-			log.Logger.Debugf("Range gateway skipped: victim_id=%d status=%s team_id=%d", victim.ID, victim.Status, victim.TeamID.V)
+		// 实例要有归属人才有登录方:队伍租出的实例与管理员的测试实例。
+		if victim.Status != model.RunningVictimStatus || (!victim.TeamID.Valid && !victim.UserID.Valid) {
+			log.Logger.Debugf("Range gateway skipped: victim_id=%d status=%s team_id=%d user_id=%d", victim.ID, victim.Status, victim.TeamID.V, victim.UserID.V)
 			return nil
 		}
 		challenge, ret := db.InitChallengeRepo(db.TaskDB.WithContext(ctx)).GetByID(victim.ChallengeID)
@@ -111,7 +112,7 @@ func HandleRangeGatewayTask(ctx context.Context, t *asynq.Task) error {
 		}); !ret.OK {
 			return fmt.Errorf("update range gateway endpoints failed: %w", ret.AsError())
 		}
-		log.Logger.Infof("Range gateway ready: victim_id=%d team_id=%d endpoints=%d", victim.ID, victim.TeamID.V, len(victim.ExposedEndpoints))
+		log.Logger.Infof("Range gateway ready: victim_id=%d team_id=%d user_id=%d endpoints=%d", victim.ID, victim.TeamID.V, victim.UserID.V, len(victim.ExposedEndpoints))
 		return nil
 	})
 }

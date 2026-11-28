@@ -121,6 +121,21 @@ func (v *VictimRepo) HasAliveVictim(teamID, challengeID uint) (model.Victim, mod
 	return v.Get(options)
 }
 
+// GetRangeTestVictim 返回管理员在靶场题上的测试实例。
+// 测试实例有归属人且没有队伍,池中实例两者都没有。
+func (v *VictimRepo) GetRangeTestVictim(userID, challengeID uint, statuses []string) (model.Victim, model.RetVal) {
+	conditions := map[string]any{
+		"kind":         model.VictimKindRange,
+		"challenge_id": challengeID,
+		"user_id":      userID,
+		"team_id":      nil,
+	}
+	if len(statuses) > 0 {
+		conditions["status"] = statuses
+	}
+	return v.Get(GetOptions{Conditions: conditions, Preloads: map[string]GetOptions{"Pods": {}}})
+}
+
 // ListRanges 列出靶场实例,状态为空时列出全部。
 func (v *VictimRepo) ListRanges(challengeID uint, statuses []string) ([]model.Victim, model.RetVal) {
 	conditions := map[string]any{"kind": model.VictimKindRange}
