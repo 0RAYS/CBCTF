@@ -360,7 +360,7 @@ export default function ChallengeEditorDialog({
                   </p>
                 </div>
               </div>
-              <ComposeEditor challenge={challenge} onChange={onChange} compose={compose} />
+              <ComposeEditor challenge={challenge} onChange={onChange} compose={compose} isNew={mode === 'add'} />
             </>
           )}
         </div>

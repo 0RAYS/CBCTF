@@ -26,7 +26,7 @@ export default function RangeConfigEditor({ config, errors, onChange }) {
   const toggle = (enabled) =>
     onChange({
       ...config,
-      range: enabled ? { ...createGuideRange(), gateway: services[0]?.name.trim() || '' } : null,
+      range: enabled ? createGuideRange(services) : null,
       services: services.map((service) => ({ ...service, role: enabled ? service.role || '' : '' })),
     });
   const updateRoute = (index, field, value) =>

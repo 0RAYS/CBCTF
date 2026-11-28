@@ -4,6 +4,7 @@ import {
   createGuideService,
   emptyComposeYaml,
   getGuideServiceTargets,
+  guideConfigForMode,
   modeSupportsRange,
   modeUsesVpc,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
@@ -20,7 +21,7 @@ import TopologyPreview from '@/components/features/Admin/challenges/editor/Topol
 
 const Editor = lazy(() => import('@/lib/monacoSetup').then(() => import('@monaco-editor/react')));
 
-export default function ComposeEditor({ challenge, onChange, compose }) {
+export default function ComposeEditor({ challenge, onChange, compose, isNew = false }) {
   const { t } = useTranslation();
   const ct = (key) => t(`admin.challengeModal.composeGuide.${key}`);
   const { guideConfig, guideValidation, rawValidation, syncGuideConfig, updateDockerCompose } = compose;
@@ -44,7 +45,7 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
               <ChallengeModeSelector
                 mode={mode}
                 errors={guideValidation.fields}
-                onChange={(next) => syncGuideConfig({ ...guideConfig, mode: next })}
+                onChange={(next) => syncGuideConfig(guideConfigForMode(guideConfig, next, isNew))}
               />
               <GuideListHeader
                 title={ct('sections.services')}

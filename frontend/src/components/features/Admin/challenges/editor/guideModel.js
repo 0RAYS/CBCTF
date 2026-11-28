@@ -57,11 +57,12 @@ export const createGuideService = () => ({
 export const createGuideNetwork = () => ({ name: '', subnet: '', gateway: '' });
 
 // 靶场调度配置，只有声明 x-range 的题目才有。
-export const createGuideRange = () => ({
+// 网关默认取第一个 service，与表单里勾选「启用靶场拓扑」时的取值一致。
+export const createGuideRange = (services = []) => ({
   poolSize: 0,
   maxLeased: 0,
   leaseDuration: 7200,
-  gateway: '',
+  gateway: services[0]?.name?.trim() || '',
   accessNetwork: '',
   sshUser: '',
   routes: [],
@@ -129,6 +130,15 @@ export const normalizeGuideConfigForMode = (config) => {
         ? (config.networks || []).filter((network) => gatewayNetworks.has(network.name.trim()))
         : config.networks || [],
   };
+};
+
+// 切换形态时补齐该形态的默认配置。
+// 虚拟机节点不对外暴露端口，选手只能经跳板接入，新建虚拟机题默认启用靶场拓扑。
+// 网关留空由作者指定，避免把已经写好的 service 变成平台跳板。
+export const guideConfigForMode = (config, mode, isNew = false) => {
+  const next = { ...config, mode };
+  if (!isNew || mode !== MODE_VM || next.range) return next;
+  return { ...next, range: createGuideRange() };
 };
 
 export const hasOpenPort = (config) =>
