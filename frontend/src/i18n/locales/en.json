@@ -1357,7 +1357,10 @@
           "running": "RUNNING",
           "notRunning": "NOT RUNNING",
           "time": "Time:",
-          "address": "Address:"
+          "address": "Address:",
+          "sshAccess": "SSH Access:",
+          "sshUser": "User",
+          "downloadKey": "Download Private Key"
         },
         "actions": {
           "launching": "LAUNCHING...",

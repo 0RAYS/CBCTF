@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { IconCheck, IconClipboard, IconLoader2 } from '@tabler/icons-react';
+import { IconCheck, IconClipboard, IconDownload, IconLoader2 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/common/Button';
-import { copyableAddress } from '@/utils/address';
+import { copyableAddress, parseSshEndpoint } from '@/utils/address';
 import {
   isInstanceTransitioning,
   normalizeInstanceStatus,
@@ -49,11 +49,24 @@ export default function TestInstancePanel({ testStatus, loading, timeLeft, start
     }
   }
 
+  function downloadKey() {
+    const url = URL.createObjectURL(new Blob([accessKey], { type: 'application/octet-stream' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'id_ed25519';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const status = normalizeInstanceStatus(testStatus?.remote?.status);
   const running = status === 'running';
   const transitioning = isInstanceTransitioning(status);
   const duration = Number(testStatus?.remote?.duration) || 0;
   const progress = duration > 0 ? Math.max(0, Math.min(100, (timeLeft / duration) * 100)) : 0;
+  const accessKey = testStatus?.remote?.access_key || '';
+  const accessUser = testStatus?.remote?.access_user || '';
+  const sshEndpoint = parseSshEndpoint(testStatus?.remote?.target || []);
+  const sshCommand = sshEndpoint ? `ssh -i id_ed25519 -p ${sshEndpoint.port} ${accessUser}@${sshEndpoint.host}` : '';
   const launchLabel =
     status === 'waiting' || status === 'terminating'
       ? `instance.${status}`
@@ -153,6 +166,37 @@ export default function TestInstancePanel({ testStatus, loading, timeLeft, start
                   </Button>
                 </div>
               ))}
+            </div>
+          )}
+          {running && accessKey && (
+            <div className="space-y-2">
+              <div className="p-1 text-neutral-400 text-xs">{t('admin.challenge.testModal.instance.sshAccess')}</div>
+              <div className="bg-neutral-900 px-2 py-1.5 font-mono text-neutral-50 text-sm break-all">
+                {t('admin.challenge.testModal.instance.sshUser')}: {accessUser}
+              </div>
+              {sshCommand && (
+                <div className="flex items-center justify-between gap-2 bg-neutral-900">
+                  <span className="min-w-0 break-all font-mono text-neutral-50 text-sm">{sshCommand}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0 !text-neutral-400 hover:!text-geek-400"
+                    aria-label={`${t('common.copy')} ${sshCommand}`}
+                    onClick={() => copy(sshCommand)}
+                  >
+                    {copied[sshCommand] ? <IconCheck size={16} /> : <IconClipboard size={16} />}
+                  </Button>
+                </div>
+              )}
+              <pre className="max-h-32 overflow-auto bg-neutral-900 p-2 font-mono text-xs text-neutral-300 break-all">
+                {accessKey}
+              </pre>
+              <Button variant="secondary" size="sm" onClick={downloadKey}>
+                <span className="flex items-center gap-2">
+                  <IconDownload size={16} />
+                  {t('admin.challenge.testModal.instance.downloadKey')}
+                </span>
+              </Button>
             </div>
           )}
         </div>
