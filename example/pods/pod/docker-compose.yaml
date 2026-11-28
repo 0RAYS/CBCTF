@@ -1,3 +1,4 @@
+x-mode: pod
 services:
   web:
     container_name: web

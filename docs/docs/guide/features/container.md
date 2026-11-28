@@ -9,6 +9,18 @@ description: 说明 CBCTF 动态容器、Pod 模式、VPC 模式、端口转发�
 
 需要把一整套网络拓扑交给队伍、且多支队伍共用同一套环境时，可以把容器题配置成[渗透靶场](./range)。
 
+## 形态声明
+
+容器题必须用 Compose 顶层的 `x-mode` 显式声明形态，缺失时平台拒绝保存题目：
+
+| `x-mode` | 说明 |
+| --- | --- |
+| `pod` | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
+| `vpc` | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP |
+| `vm` | 每个 service 一台 KubeVirt 虚拟机，除跳板外都要写 `x-kubevirt: true` |
+
+`pod` 形态不允许自定义网段，`vpc` 与 `vm` 形态要求每个 service 都选网段并填 IP。
+
 ## 基础要求
 
 | 要求         | 说明                                                                                          |
@@ -25,6 +37,7 @@ description: 说明 CBCTF 动态容器、Pod 模式、VPC 模式、端口转发�
 在「题目管理」创建 `pods` 类型，使用容器配置编辑器或 YAML 模式保存以下示例：
 
 ```yaml
+x-mode: pod
 services:
   web:
     image: nginx:alpine
@@ -56,6 +69,8 @@ Pod 模式适合单 Pod 内多容器共享网络命名空间的题目。所有�
 
 VPC 模式适合需要多子网、静态 IP、网络隔离或模拟内网拓扑的题目。平台会基于 Kube-OVN 和 Multus 为队伍创建独立网络资源。
 
+VPC 形态在 Compose 顶层写 `x-mode: vpc`，每个 service 都要选一个已定义的网段并填静态 IP。
+
 使用 VPC 模式前需要：
 
 - 安装 Kube-OVN
@@ -76,6 +91,8 @@ Pod。
 
 在 Compose 中为 service 设置 `x-kubevirt: true` 启用 VM 模式，并按下表填写：
 
+VM 形态在 Compose 顶层写 `x-mode: vm`，此时除靶场跳板外的每个 service 都必须写 `x-kubevirt: true`，并填 `mem_limit` 与网卡 MAC。
+
 | 字段                        | 要求                                   |
 |---------------------------|--------------------------------------|
 | `networks`                | 必须选择自定义 VPC 网络，不能只使用默认网络             |
@@ -90,6 +107,7 @@ Pod。
 最小示例：
 
 ```yaml
+x-mode: vm
 services:
   vm1:
     image: registry.example.com/challenges/vm-web:latest

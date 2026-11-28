@@ -77,9 +77,10 @@ FLAGS=$(printf '%s,%s' "$(printf 'CBCTF{flag1}' | base64 | tr -d '\n')" "$(print
 
 ### 容器题：环境变量注入
 
-环境变量名必须以 `FLAG_` 为前缀，平台在启动容器时替换 flag 值：
+环境变量名必须以 `FLAG` 为前缀，平台在启动容器时替换 flag 值：
 
 ```yaml
+x-mode: pod
 services:
   web:
     image: nginx:latest
@@ -100,6 +101,7 @@ services:
 通过 service 下的 `x-volumes` 配置文件路径和内容。`content` 中可同时包含多个 Flag 模板和普通文本，实例启动时会写入指定路径：
 
 ```yaml
+x-mode: pod
 services:
   web:
     image: nginx:1.25
@@ -132,6 +134,7 @@ services:
 环境里本来就有 Flag 时，用 service 上的 `x-fixed-flags` 申明，平台不注入任何内容：
 
 ```yaml
+x-mode: pod
 services:
   vault:
     image: registry.example.com/challenges/vault:latest

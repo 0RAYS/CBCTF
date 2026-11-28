@@ -32,11 +32,12 @@ description: 说明 CBCTF 渗透靶场的实例池、租约、玩家网关、网
 
 ## 出题人配置
 
-靶场题仍是 `pods` 类型，在 Compose 顶层用 `x-range` 声明调度与接入参数，在 service 上用 `x-role` 声明节点角色。
+靶场题仍是 `pods` 类型，在 Compose 顶层用 `x-mode` 声明形态、用 `x-range` 声明调度与接入参数，在 service 上用 `x-role` 声明节点角色。节点各自选网段时用 `x-mode: vpc`，节点全部共享一个 Pod 时用 `x-mode: pod`。
 
 玩家网关是平台固定的跳板容器，出题人只写需要配置的字段：镜像由平台提供，SSH 端口固定 22，因此网关 service 不写 `image` 也不写 `ports`。
 
 ```yaml
+x-mode: vpc
 x-range:
   pool_size: 4            # 常驻就绪的实例数，0 表示不预热
   max_leased: 20          # 同时租出的上限，0 表示不限
@@ -108,6 +109,7 @@ networks:
 节点全都不选网段时，平台把它们合并进同一个 Pod，容器之间共享网络命名空间，形态与普通容器题的共享 Pod 网络一致。这种拓扑只有跳板所在的接入网段，选手从跳板访问节点要经过集群网络，因此跳板的出站策略要显式放行集群网段：
 
 ```yaml
+x-mode: pod
 x-range:
   gateway: jumper
   access_network: access
@@ -150,6 +152,7 @@ guest 里的初始状态由 `x-cloudinit` 声明：
 三层递进的完整例子：玩家先登录平台跳板，跳板落在接入网段上，再从跳板进对外层的堡垒机，堡垒机给出内网核心机的口令，核心机再给出保险箱的口令，每层只在上一层拿到的网段里可达。
 
 ```yaml
+x-mode: vpc
 x-range:
   pool_size: 1
   max_leased: 2
@@ -286,6 +289,7 @@ networks:
 `x-fixed-flags` 用于环境里本来就有 Flag 的场景，例如虚拟机启动脚本自己写出的凭据。申明后平台不注入，队伍提交的答案就是申明值渲染后的文本（`static{}` 取其中的字面量，比赛中不加比赛前缀）：
 
 ```yaml
+x-mode: vpc
 services:
   vault:
     image: registry.example.com/challenges/vault:latest

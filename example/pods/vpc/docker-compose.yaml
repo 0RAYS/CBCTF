@@ -1,3 +1,4 @@
+x-mode: vpc
 services:
   web1:
     container_name: web1
@@ -123,6 +124,8 @@ services:
       APP_ENV: production
       FLAG_5: uuid{}
       FLAG_6: static{this_is_a_static_flag}
+    ports:
+      - "5000:5000"
     x-volumes:
       - path: /flag
         content: leet{this_is_a_file_flag}
