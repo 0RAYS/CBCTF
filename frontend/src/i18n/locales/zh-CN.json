@@ -1701,17 +1701,6 @@
         "portUnique": "ports 按 target/protocol 去重, 外部端口由平台分配",
         "exampleIndent": "仅支持字段会写入题目模板"
       },
-      "yamlNotice": {
-        "flagFormat": "flag格式: {{format}}",
-        "flagPrefix": "flag 环境变量必须以 `FLAG` 开头, 文件 flag 使用 x-volumes 配置",
-        "flagVolume": "文件 flag 使用 service.x-volumes 的 path 和 content, path 为写入路径",
-        "dockerParams": "支持字段: image, container_name, ports, environment, x-volumes, working_dir, command, cpus, mem_limit, networks",
-        "containerUnique": "service 名或 container_name 必须唯一",
-        "networkIpRequired": "自定义网络需为每个容器配置合法 ipv4_address",
-        "exposeNetwork": "ports 按 target/protocol 去重, 外部端口由平台分配",
-        "noNetworkMerge": "无自定义网络时, services 共享一个 Pod 并使用 127.0.0.1 进行通信",
-        "containerNetwork": "配置网络后, services 按 ipv4_address 分 Pod 运行"
-      },
       "networkPolicy": {
         "title": "网络策略",
         "sharedMode": {

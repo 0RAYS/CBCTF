@@ -27,21 +27,6 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
   const vpcMode = modeUsesVpc(mode);
   const range = guideConfig.range;
   const gatewayName = range ? range.gateway.trim() : '';
-  const yamlNoticeLines = [
-    t('admin.challengeModal.yamlNotice.flagFormat', {
-      format: '`static{}`, `leet{}`, `uuid{}`',
-    }),
-    ...[
-      'flagPrefix',
-      'flagVolume',
-      'dockerParams',
-      'containerUnique',
-      'networkIpRequired',
-      'exposeNetwork',
-      'noNetworkMerge',
-      'containerNetwork',
-    ].map((key) => t(`admin.challengeModal.yamlNotice.${key}`)),
-  ];
 
   return (
     <div className="border-t border-neutral-700 pt-3 lg:pt-4">
@@ -146,14 +131,6 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                 />
               </Suspense>
             </div>
-          </div>
-          <div className="mt-1 text-xs text-neutral-500 font-mono">
-            {yamlNoticeLines.map((line, index) => (
-              <span key={index}>
-                {line}
-                <br />
-              </span>
-            ))}
           </div>
           {rawValidation.list.length > 0 && (
             <div className="mt-3 rounded-md border border-red-400/30 bg-red-400/10 p-3 text-xs font-mono text-red-200 space-y-1">

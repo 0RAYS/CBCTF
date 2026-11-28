@@ -1701,17 +1701,6 @@
         "portUnique": "Ports dedupe by target/protocol; external ports are platform-assigned.",
         "exampleIndent": "Only supported fields are written to the challenge template."
       },
-      "yamlNotice": {
-        "flagFormat": "Flag format: {{format}}",
-        "flagPrefix": "Flag env vars must start with `FLAG`; file flags use x-volumes.",
-        "flagVolume": "Flag files use service.x-volumes path and content; path is the write path.",
-        "dockerParams": "Supported fields: image, container_name, ports, environment, x-volumes, working_dir, command, cpus, mem_limit, networks.",
-        "containerUnique": "Service name or container_name must be unique.",
-        "networkIpRequired": "Custom networks require a valid ipv4_address per container.",
-        "exposeNetwork": "Ports dedupe by target/protocol; external ports are platform-assigned.",
-        "noNetworkMerge": "Without custom networks, services share one Pod and use 127.0.0.1.",
-        "containerNetwork": "With networks, services run as separate Pods by ipv4_address."
-      },
       "networkPolicy": {
         "title": "Network Policy",
         "sharedMode": {
