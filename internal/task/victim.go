@@ -26,7 +26,12 @@ type StartVictimPayload struct {
 }
 
 func EnqueueStartVictimTask(victim model.Victim) (*asynq.TaskInfo, error) {
-	return enqueueMsgpackTask(startVictimTaskType, StartVictimPayload{victim}, asynq.MaxRetry(3), asynq.Timeout(4*time.Minute))
+	// 靶场实例带虚拟机,创建耗时比普通靶机长,留更长的处理时限。
+	timeout := 4 * time.Minute
+	if victim.IsRange() {
+		timeout = 15 * time.Minute
+	}
+	return enqueueMsgpackTask(startVictimTaskType, StartVictimPayload{victim}, asynq.MaxRetry(3), asynq.Timeout(timeout))
 }
 
 func HandleStartVictimTask(ctx context.Context, t *asynq.Task) error {
@@ -175,7 +180,12 @@ func victimReadyTimeout(victim model.Victim) time.Duration {
 }
 
 func EnqueueStopVictimTask(victim model.Victim) error {
-	_, err := enqueueMsgpackTask(stopVictimTaskType, StopVictimPayload{victim}, asynq.MaxRetry(3), asynq.Timeout(2*time.Minute))
+	// 靶场实例要销毁整套拓扑,给更长的处理时限。
+	timeout := 2 * time.Minute
+	if victim.IsRange() {
+		timeout = 5 * time.Minute
+	}
+	_, err := enqueueMsgpackTask(stopVictimTaskType, StopVictimPayload{victim}, asynq.MaxRetry(3), asynq.Timeout(timeout))
 	return err
 }
 

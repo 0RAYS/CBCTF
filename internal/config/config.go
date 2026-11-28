@@ -116,7 +116,6 @@ type Config struct {
 			Email      int `mapstructure:"email" json:"email"`
 			Webhook    int `mapstructure:"webhook" json:"webhook"`
 			Image      int `mapstructure:"image" json:"image"`
-			Range      int `mapstructure:"range" json:"range"`
 		} `mapstructure:"queues" json:"queues"`
 	} `mapstructure:"asynq" json:"asynq"`
 	Registration struct {

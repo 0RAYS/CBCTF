@@ -67,9 +67,6 @@ type XCloudInit struct {
 
 // XRange compose 顶层的靶场声明。
 type XRange struct {
-	PoolSize      int           `yaml:"pool_size,omitempty" json:"pool_size,omitempty"`
-	MaxLeased     int           `yaml:"max_leased,omitempty" json:"max_leased,omitempty"`
-	LeaseDuration int           `yaml:"lease_duration,omitempty" json:"lease_duration,omitempty"`
 	Gateway       string        `yaml:"gateway,omitempty" json:"gateway,omitempty"`
 	AccessNetwork string        `yaml:"access_network,omitempty" json:"access_network,omitempty"`
 	SSHUser       string        `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
@@ -84,9 +81,6 @@ type XRangeRoute struct {
 // RangeConfig 转换 compose 声明的靶场配置。
 func (x XRange) RangeConfig() RangeConfig {
 	config := RangeConfig{
-		PoolSize:      x.PoolSize,
-		MaxLeased:     x.MaxLeased,
-		LeaseDuration: time.Duration(x.LeaseDuration) * time.Second,
 		GatewayKey:    x.Gateway,
 		AccessNetwork: x.AccessNetwork,
 		SSHUser:       x.SSHUser,

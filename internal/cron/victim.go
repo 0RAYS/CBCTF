@@ -131,12 +131,6 @@ func victimExpired(victim model.Victim, now time.Time) bool {
 	if victim.Status != model.RunningVictimStatus {
 		return false
 	}
-	// 靶场实例按租约到期回收,池中未租出的实例不计时。
-	// 题库里的测试实例没有队伍,归属人是发起测试的管理员,同样按租约回收。
-	if victim.IsRange() {
-		owned := victim.TeamID.Valid || victim.UserID.Valid
-		return owned && !victim.LeaseExpireAt.IsZero() && victim.LeaseExpireAt.Before(now)
-	}
 	return !victim.Start.IsZero() && victim.Start.Add(victim.Duration).Before(now)
 }
 

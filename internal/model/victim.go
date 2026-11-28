@@ -23,7 +23,7 @@ const (
 	StoppedVictimStatus     = StoppedStatus
 )
 
-// 靶机实例的种类。range 实例是池化的同构靶场实例,内容与队伍无关。
+// 靶机实例的种类。range 实例带靶场拓扑,玩家只从网关进入。
 const (
 	VictimKindTarget = "target"
 	VictimKindRange  = "range"
@@ -38,38 +38,30 @@ const (
 
 // Victim 靶机实例
 type Victim struct {
-	Start            time.Time       `gorm:"default:null" json:"start"`
-	Status           string          `gorm:"index" json:"status"`
-	Kind             string          `gorm:"index;default:'target'" json:"kind"`
-	TemplateKey      string          `gorm:"index" json:"template_key"`
-	LeaseExpireAt    time.Time       `gorm:"default:null" json:"lease_expire_at"`
-	Resources        VictimResources `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
-	Pods             []Pod           `gorm:"constraint:OnDelete:CASCADE;" json:"-"`
-	Endpoints        Endpoints       `gorm:"default:null;type:jsonb" json:"-"`
-	ExposedEndpoints Endpoints       `gorm:"default:null;type:jsonb" json:"-"`
-	Spec             VictimSpec      `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
-	Team             Team            `json:"-"`
-	Contest          Contest         `json:"-"`
-	User             User            `json:"-"`
-	Challenge        Challenge       `json:"-"`
-	ContestID        sql.Null[uint]  `gorm:"index" json:"contest_id"`
-	TeamID           sql.Null[uint]  `gorm:"index" json:"team_id"`
-	ChallengeID      uint            `gorm:"index" json:"challenge_id"`
-	UserID           sql.Null[uint]  `gorm:"index" json:"user_id"`
-	Duration         time.Duration   `json:"duration"`
-	AccessKey        string          `gorm:"type:text" json:"-"`
-	FlagValues       map[string]string `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
+	Start            time.Time         `gorm:"default:null" json:"start"`
+	Status           string            `gorm:"index" json:"status"`
+	Kind             string            `gorm:"index;default:'target'" json:"kind"`
+	Resources        VictimResources   `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
+	Pods             []Pod             `gorm:"constraint:OnDelete:CASCADE;" json:"-"`
+	Endpoints        Endpoints         `gorm:"default:null;type:jsonb" json:"-"`
+	ExposedEndpoints Endpoints         `gorm:"default:null;type:jsonb" json:"-"`
+	Spec             VictimSpec        `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
+	Team             Team              `json:"-"`
+	Contest          Contest           `json:"-"`
+	User             User              `json:"-"`
+	Challenge        Challenge         `json:"-"`
+	ContestID        sql.Null[uint]    `gorm:"index" json:"contest_id"`
+	TeamID           sql.Null[uint]    `gorm:"index" json:"team_id"`
+	ChallengeID      uint              `gorm:"index" json:"challenge_id"`
+	UserID           sql.Null[uint]    `gorm:"index" json:"user_id"`
+	Duration         time.Duration     `json:"duration"`
+	AccessKey        string            `gorm:"type:text" json:"-"`
 	BaseModel
 }
 
-// IsRange 判断该实例是否为池化靶场实例。
+// IsRange 判断该实例是否为靶场实例。
 func (v Victim) IsRange() bool {
 	return v.Kind == VictimKindRange
-}
-
-// Leased 判断该靶场实例当前是否已租给队伍。
-func (v Victim) Leased() bool {
-	return v.IsRange() && v.TeamID.Valid
 }
 
 // Mode 返回实例的运行形态。靶场实例只有一种形态,普通实例按是否分配了 VPC 子网区分。

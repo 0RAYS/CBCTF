@@ -19,23 +19,7 @@ import (
 	"CBCTF/internal/model"
 )
 
-const (
-	startRangeTaskType   = "tasks:range:start"
-	stopRangeTaskType    = "tasks:range:stop"
-	gatewayRangeTaskType = "tasks:range:gateway"
-)
-
-// EnqueueStartRangeTask 启动一个池化的靶场实例。
-// 靶场实例的节点多、启动慢,单独排队,不和每队靶机抢同一个池子。
-func EnqueueStartRangeTask(victim model.Victim) (*asynq.TaskInfo, error) {
-	return enqueueMsgpackTask(startRangeTaskType, StartVictimPayload{victim}, asynq.MaxRetry(3), asynq.Timeout(15*time.Minute))
-}
-
-// EnqueueStopRangeTask 销毁一个靶场实例。
-func EnqueueStopRangeTask(victim model.Victim) error {
-	_, err := enqueueMsgpackTask(stopRangeTaskType, StopVictimPayload{victim}, asynq.MaxRetry(3), asynq.Timeout(5*time.Minute))
-	return err
-}
+const gatewayRangeTaskType = "tasks:range:gateway"
 
 type RangeGatewayPayload struct {
 	Victim model.Victim

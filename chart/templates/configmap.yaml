@@ -21,7 +21,6 @@ data:
         email: {{ .Values.cbctf.asynq.queues.email }}
         webhook: {{ .Values.cbctf.asynq.queues.webhook }}
         image: {{ .Values.cbctf.asynq.queues.image }}
-        range: {{ .Values.cbctf.asynq.queues.range }}
 
     gin:
       mode: {{ .Values.cbctf.gin.mode | quote }}

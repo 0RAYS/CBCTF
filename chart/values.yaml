@@ -145,9 +145,6 @@ cbctf:
       email: 10
       webhook: 15
       image: 10
-      # Range instances start and stop as a whole topology, they need their own
-      # queue so a batch of instances does not starve the per-team victims.
-      range: 2
 
   gorm:
     postgres:

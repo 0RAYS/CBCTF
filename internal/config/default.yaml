@@ -13,8 +13,6 @@ asynq:
     email: 10
     webhook: 15
     image: 10
-    # 靶场实例的启停队列,单实例节点多,单独限流
-    range: 2
 gin:
   mode: release
   host: 127.0.0.1

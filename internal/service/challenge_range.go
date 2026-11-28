@@ -59,12 +59,6 @@ func parseRangeTopology(project *types.Project) (*model.RangeConfig, model.RetVa
 		return nil, model.SuccessRetVal()
 	}
 	rangeConfig := xRange.RangeConfig()
-	if rangeConfig.PoolSize < 0 || rangeConfig.MaxLeased < 0 {
-		return nil, invalidComposeYamlRetVal("x-range pool_size and max_leased must not be negative")
-	}
-	if rangeConfig.LeaseDuration <= 0 {
-		rangeConfig.LeaseDuration = model.DefaultRangeLeaseDuration
-	}
 	networks := definedNetworkNames(project)
 	gateway, ok := project.Services[rangeConfig.GatewayKey]
 	if !ok {

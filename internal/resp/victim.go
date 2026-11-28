@@ -28,8 +28,6 @@ func GetVictimResp(victim model.Victim) gin.H {
 		"user_id":                victim.UserID.V,
 		"kind":                   victim.Kind,
 		"mode":                   victim.Mode(),
-		"template_key":           victim.TemplateKey,
-		"lease_expire_at":        victim.LeaseExpireAt,
 		"start":                  victim.Start,
 		"duration":               int64(victim.Duration.Seconds()),
 		"status":                 victim.Status,

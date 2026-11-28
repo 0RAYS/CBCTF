@@ -303,7 +303,14 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 	if len(durationL) > 0 && durationL[0] > 0 {
 		duration = durationL[0]
 	}
-	spec, ret := buildVictimSpec(tx, baseVictim, source)
+	kind := model.VictimKindTarget
+	var spec model.VictimSpec
+	if challenge.RangeConfig != nil {
+		kind = model.VictimKindRange
+		spec, ret = buildRangeSpec(challenge, baseVictim, source)
+	} else {
+		spec, ret = buildVictimSpec(tx, baseVictim, source)
+	}
 	if !ret.OK {
 		return ret
 	}
@@ -315,6 +322,7 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 			TeamID:      sql.Null[uint]{V: teamID, Valid: teamID > 0},
 			ContestID:   sql.Null[uint]{V: contestID, Valid: contestID > 0},
 			ChallengeID: challengeID,
+			Kind:        kind,
 			Start:       time.Now(),
 			Duration:    duration,
 			Spec:        spec,
@@ -343,8 +351,8 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 		return model.FailRetVal(i18n.Task.EnqueueError, "Victim", fmt.Sprintf("victim_id=%d", victim.ID), err)
 	}
 	log.Logger.Infof(
-		"Start victim queued: victim_id=%d user_id=%d team_id=%d challenge_id=%d contest_id=%d duration=%s pods=%d",
-		victim.ID, userID, teamID, challengeID, contestID, duration, len(victim.Pods),
+		"Start victim queued: victim_id=%d user_id=%d team_id=%d challenge_id=%d contest_id=%d duration=%s pods=%d kind=%s",
+		victim.ID, userID, teamID, challengeID, contestID, duration, len(victim.Pods), kind,
 	)
 	return model.SuccessRetVal()
 }
@@ -361,15 +369,7 @@ func GetVictimStatus(tx *gorm.DB, teamID, challengeID uint, challenge model.Chal
 		data.Status = "not_docker"
 		return data
 	}
-	var (
-		victim model.Victim
-		ret    model.RetVal
-	)
-	if challenge.RangeConfig != nil {
-		victim, ret = GetRangeVictim(tx, teamID, challengeID)
-	} else {
-		victim, ret = db.InitVictimRepo(tx).HasAliveVictim(teamID, challengeID)
-	}
+	victim, ret := db.InitVictimRepo(tx).HasAliveVictim(teamID, challengeID)
 	if !ret.OK {
 		return data
 	}
@@ -385,20 +385,8 @@ func GetVictimStatus(tx *gorm.DB, teamID, challengeID uint, challenge model.Chal
 }
 
 // ExtendVictimDuration 延长队伍在题目上的靶机时长。
-// 靶场实例延长的是租约,回收时间由 lease_expire_at 决定。
 func ExtendVictimDuration(tx *gorm.DB, team model.Team, challengeID uint) (model.Victim, model.RetVal) {
 	repo := db.InitVictimRepo(tx)
-	leased, ret := repo.Get(db.GetOptions{Conditions: map[string]any{
-		"kind":         model.VictimKindRange,
-		"challenge_id": challengeID,
-		"team_id":      team.ID,
-	}})
-	if ret.OK {
-		return extendRangeLease(repo, leased)
-	}
-	if ret.Msg != i18n.Model.NotFound {
-		return model.Victim{}, ret
-	}
 	victim, ret := repo.HasAliveVictim(team.ID, challengeID)
 	if !ret.OK {
 		return model.Victim{}, ret
@@ -417,28 +405,6 @@ func ExtendVictimDuration(tx *gorm.DB, team model.Team, challengeID uint) (model
 	}
 	victim.Duration = duration
 	log.Logger.Infof("Victim duration extended: victim_id=%d team_id=%d challenge_id=%d duration=%s", victim.ID, victim.TeamID.V, victim.ChallengeID, duration)
-	return victim, model.SuccessRetVal()
-}
-
-// extendRangeLease 延长靶场实例的租约。
-func extendRangeLease(repo *db.VictimRepo, victim model.Victim) (model.Victim, model.RetVal) {
-	if victim.Status != model.RunningVictimStatus {
-		return model.Victim{}, model.FailRetVal(i18n.Model.Victim.NotExtendable, "Victim", fmt.Sprintf("victim_id=%d,status=%s", victim.ID, victim.Status), nil)
-	}
-	if !victim.LeaseExpireAt.Before(time.Now().Add(20 * time.Minute)) {
-		return model.Victim{}, model.FailRetVal(i18n.Model.Victim.HasMuchTime, "Victim", fmt.Sprintf("victim_id=%d,lease_expire_at=%s", victim.ID, victim.LeaseExpireAt), nil)
-	}
-	duration := victim.Duration + time.Hour
-	leaseExpire := victim.LeaseExpireAt.Add(time.Hour)
-	if ret := repo.Update(victim.ID, db.UpdateVictimOptions{
-		Duration:      &duration,
-		LeaseExpireAt: &leaseExpire,
-	}); !ret.OK {
-		return model.Victim{}, ret
-	}
-	victim.Duration = duration
-	victim.LeaseExpireAt = leaseExpire
-	log.Logger.Infof("Range lease extended: victim_id=%d team_id=%d challenge_id=%d lease_expire_at=%s", victim.ID, victim.TeamID.V, victim.ChallengeID, leaseExpire)
 	return victim, model.SuccessRetVal()
 }
 
@@ -484,7 +450,6 @@ func ForceStopVictim(tx *gorm.DB, victim model.Victim) model.RetVal {
 
 func CountTeamVictims(tx *gorm.DB, team model.Team) (int64, model.RetVal) {
 	return db.InitVictimRepo(tx).Count(db.CountOptions{Conditions: map[string]any{
-		"kind":    model.VictimKindTarget,
 		"team_id": team.ID,
 	}})
 }
@@ -614,20 +579,6 @@ func StartVictims(tx *gorm.DB, contest model.Contest, form dto.StartVictimsForm)
 						}
 						continue
 					}
-				}
-				if challenge.RangeConfig != nil {
-					// 靶场题给每队租一个池化实例,不是给每队复制一份环境。
-					if _, rangeRet := StartRange(tx, team, challenge); rangeRet.OK {
-						batch.Success(id, "leased")
-					} else if rangeRet.Msg == i18n.Model.Victim.Limited {
-						batch.Skip(id, "max_leased")
-					} else {
-						batch.Fail(id, "lease", rangeRet)
-						if model.BatchDependencyFailed(rangeRet) {
-							return batch.Result(tx.Statement.Context)
-						}
-					}
-					continue
 				}
 				if ret = StartVictim(tx, team.CaptainID, team.ID, contest.ID, challenge.ID, duration); ret.OK {
 					batch.Success(id, "queued")

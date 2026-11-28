@@ -25,9 +25,7 @@ type UpdateVictimOptions struct {
 	ExposedEndpoints *model.Endpoints
 	Status           *string
 	Kind             *string
-	TemplateKey      *string
 	TeamID           *sql.Null[uint]
-	LeaseExpireAt    *time.Time
 	AccessKey        *string
 }
 
@@ -57,14 +55,8 @@ func (u UpdateVictimOptions) Convert2Map() map[string]any {
 	if u.Kind != nil {
 		options["kind"] = *u.Kind
 	}
-	if u.TemplateKey != nil {
-		options["template_key"] = *u.TemplateKey
-	}
 	if u.TeamID != nil {
 		options["team_id"] = *u.TeamID
-	}
-	if u.LeaseExpireAt != nil {
-		options["lease_expire_at"] = *u.LeaseExpireAt
 	}
 	if u.AccessKey != nil {
 		options["access_key"] = *u.AccessKey
@@ -111,7 +103,6 @@ func (v *VictimRepo) UpdateIfStatus(id uint, expectedStatus string, options Upda
 
 func (v *VictimRepo) HasAliveVictim(teamID, challengeID uint) (model.Victim, model.RetVal) {
 	options := GetOptions{Conditions: map[string]any{
-		"kind":         model.VictimKindTarget,
 		"team_id":      nil,
 		"challenge_id": challengeID,
 	}}
@@ -119,58 +110,6 @@ func (v *VictimRepo) HasAliveVictim(teamID, challengeID uint) (model.Victim, mod
 		options.Conditions["team_id"] = teamID
 	}
 	return v.Get(options)
-}
-
-// GetRangeTestVictim 返回管理员在靶场题上的测试实例。
-// 测试实例有归属人且没有队伍,池中实例两者都没有。
-func (v *VictimRepo) GetRangeTestVictim(userID, challengeID uint, statuses []string) (model.Victim, model.RetVal) {
-	conditions := map[string]any{
-		"kind":         model.VictimKindRange,
-		"challenge_id": challengeID,
-		"user_id":      userID,
-		"team_id":      nil,
-	}
-	if len(statuses) > 0 {
-		conditions["status"] = statuses
-	}
-	return v.Get(GetOptions{Conditions: conditions, Preloads: map[string]GetOptions{"Pods": {}}})
-}
-
-// ListRanges 列出靶场实例,状态为空时列出全部。
-func (v *VictimRepo) ListRanges(challengeID uint, statuses []string) ([]model.Victim, model.RetVal) {
-	conditions := map[string]any{"kind": model.VictimKindRange}
-	if challengeID > 0 {
-		conditions["challenge_id"] = challengeID
-	}
-	if len(statuses) > 0 {
-		conditions["status"] = statuses
-	}
-	victims, _, ret := v.List(-1, -1, GetOptions{
-		Conditions: conditions,
-		Sort:       []string{"id ASC"},
-		Preloads:   map[string]GetOptions{"Team": {}},
-	})
-	return victims, ret
-}
-
-// LeaseRange 把池中的实例租给队伍。
-// 只有仍未租出的实例能被领取,条件更新保证一个实例同时只属于一个队伍。
-func (v *VictimRepo) LeaseRange(id uint, teamID uint, expireAt time.Time) model.RetVal {
-	res := v.DB.Model(&model.Victim{}).
-		Where("id = ? AND kind = ? AND team_id IS NULL AND status = ?", id, model.VictimKindRange, model.RunningVictimStatus).
-		Updates(map[string]any{
-			"team_id":         teamID,
-			"lease_expire_at": expireAt,
-		})
-	target := fmt.Sprintf("id=%d,team_id=%d", id, teamID)
-	if res.Error != nil {
-		log.Logger.Warningf("Failed to lease range victim: %s (target=%s)", res.Error, target)
-		return model.FailRetVal(i18n.Model.UpdateError, model.Name(model.Victim{}), target, res.Error)
-	}
-	if res.RowsAffected == 0 {
-		return model.FailRetVal(i18n.Model.Victim.NotStartable, model.Name(model.Victim{}), target, nil)
-	}
-	return model.SuccessRetVal()
 }
 
 func (v *VictimRepo) Delete(idL ...uint) model.RetVal {

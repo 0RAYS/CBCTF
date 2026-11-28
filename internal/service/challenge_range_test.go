@@ -3,7 +3,6 @@ package service
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"CBCTF/internal/config"
 	"CBCTF/internal/model"
@@ -11,9 +10,6 @@ import (
 
 const rangeCompose = `x-mode: vpc
 x-range:
-  pool_size: 3
-  max_leased: 10
-  lease_duration: 1800
   gateway: jumper
   access_network: mgmt
   ssh_user: player
@@ -71,11 +67,8 @@ func TestRangeTopologyParsesExtension(t *testing.T) {
 	if rangeConfig == nil {
 		t.Fatal("range config missing")
 	}
-	if rangeConfig.PoolSize != 3 || rangeConfig.MaxLeased != 10 || rangeConfig.GatewayKey != "jumper" || rangeConfig.AccessNetwork != "mgmt" {
+	if rangeConfig.GatewayKey != "jumper" || rangeConfig.AccessNetwork != "mgmt" {
 		t.Fatalf("range config: %+v", rangeConfig)
-	}
-	if rangeConfig.LeaseDuration != 30*time.Minute {
-		t.Fatalf("lease duration: %v", rangeConfig.LeaseDuration)
 	}
 	if rangeConfig.SSHUser != "player" {
 		t.Fatalf("ssh user: %q", rangeConfig.SSHUser)
@@ -107,7 +100,7 @@ func TestRangeTopologyRejectsInvalidDeclarations(t *testing.T) {
 		"unknown route":   strings.Replace(rangeCompose, "{from: internal, to: dmz}", "{from: internal, to: missing}", 1),
 		"self route":      strings.Replace(rangeCompose, "{from: internal, to: dmz}", "{from: internal, to: internal}", 1),
 		"role without range": strings.Replace(
-			strings.Replace(rangeCompose, "x-range:\n  pool_size: 3\n  max_leased: 10\n  lease_duration: 1800\n  gateway: jumper\n  access_network: mgmt\n  ssh_user: player\n  routes:\n    - {from: mgmt, to: internal}\n    - {from: internal, to: dmz}\n", "", 1),
+			strings.Replace(rangeCompose, "x-range:\n  gateway: jumper\n  access_network: mgmt\n  ssh_user: player\n  routes:\n    - {from: mgmt, to: internal}\n    - {from: internal, to: dmz}\n", "", 1),
 			"x-role: router", "", 1),
 		"access network without route": strings.Replace(
 			strings.Replace(rangeCompose, "    - {from: mgmt, to: internal}\n", "", 1),
