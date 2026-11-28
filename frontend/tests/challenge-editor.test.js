@@ -714,6 +714,36 @@ test('range topology survives a serializer round trip', () => {
   );
 });
 
+test('range nodes may share one pod without selecting a network', () => {
+  const yaml = [
+    'x-range:',
+    '  gateway: jumper',
+    '  access_network: access',
+    '',
+    'services:',
+    '  jumper:',
+    '    image: alpine',
+    '    networks:',
+    '      access:',
+    '        ipv4_address: 192.168.99.254',
+    '  web:',
+    '    image: nginx',
+    'networks:',
+    '  access:',
+    '    ipam:',
+    '      config:',
+    '        - subnet: 192.168.99.0/24',
+    '          gateway: 192.168.99.1',
+  ].join('\n');
+  const parsed = parseComposeYamlToGuideConfig(yaml);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(parsed.config.services[1].networks, []);
+  assert.deepEqual(validateRawCompose(yaml).list, []);
+  const rebuilt = buildGuidedComposeYaml(parsed.config);
+  assert.ok(!rebuilt.includes('  web:\n    image: nginx\n    networks:'));
+  assert.equal(parseComposeYamlToGuideConfig(rebuilt).ok, true);
+});
+
 test('range ssh user is parsed and serialized', () => {
   const parsed = parseComposeYamlToGuideConfig('x-range:\n  gateway: jumper\n  ssh_user: player\nservices:\n  jump:\n    image: alpine\n');
   assert.equal(parsed.ok, true);

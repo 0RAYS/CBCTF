@@ -211,15 +211,14 @@ export const buildGuidedComposeYaml = (config) => {
       lines.push('    command:');
       appendYamlList(lines, command, '      ');
     }
-    if (networks.length > 0) {
+    const serviceNetworks = (service.networks || []).filter((network) => network.name.trim());
+    if (networks.length > 0 && serviceNetworks.length > 0) {
       lines.push('    networks:');
-      (service.networks || [])
-        .filter((network) => network.name.trim())
-        .forEach((network) => {
-          lines.push(`      ${network.name.trim()}:`);
-          lines.push(`        ipv4_address: ${network.ipv4Address.trim()}`);
-          if (network.macAddress?.trim()) lines.push(`        mac_address: ${yamlQuote(network.macAddress.trim())}`);
-        });
+      serviceNetworks.forEach((network) => {
+        lines.push(`      ${network.name.trim()}:`);
+        lines.push(`        ipv4_address: ${network.ipv4Address.trim()}`);
+        if (network.macAddress?.trim()) lines.push(`        mac_address: ${yamlQuote(network.macAddress.trim())}`);
+      });
     }
     if (range && (service.role || '').trim()) lines.push(`    x-role: ${service.role.trim()}`);
   });

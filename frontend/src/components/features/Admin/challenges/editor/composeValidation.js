@@ -163,6 +163,10 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
   const networkDefinitionNames = new Set();
   const networkIps = new Set();
   const rangeGatewayName = (config.range?.gateway || '').trim();
+  // 靶场节点都不选网段时共享一个 Pod,此时网段只属于跳板。
+  const rangeTargets = (config.services || []).filter((service) => service.name.trim() !== rangeGatewayName);
+  const rangeSharedPod =
+    rangeGatewayName && rangeTargets.length > 0 && !rangeTargets.some((service) => service.networks?.length);
   const definedNetworks = (config.networks || []).filter((network) => network.name.trim());
   const networkNames = new Set(definedNetworks.map((network) => network.name.trim()));
   const networkCidrs = new Map(definedNetworks.map((network) => [network.name.trim(), network.subnet.trim()]));
@@ -314,7 +318,8 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
       );
     }
     if (networkNames.size > 0) {
-      if (!service.networks?.length)
+      const sharedPodService = rangeSharedPod && name !== rangeGatewayName;
+      if (!service.networks?.length && !sharedPodService)
         addError(
           `service.${serviceIndex}.networks`,
           t('admin.challengeModal.composeGuide.validation.serviceNetworkRequired', { label })
