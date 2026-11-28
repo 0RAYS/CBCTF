@@ -1416,6 +1416,196 @@
       }
     },
     "challengeModal": {
+      "fieldHints": {
+        "title": "Available fields",
+        "description": "Click a field to see what it does, how to fill it in, when it takes effect and what it changes.",
+        "open": "Field help",
+        "sections": {
+          "purpose": "What it does",
+          "usage": "How to fill it in",
+          "condition": "When it applies",
+          "impact": "What it changes"
+        },
+        "names": {
+          "serviceName": "name (service name)",
+          "containerName": "container_name",
+          "image": "image",
+          "cpus": "cpus",
+          "memLimit": "mem_limit",
+          "workingDir": "working_dir",
+          "command": "command",
+          "ports": "ports",
+          "environment": "environment",
+          "volumes": "x-volumes (file flag)",
+          "fixedFlags": "x-fixed-flags (fixed flag)",
+          "networks": "networks (per service)",
+          "networkDefinitions": "networks (top level)",
+          "kubeVirt": "x-kubevirt (virtual machine)",
+          "bootloader": "x-boot.bootloader",
+          "secureBoot": "x-boot.secure_boot",
+          "userData": "x-cloudinit (cloud-init)",
+          "role": "x-role (node role)",
+          "poolSize": "x-range.pool_size",
+          "maxLeased": "x-range.max_leased",
+          "leaseDuration": "x-range.lease_duration",
+          "gatewayService": "x-range.gateway",
+          "accessNetwork": "x-range.access_network",
+          "sshUser": "x-range.ssh_user",
+          "routes": "x-range.routes"
+        },
+        "fields": {
+          "serviceName": {
+            "purpose": "Identifies the service inside the Compose file.",
+            "usage": "Give every service a unique name; it is also the fallback name of the container.",
+            "condition": "Required for every service. The gateway of a range challenge must be one of the declared services.",
+            "impact": "Decides the generated Pod and service names, and the name shown in logs and traffic records."
+          },
+          "containerName": {
+            "purpose": "Names the container inside the Pod.",
+            "usage": "Optional; it must be unique inside the challenge.",
+            "condition": "Only applies to services that run as a normal container.",
+            "impact": "Changes the container name visible in the cluster and in the platform log view."
+          },
+          "image": {
+            "purpose": "The image the container runs.",
+            "usage": "Use a prebuilt image from a registry; the platform never builds from source.",
+            "condition": "Required for every service except the range gateway, whose image is provided by the platform.",
+            "impact": "The platform pulls this image onto the node before the instance is ready."
+          },
+          "cpus": {
+            "purpose": "CPU limit of the container.",
+            "usage": "A number, for example 0.5.",
+            "condition": "Optional; the platform reserves 100m by default when it is left empty.",
+            "impact": "The scheduler reserves the same amount of CPU, so a large value narrows the node choice."
+          },
+          "memLimit": {
+            "purpose": "Memory limit of the container.",
+            "usage": "A size, for example 500m.",
+            "condition": "Optional for normal containers, required when x-kubevirt is enabled.",
+            "impact": "The scheduler reserves the same amount of memory; exceeding the limit makes the container get OOM killed."
+          },
+          "workingDir": {
+            "purpose": "The working directory the process starts in.",
+            "usage": "An absolute path that exists in the image.",
+            "condition": "Only applies to services that run as a normal container.",
+            "impact": "Relative paths in the command and in the flag files are resolved from this directory."
+          },
+          "command": {
+            "purpose": "Overrides the startup command of the image.",
+            "usage": "One argument per line; the whole list is handed to the container.",
+            "condition": "Only applies to services that run as a normal container.",
+            "impact": "The container runs this command instead of the default one; an empty value keeps the image default."
+          },
+          "ports": {
+            "purpose": "Declares the container ports that the platform exposes.",
+            "usage": "Fill in the container port (target), optionally a name and the protocol; the external port is allocated by the platform.",
+            "condition": "A container challenge must expose at least one port; virtual machines do not use ports.",
+            "impact": "Every exposed port becomes one access endpoint for the team and one entry in the address list."
+          },
+          "environment": {
+            "purpose": "Injects environment variables into the container.",
+            "usage": "One key and value per row; the key must be unique inside the service.",
+            "condition": "Only applies to services that run as a normal container.",
+            "impact": "The variables are visible to the container process; flag values are injected separately by the platform."
+          },
+          "volumes": {
+            "purpose": "Writes a file into the container, usually to place a flag file.",
+            "usage": "Give the mount path and the file content; the content accepts static{}, leet{} and uuid{}.",
+            "condition": "Only applies to services that run as a normal container.",
+            "impact": "The file exists before the container starts and its content is rendered per team."
+          },
+          "fixedFlags": {
+            "purpose": "Declares a flag that is identical for every team.",
+            "usage": "Give a name and a value; the value accepts static{}, leet{} and uuid{}.",
+            "condition": "Only applies to services that run as a normal container; the name must be unique inside the service.",
+            "impact": "The flag is submitted on behalf of the team, so it does not change between teams."
+          },
+          "networks": {
+            "purpose": "Attaches the service to a declared subnet and fixes its address.",
+            "usage": "Pick a declared network, then fill in ipv4_address and, for virtual machines, mac_address.",
+            "condition": "Only usable in VPC mode; the address must be unique and inside the subnet of that network.",
+            "impact": "The container keeps the configured static IP, reaches the other services of the same subnet, and crosses subnets only when the network policy allows it."
+          },
+          "networkDefinitions": {
+            "purpose": "Declares the subnets the challenge may use.",
+            "usage": "Give a unique name, a CIDR subnet and the gateway address of that subnet.",
+            "condition": "Declaring a network switches the challenge into VPC mode; without networks the containers share one Pod network.",
+            "impact": "Every network definition makes the platform create a Kube-OVN subnet and a Multus attachment for each team."
+          },
+          "kubeVirt": {
+            "purpose": "Runs this service as a KubeVirt virtual machine instead of a container.",
+            "usage": "Enable it and configure the bootloader, the memory limit and the mac_address of the network.",
+            "condition": "Only available in VPC mode; in Pod mode the platform turns it off again.",
+            "impact": "The service becomes a VM with its own network card and address; ports, environment variables and x-volumes are ignored."
+          },
+          "bootloader": {
+            "purpose": "Sets the boot firmware of the virtual machine.",
+            "usage": "Choose bios or efi.",
+            "condition": "Only applies to services that enabled x-kubevirt.",
+            "impact": "The VM boots with that firmware; a wrong choice can leave the guest unbootable."
+          },
+          "secureBoot": {
+            "purpose": "Enables UEFI Secure Boot on the virtual machine.",
+            "usage": "Set it to true; it only makes sense together with the efi bootloader.",
+            "condition": "Only applies to services that enabled x-kubevirt.",
+            "impact": "The boot chain is verified, so an unsigned kernel refuses to start."
+          },
+          "userData": {
+            "purpose": "Provides the cloud-init configuration of the virtual machine.",
+            "usage": "Write the users, groups, write_files and ssh_authorized_keys of the guest.",
+            "condition": "Only applies to services that enabled x-kubevirt.",
+            "impact": "cloud-init runs on the first boot of the guest; the changes stay inside the guest and the platform cannot undo them."
+          },
+          "role": {
+            "purpose": "Declares the role of the node inside the range topology.",
+            "usage": "Choose node (default), router or gateway; the gateway role must match the gateway of x-range.",
+            "condition": "Only applies to range challenges.",
+            "impact": "Decides whether the service is a target node, a router or the player gateway; the gateway gets its image and SSH port from the platform."
+          },
+          "poolSize": {
+            "purpose": "The number of identical range instances kept ready.",
+            "usage": "A non-negative integer; 0 means that nothing is prewarmed.",
+            "condition": "Only applies to range challenges.",
+            "impact": "Each ready instance holds the resources of a whole topology, so the pool consumes cluster capacity while it waits."
+          },
+          "maxLeased": {
+            "purpose": "The upper limit of instances that are leased out at the same time.",
+            "usage": "A non-negative integer; 0 means unlimited.",
+            "condition": "Only applies to range challenges.",
+            "impact": "Limits how many teams play at once; the teams beyond the limit wait for a free instance."
+          },
+          "leaseDuration": {
+            "purpose": "The lifetime of a single lease.",
+            "usage": "A number of seconds.",
+            "condition": "Only applies to range challenges.",
+            "impact": "The instance is destroyed when the lease ends and the platform builds a new identical one."
+          },
+          "gatewayService": {
+            "purpose": "Declares the service that acts as the player gateway.",
+            "usage": "Pick one of the declared services; the gateway may not run as a virtual machine.",
+            "condition": "Required in range challenges.",
+            "impact": "Players enter only through this service; the platform provides its image and the fixed SSH port 22."
+          },
+          "accessNetwork": {
+            "purpose": "The subnet the gateway uses to reach the players.",
+            "usage": "Pick a declared network; it must reach the node networks through a route.",
+            "condition": "Optional; it defaults to the only network of the gateway.",
+            "impact": "Decides the network the players land on; the wrong choice makes the topology unreachable."
+          },
+          "sshUser": {
+            "purpose": "The login user of the player gateway.",
+            "usage": "Give a user name; it defaults to ctfer.",
+            "condition": "Only applies to range challenges.",
+            "impact": "The SSH key the platform issues for the team belongs to this user."
+          },
+          "routes": {
+            "purpose": "Declares the layer 3 connectivity between the subnets.",
+            "usage": "One entry per direction, from and to; both networks must already be declared.",
+            "condition": "Only applies to range challenges; the two sides must differ.",
+            "impact": "Without a route the two subnets cannot reach each other; the route is what the network policy allows."
+          }
+        }
+      },
       "title": {
         "add": "Add Challenge",
         "edit": "Edit Challenge",

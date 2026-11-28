@@ -39,6 +39,7 @@ export default function NetworkDefinitionsEditor({ config, errors, onChange }) {
                 required
                 placeholder={ct(`placeholders.${label}`)}
                 errors={errors[`network.${index}.${field}`]}
+                hint={field === 'name' ? 'networkDefinitions' : field}
                 onChange={(value) => update(index, field, value)}
               />
             );

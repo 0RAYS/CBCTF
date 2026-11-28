@@ -1416,6 +1416,196 @@
       }
     },
     "challengeModal": {
+      "fieldHints": {
+        "title": "可用字段",
+        "description": "点击字段可以查看它的作用、填写方式、生效条件与影响。",
+        "open": "字段说明",
+        "sections": {
+          "purpose": "作用",
+          "usage": "使用方式",
+          "condition": "生效条件",
+          "impact": "影响"
+        },
+        "names": {
+          "serviceName": "name（服务名）",
+          "containerName": "container_name（容器名）",
+          "image": "image（镜像）",
+          "cpus": "cpus（CPU 限额）",
+          "memLimit": "mem_limit（内存限额）",
+          "workingDir": "working_dir（工作目录）",
+          "command": "command（启动命令）",
+          "ports": "ports（端口）",
+          "environment": "environment（环境变量）",
+          "volumes": "x-volumes（文件 Flag）",
+          "fixedFlags": "x-fixed-flags（固定 Flag）",
+          "networks": "networks（服务网段）",
+          "networkDefinitions": "networks（顶层网段）",
+          "kubeVirt": "x-kubevirt（虚拟机）",
+          "bootloader": "x-boot.bootloader（固件）",
+          "secureBoot": "x-boot.secure_boot（安全启动）",
+          "userData": "x-cloudinit（cloud-init）",
+          "role": "x-role（节点角色）",
+          "poolSize": "x-range.pool_size（实例池）",
+          "maxLeased": "x-range.max_leased（租约上限）",
+          "leaseDuration": "x-range.lease_duration（租约时长）",
+          "gatewayService": "x-range.gateway（玩家网关）",
+          "accessNetwork": "x-range.access_network（接入网段）",
+          "sshUser": "x-range.ssh_user（登录用户）",
+          "routes": "x-range.routes（网段互通）"
+        },
+        "fields": {
+          "serviceName": {
+            "purpose": "在 Compose 文件中标识一个服务。",
+            "usage": "每个服务都要有唯一的名字，它同时是容器名的默认值。",
+            "condition": "每个服务必填。靶场的玩家网关必须是已声明的服务之一。",
+            "impact": "决定生成的 Pod 与服务名，也决定日志和流量记录里显示的名称。"
+          },
+          "containerName": {
+            "purpose": "指定 Pod 内容器的名称。",
+            "usage": "可选，同一道题目内不能重复。",
+            "condition": "只对以普通容器运行的服务生效。",
+            "impact": "改变集群和平台日志里看到的容器名，不影响服务名。"
+          },
+          "image": {
+            "purpose": "容器运行的镜像。",
+            "usage": "填写仓库里已构建好的镜像，平台不会从源码构建。",
+            "condition": "除靶场网关外每个服务必填，网关的镜像由平台提供。",
+            "impact": "平台会在实例就绪前把该镜像拉到节点上。"
+          },
+          "cpus": {
+            "purpose": "容器的 CPU 限额。",
+            "usage": "填写数值，例如 0.5。",
+            "condition": "可选，留空时平台默认预留 100m。",
+            "impact": "调度时按同样的数值预留 CPU，数值越大可选节点越少。"
+          },
+          "memLimit": {
+            "purpose": "容器的内存限额。",
+            "usage": "填写大小，例如 500m。",
+            "condition": "普通容器可选，开启 x-kubevirt 时必填。",
+            "impact": "调度时按同样的数值预留内存，超限会被 OOM 杀掉。"
+          },
+          "workingDir": {
+            "purpose": "进程启动时的工作目录。",
+            "usage": "填写镜像里存在的绝对路径。",
+            "condition": "只对以普通容器运行的服务生效。",
+            "impact": "命令和 Flag 文件里的相对路径都以该目录为基准解析。"
+          },
+          "command": {
+            "purpose": "覆盖镜像的默认启动命令。",
+            "usage": "每行一个参数，整体传给容器。",
+            "condition": "只对以普通容器运行的服务生效。",
+            "impact": "容器改为执行该命令；留空则使用镜像自带命令。"
+          },
+          "ports": {
+            "purpose": "声明需要暴露的容器端口。",
+            "usage": "填写容器端口（target），可选填写名称与协议，对外端口由平台分配。",
+            "condition": "容器题至少要暴露一个端口，虚拟机不使用端口。",
+            "impact": "每个暴露端口都会成为队伍的一个访问入口，并出现在地址列表里。"
+          },
+          "environment": {
+            "purpose": "向容器注入环境变量。",
+            "usage": "每行填写键和值，同一服务内键不能重复。",
+            "condition": "只对以普通容器运行的服务生效。",
+            "impact": "变量对容器进程可见；Flag 取值由平台另行注入。"
+          },
+          "volumes": {
+            "purpose": "向容器写入文件，通常用于放置 Flag 文件。",
+            "usage": "填写挂载路径和文件内容，内容支持 static{}、leet{} 与 uuid{}。",
+            "condition": "只对以普通容器运行的服务生效。",
+            "impact": "文件在容器启动前就绪，内容按队伍渲染。"
+          },
+          "fixedFlags": {
+            "purpose": "声明所有队伍相同的 Flag。",
+            "usage": "填写名称和取值，取值支持 static{}、leet{} 与 uuid{}。",
+            "condition": "只对以普通容器运行的服务生效，同一服务内名称不能重复。",
+            "impact": "平台代队伍提交该 Flag，取值不随队伍变化。"
+          },
+          "networks": {
+            "purpose": "把服务接入已声明的网段并固定地址。",
+            "usage": "先选择网段，再填写 ipv4_address；虚拟机还需填写 mac_address。",
+            "condition": "只在 VPC 模式下可用，地址必须唯一且落在该网段内。",
+            "impact": "容器拿到配置的静态 IP，可访问同网段的其他服务；跨网段还需要网络策略放行。"
+          },
+          "networkDefinitions": {
+            "purpose": "声明题目可以使用的网段。",
+            "usage": "填写唯一的名称、CIDR 子网和该子网的网关地址。",
+            "condition": "一旦声明网段，题目即进入 VPC 模式；没有网段时容器共享同一个 Pod 网络。",
+            "impact": "每个网段都会让平台为每个队伍创建 Kube-OVN 子网和 Multus 接入。"
+          },
+          "kubeVirt": {
+            "purpose": "让该服务以 KubeVirt 虚拟机而不是容器运行。",
+            "usage": "开启后需要配置固件、内存限额以及网段的 mac_address。",
+            "condition": "只在 VPC 模式下可用；Pod 模式下平台会把它关掉。",
+            "impact": "服务变成带独立网卡和地址的虚拟机，端口、环境变量与 x-volumes 都不再生效。"
+          },
+          "bootloader": {
+            "purpose": "指定虚拟机的启动固件。",
+            "usage": "选择 bios 或 efi。",
+            "condition": "只对开启 x-kubevirt 的服务生效。",
+            "impact": "虚拟机按该固件启动，选错可能导致客户机无法引导。"
+          },
+          "secureBoot": {
+            "purpose": "为虚拟机开启 UEFI 安全启动。",
+            "usage": "设为 true，只有配合 efi 固件才有意义。",
+            "condition": "只对开启 x-kubevirt 的服务生效。",
+            "impact": "启动链会被校验，未签名的内核无法启动。"
+          },
+          "userData": {
+            "purpose": "提供虚拟机的 cloud-init 配置。",
+            "usage": "填写客户机的 users、groups、write_files 与 ssh_authorized_keys。",
+            "condition": "只对开启 x-kubevirt 的服务生效。",
+            "impact": "cloud-init 在客户机首次启动时执行，改动留在客户机内部，平台无法撤销。"
+          },
+          "role": {
+            "purpose": "声明节点在靶场拓扑中的角色。",
+            "usage": "选择 node（默认）、router 或 gateway；gateway 必须与 x-range 的网关一致。",
+            "condition": "只在靶场题目中生效。",
+            "impact": "决定该服务是靶机节点、路由器还是玩家网关；网关的镜像与 SSH 端口由平台提供。"
+          },
+          "poolSize": {
+            "purpose": "常驻就绪的靶场实例数量。",
+            "usage": "填写非负整数，0 表示不预热。",
+            "condition": "只在靶场题目中生效。",
+            "impact": "每个就绪实例都占用整套拓扑的资源，实例池会长期占用集群容量。"
+          },
+          "maxLeased": {
+            "purpose": "同时租出实例的上限。",
+            "usage": "填写非负整数，0 表示不限制。",
+            "condition": "只在靶场题目中生效。",
+            "impact": "限制同时参赛的队伍数，超出的队伍需要等待空闲实例。"
+          },
+          "leaseDuration": {
+            "purpose": "单次租约的时长。",
+            "usage": "填写秒数。",
+            "condition": "只在靶场题目中生效。",
+            "impact": "租约到期后实例被销毁，平台补建一个同构的新实例。"
+          },
+          "gatewayService": {
+            "purpose": "指定充当玩家网关的服务。",
+            "usage": "从已声明的服务中选择，网关不能以虚拟机方式运行。",
+            "condition": "靶场题目必填。",
+            "impact": "选手只能通过该服务进入，它的镜像与固定 SSH 端口 22 由平台提供。"
+          },
+          "accessNetwork": {
+            "purpose": "网关用于接入选手的网段。",
+            "usage": "选择已声明的网段，它必须能通过路由到达节点网段。",
+            "condition": "可选，默认取网关唯一的网段。",
+            "impact": "决定选手落在哪个网段，选错会让整个拓扑无法连通。"
+          },
+          "sshUser": {
+            "purpose": "玩家网关的登录用户。",
+            "usage": "填写用户名，默认 ctfer。",
+            "condition": "只在靶场题目中生效。",
+            "impact": "平台下发给队伍的 SSH 密钥对属于该用户。"
+          },
+          "routes": {
+            "purpose": "声明网段之间的三层互通。",
+            "usage": "每个方向一条记录，填写 from 与 to；两个网段都必须已声明。",
+            "condition": "只在靶场题目中生效，且两端不能是同一个网段。",
+            "impact": "没有路由两个网段就无法互通，网络策略放行的正是这些路由。"
+          }
+        }
+      },
       "title": {
         "add": "添加题目",
         "edit": "编辑题目",

@@ -58,6 +58,7 @@ export default function ServiceEditor({
                 required={['name', 'image'].includes(field)}
                 placeholder={ct(`placeholders.${label}`)}
                 errors={fieldErrors(field)}
+                hint={field === 'name' ? 'serviceName' : field}
                 onChange={(value) => update(field, value)}
               />
             );
@@ -68,6 +69,7 @@ export default function ServiceEditor({
               label={ct('fields.workingDir')}
               value={service.workingDir}
               placeholder={ct('placeholders.workingDir')}
+              hint="workingDir"
               onChange={(value) => update('workingDir', value)}
             />
             <GuideInput
@@ -75,6 +77,7 @@ export default function ServiceEditor({
               label={ct('fields.command')}
               value={service.command}
               placeholder={ct('placeholders.command')}
+              hint="command"
               onChange={(value) => update('command', value)}
             />
           </>
@@ -83,11 +86,12 @@ export default function ServiceEditor({
           <GuideBoolean
             label={ct('fields.kubeVirt')}
             value={service.kubeVirt}
+            hint="kubeVirt"
             onChange={(value) => update('kubeVirt', value)}
           />
         )}
         {rangeMode && (
-          <GuideField label={ct('fields.role')}>
+          <GuideField label={ct('fields.role')} hint="role">
             <select className={selectClass} value={service.role} onChange={(e) => update('role', e.target.value)}>
               <option value="">{ct('range.roleDefault')}</option>
               {RANGE_ROLES.map((role) => (
@@ -101,7 +105,7 @@ export default function ServiceEditor({
         )}
         {service.kubeVirt && (
           <>
-            <GuideField label={ct('fields.bootloader')}>
+            <GuideField label={ct('fields.bootloader')} hint="bootloader">
               <select
                 className={selectClass}
                 value={service.bootloader}
@@ -116,6 +120,7 @@ export default function ServiceEditor({
             <GuideBoolean
               label={ct('fields.secureBoot')}
               value={service.secureBoot}
+              hint="secureBoot"
               onChange={(value) => update('secureBoot', value)}
             />
           </>
@@ -129,12 +134,13 @@ export default function ServiceEditor({
       )}
 
       {isGateway ? null : service.kubeVirt ? (
-        <CloudInitEditor value={service.userData} onChange={(value) => update('userData', value)} />
+        <CloudInitEditor value={service.userData} hint="userData" onChange={(value) => update('userData', value)} />
       ) : (
         <>
           <GuideListHeader
             title={ct('sections.ports')}
             addLabel={ct('actions.add')}
+            hint="ports"
             onAdd={() => addItem('ports', { published: '', target: '', protocol: '' })}
           />
           {service.ports.map((port, index) => (
@@ -172,6 +178,7 @@ export default function ServiceEditor({
           <GuideListHeader
             title={ct('sections.environment')}
             addLabel={ct('actions.add')}
+            hint="environment"
             onAdd={() => addItem('environment', { key: '', value: '' })}
           />
           {service.environment.map((env, index) => (
@@ -197,6 +204,7 @@ export default function ServiceEditor({
           <GuideListHeader
             title={ct('sections.fileFlags')}
             addLabel={ct('actions.add')}
+            hint="volumes"
             onAdd={() => addItem('volumes', { target: '', content: '' })}
           />
           {service.volumes.map((volume, index) => (
@@ -226,6 +234,7 @@ export default function ServiceEditor({
           <GuideListHeader
             title={ct('sections.fixedFlags')}
             addLabel={ct('actions.add')}
+            hint="fixedFlags"
             onAdd={() => addItem('fixedFlags', { name: '', value: '' })}
           />
           {service.fixedFlags.map((flag, index) => (
@@ -255,6 +264,7 @@ export default function ServiceEditor({
       <GuideListHeader
         title={ct('sections.networks')}
         addLabel={ct('actions.add')}
+        hint="networks"
         disabled={networks.length === 0}
         onAdd={() => addItem('networks', { name: '', ipv4Address: '', macAddress: '' })}
       />

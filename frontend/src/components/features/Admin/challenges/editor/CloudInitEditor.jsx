@@ -13,7 +13,7 @@ import {
   IconButton,
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
 
-export default function CloudInitEditor({ value, onChange }) {
+export default function CloudInitEditor({ value, onChange, hint }) {
   const { t } = useTranslation();
   const ct = (key) => t(`admin.challengeModal.composeGuide.${key}`);
   const config = { ...createGuideCloudConfig(), ...value };
@@ -30,6 +30,7 @@ export default function CloudInitEditor({ value, onChange }) {
       <GuideListHeader
         title={ct('sections.users')}
         addLabel={ct('actions.add')}
+        hint={hint}
         onAdd={() => add('users', createGuideUser())}
       />
       {config.users.map((user, userIndex) => (

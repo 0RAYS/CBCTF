@@ -216,6 +216,7 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
     'components/features/Admin/challenges/editor/composeParser.js',
     'components/features/Admin/challenges/editor/composeSerializer.js',
     'components/features/Admin/challenges/editor/composeValidation.js',
+    'components/features/Admin/challenges/editor/containerFields.js',
     'components/features/Admin/challenges/editor/guideModel.js',
     'components/features/Admin/challenges/editor/networkPolicy.js',
     'components/features/Admin/challenges/editor/networkTopology.js',

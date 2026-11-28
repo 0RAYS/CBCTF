@@ -1,15 +1,19 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import Button from '@/components/common/Button';
+import FieldHint from '@/components/features/Admin/challenges/editor/FieldHint.jsx';
 import {
   inputBaseClass,
   selectClass,
   textareaClass,
 } from '@/components/features/Admin/challenges/editor/editorStyles.js';
 
-export function GuideListHeader({ title, addLabel, onAdd, disabled = false }) {
+export function GuideListHeader({ title, addLabel, onAdd, disabled = false, hint }) {
   return (
     <div className="flex justify-between items-center gap-2 pt-2">
-      <span className="text-xs font-mono text-neutral-400">{title}</span>
+      <span className="flex items-center gap-1.5 text-xs font-mono text-neutral-400">
+        {title}
+        {hint && <FieldHint field={hint} />}
+      </span>
       <Button
         variant="ghost"
         size="sm"
@@ -38,10 +42,13 @@ export function IconButton({ onClick }) {
   );
 }
 
-export function GuideField({ label, children }) {
+export function GuideField({ label, children, hint }) {
   return (
     <label className="block space-y-1">
-      <span className="text-[11px] font-mono text-neutral-500">{label}</span>
+      <span className="flex items-center gap-1.5 text-[11px] font-mono text-neutral-500">
+        {label}
+        {hint && <FieldHint field={hint} />}
+      </span>
       {children}
     </label>
   );
@@ -60,10 +67,10 @@ export function GuideErrors({ errors }) {
   );
 }
 
-export function GuideInput({ label, value, onChange, placeholder, required, errors, multiline = false }) {
+export function GuideInput({ label, value, onChange, placeholder, required, errors, multiline = false, hint }) {
   const Input = multiline ? 'textarea' : 'input';
   return (
-    <GuideField label={label}>
+    <GuideField label={label} hint={hint}>
       <Input
         className={multiline ? textareaClass : inputBaseClass}
         value={value}
@@ -76,9 +83,9 @@ export function GuideInput({ label, value, onChange, placeholder, required, erro
   );
 }
 
-export function GuideBoolean({ label, value, onChange }) {
+export function GuideBoolean({ label, value, onChange, hint }) {
   return (
-    <GuideField label={label}>
+    <GuideField label={label} hint={hint}>
       <select
         className={selectClass}
         value={value ? 'true' : 'false'}

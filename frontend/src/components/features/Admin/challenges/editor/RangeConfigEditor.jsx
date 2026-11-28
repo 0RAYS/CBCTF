@@ -52,12 +52,13 @@ export default function RangeConfigEditor({ config, errors, onChange }) {
                 value={String(range[item.field] ?? 0)}
                 placeholder={ct(`placeholders.${item.placeholder}`)}
                 errors={errors[`range.${item.field}`]}
+                hint={item.field}
                 onChange={(value) => updateRange({ [item.field]: toNumber(value) })}
               />
             ))}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <GuideField label={ct('fields.gatewayService')}>
+            <GuideField label={ct('fields.gatewayService')} hint="gatewayService">
               <select
                 className={selectClass}
                 value={range.gateway || ''}
@@ -72,7 +73,7 @@ export default function RangeConfigEditor({ config, errors, onChange }) {
               </select>
               <GuideErrors errors={errors['range.gateway']} />
             </GuideField>
-            <GuideField label={ct('fields.accessNetwork')}>
+            <GuideField label={ct('fields.accessNetwork')} hint="accessNetwork">
               <select
                 className={selectClass}
                 value={range.accessNetwork || ''}
@@ -91,12 +92,14 @@ export default function RangeConfigEditor({ config, errors, onChange }) {
               label={ct('fields.sshUser')}
               value={range.sshUser || ''}
               placeholder={ct('placeholders.sshUser')}
+              hint="sshUser"
               onChange={(value) => updateRange({ sshUser: value })}
             />
           </div>
           <GuideListHeader
             title={ct('sections.rangeRoutes')}
             addLabel={ct('actions.addRoute')}
+            hint="routes"
             disabled={networks.length < 2}
             onAdd={() => updateRange({ routes: [...(range.routes || []), { from: '', to: '' }] })}
           />
