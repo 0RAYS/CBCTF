@@ -29,6 +29,13 @@ const (
 	VictimKindRange  = "range"
 )
 
+// 靶机实例的运行形态。pod 实例共享一个 Pod 网络,vpc 实例独占 Kube-OVN 子网。
+const (
+	VictimModePod   = "pod"
+	VictimModeVPC   = "vpc"
+	VictimModeRange = "range"
+)
+
 // Victim 靶机实例
 type Victim struct {
 	Start            time.Time       `gorm:"default:null" json:"start"`
@@ -63,6 +70,17 @@ func (v Victim) IsRange() bool {
 // Leased 判断该靶场实例当前是否已租给队伍。
 func (v Victim) Leased() bool {
 	return v.IsRange() && v.TeamID.Valid
+}
+
+// Mode 返回实例的运行形态。靶场实例只有一种形态,普通实例按是否分配了 VPC 子网区分。
+func (v Victim) Mode() string {
+	if v.IsRange() {
+		return VictimModeRange
+	}
+	if len(v.Spec.NetworkPlan.Subnets) > 0 {
+		return VictimModeVPC
+	}
+	return VictimModePod
 }
 
 func (v Victim) TrafficBasePath() string {

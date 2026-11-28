@@ -27,6 +27,7 @@ func GetVictimResp(victim model.Victim) gin.H {
 		"challenge_name":         victim.Challenge.Name,
 		"user_id":                victim.UserID.V,
 		"kind":                   victim.Kind,
+		"mode":                   victim.Mode(),
 		"template_key":           victim.TemplateKey,
 		"lease_expire_at":        victim.LeaseExpireAt,
 		"start":                  victim.Start,
