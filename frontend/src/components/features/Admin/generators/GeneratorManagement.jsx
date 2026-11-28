@@ -6,6 +6,7 @@ import AutoRefreshControl from '@/components/common/AutoRefreshControl';
 import GeneratorList from '@/components/features/Admin/generators/GeneratorList';
 import GeneratorStartDialog from '@/components/features/Admin/generators/GeneratorStartDialog';
 import GeneratorLogDialog from '@/components/features/Admin/generators/GeneratorLogDialog';
+import GeneratorDetailDialog from '@/components/features/Admin/generators/GeneratorDetailDialog';
 import useGeneratorSession from '@/components/features/Admin/generators/useGeneratorSession.js';
 import { GENERATOR_PAGE_SIZE, getGeneratorPageStats } from '@/components/features/Admin/generators/generatorUtils.js';
 import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
@@ -15,6 +16,7 @@ export default function GeneratorManagement({ api }) {
   const text = (key, options) => t(`admin.generators.${key}`, options);
   const session = useGeneratorSession(api, text);
   const [logGenerator, setLogGenerator] = useState(null);
+  const [detailGenerator, setDetailGenerator] = useState(null);
   const stats = getGeneratorPageStats(session.generators);
 
   return (
@@ -55,7 +57,13 @@ export default function GeneratorManagement({ api }) {
         )}
       </div>
 
-      <GeneratorList session={session} onViewLogs={setLogGenerator} text={text} t={t} />
+      <GeneratorList
+        session={session}
+        onViewLogs={setLogGenerator}
+        onOpenDetail={setDetailGenerator}
+        text={text}
+        t={t}
+      />
       <BatchResultPanel result={session.batchResult} queued />
       {session.totalCount > GENERATOR_PAGE_SIZE && (
         <Pagination
@@ -89,6 +97,9 @@ export default function GeneratorManagement({ api }) {
           text={text}
           t={t}
         />
+      )}
+      {detailGenerator && (
+        <GeneratorDetailDialog generator={detailGenerator} onClose={() => setDetailGenerator(null)} text={text} t={t} />
       )}
     </div>
   );

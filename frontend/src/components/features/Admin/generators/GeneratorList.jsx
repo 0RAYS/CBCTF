@@ -13,6 +13,7 @@ const ACTIONS_WIDTH = 88;
 const COLUMN_WIDTHS = [80, 200, 256, 112, 176, 96, 184, 96, 184, 128];
 const FLEX_WIDTH = COLUMN_WIDTHS.reduce((a, b) => a + b, 0);
 const TABLE_WIDTH = FLEX_WIDTH + CHECKBOX_WIDTH + ACTIONS_WIDTH;
+const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], [role="checkbox"]';
 
 const STATUS_STYLES = {
   waiting: 'bg-yellow-400/10 text-yellow-400 border-yellow-400/30',
@@ -38,7 +39,7 @@ const COLUMNS = [
 
 const formatTime = (timestamp) => (timestamp ? new Date(timestamp).toLocaleString() : '\u2014');
 
-export default function GeneratorList({ session, onViewLogs, text, t }) {
+export default function GeneratorList({ session, onViewLogs, onOpenDetail, text, t }) {
   const { generators, selectedIds, loading, toggleSelect, toggleSelectAll } = session;
   const stoppable = generators.filter(isGeneratorStoppable);
   const getRowActions = (generator) => [
@@ -96,9 +97,13 @@ export default function GeneratorList({ session, onViewLogs, text, t }) {
                 <motion.tr
                   key={generator.id}
                   {...contextMenu.getRowProps(generator)}
-                  className="border-t border-neutral-300/10 hover:bg-black/40 transition-colors focus-visible:outline focus-visible:outline-geek-400 focus-visible:-outline-offset-2"
+                  className="border-t border-neutral-300/10 hover:bg-black/40 transition-colors focus-visible:outline focus-visible:outline-geek-400 focus-visible:-outline-offset-2 cursor-pointer"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
+                  onClick={(event) => {
+                    if (event.defaultPrevented || event.target.closest(INTERACTIVE_SELECTOR)) return;
+                    onOpenDetail(generator);
+                  }}
                 >
                   <td className="p-4">
                     <input

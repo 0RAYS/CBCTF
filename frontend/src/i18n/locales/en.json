@@ -1255,6 +1255,19 @@
     "generators": {
       "startButton": "Start Generator",
       "stopButton": "Stop Selected",
+      "detail": {
+        "title": "Generator #{{id}}",
+        "image": "Image",
+        "id": "ID",
+        "name": "Pod Name",
+        "challenge": "Challenge",
+        "contest": "Contest ID",
+        "startTime": "Start time",
+        "success": "Successes",
+        "failure": "Failures",
+        "successLast": "Last success",
+        "failureLast": "Last failure"
+      },
       "noGenerators": "No generators running",
       "noGeneratorsDesc": "Start file generators for dynamic challenges.",
       "noDynamicChallenges": "No dynamic challenges available",

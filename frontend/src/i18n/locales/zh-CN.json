@@ -1255,6 +1255,19 @@
     "generators": {
       "startButton": "启动生成器",
       "stopButton": "停止所选",
+      "detail": {
+        "title": "生成器 #{{id}}",
+        "image": "镜像",
+        "id": "ID",
+        "name": "Pod 名称",
+        "challenge": "题目",
+        "contest": "比赛 ID",
+        "startTime": "启动时间",
+        "success": "成功次数",
+        "failure": "失败次数",
+        "successLast": "最近成功",
+        "failureLast": "最近失败"
+      },
       "noGenerators": "当前没有运行中的生成器",
       "noGeneratorsDesc": "为动态题目启动附件生成器",
       "noDynamicChallenges": "暂无可用的动态类型题目",
