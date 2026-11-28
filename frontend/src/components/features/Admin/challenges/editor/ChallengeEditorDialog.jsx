@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import Button from '@/components/common/Button';
 import Checkbox from '@/components/common/Checkbox';
 import Modal from '@/components/common/Modal';
-import ComposeEditor from '@/components/features/Admin/challenges/editor/ComposeEditor.jsx';
 import useComposeGuide from '@/components/features/Admin/challenges/editor/useComposeGuide.js';
 import ChallengeFlagPanel from '@/components/features/Admin/challenges/editor/ChallengeFlagPanel.jsx';
 import ContestSearchSelect from '@/components/features/Admin/challenges/ContestSearchSelect';
@@ -47,20 +46,6 @@ export default function ChallengeEditorDialog({
   const isEditMode = mode === 'edit';
   const invalidCompose =
     challenge.type === 'pods' && (compose.guideValidation.list.length > 0 || compose.rawValidation.list.length > 0);
-  const podNoticeLines = [
-    t('admin.challengeModal.podsNotice.flagFormat', { format: '`static{}`, `leet{}`, `uuid{}`' }),
-    t('admin.challengeModal.podsNotice.flagPrefix'),
-    t('admin.challengeModal.podsNotice.flagVolume'),
-    '',
-    t('admin.challengeModal.podsNotice.services'),
-    '',
-    t('admin.challengeModal.podsNotice.networks'),
-    t('admin.challengeModal.podsNotice.networksWithIp'),
-    t('admin.challengeModal.podsNotice.networksShared'),
-    t('admin.challengeModal.podsNotice.portUnique'),
-    '',
-    t('admin.challengeModal.podsNotice.exampleIndent'),
-  ];
   // 归属比赛在创建后不可更改，跨比赛复用请使用复制。
   const changeContest = (value) => {
     const contestId = Number(value);
@@ -338,30 +323,6 @@ export default function ChallengeEditorDialog({
                 <p className="text-xs font-mono text-neutral-500">{t('admin.challengeModal.labels.flagChangeNote')}</p>
               </div>
             </div>
-          )}
-          {challenge.type === 'pods' && (
-            <>
-              <div className="rounded-md border border-neutral-700/70 bg-black/10 p-3">
-                <h3 className="text-lg font-mono text-neutral-50 mb-3">
-                  {t('admin.challengeModal.sections.podsNotice')}
-                </h3>
-                <div className="p-3 bg-geek-400/10 border border-geek-400/20 rounded-md">
-                  <p className="text-sm text-geek-400 font-mono">
-                    {podNoticeLines.map((line, index) =>
-                      line ? (
-                        <span key={index}>
-                          {line}
-                          <br />
-                        </span>
-                      ) : (
-                        <br key={index} />
-                      )
-                    )}
-                  </p>
-                </div>
-              </div>
-              <ComposeEditor challenge={challenge} onChange={onChange} compose={compose} />
-            </>
           )}
         </div>
       )}

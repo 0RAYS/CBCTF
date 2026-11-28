@@ -1407,8 +1407,6 @@
     },
     "challengeModal": {
       "fieldHints": {
-        "title": "Available fields",
-        "description": "Click a field to see what it does, how to fill it in, when it takes effect and what it changes.",
         "open": "Field help",
         "sections": {
           "purpose": "What it does",
@@ -1614,7 +1612,6 @@
         "scoring": "Score Settings",
         "tags": "Tag Settings",
         "hints": "Hint Settings",
-        "podsNotice": "Container Config",
         "containers": "Container Settings"
       },
       "labels": {
@@ -1689,17 +1686,6 @@
         "updateFlagFailed": "Failed to update challenge flag",
         "resetSolvesSuccess": "Reset {{teams}} teams and {{submissions}} submissions",
         "resetSolvesFailed": "Failed to reset solves"
-      },
-      "podsNotice": {
-        "flagFormat": "Flag format: {{format}}",
-        "flagPrefix": "Flag env vars must start with `FLAG`; file flags use x-volumes.",
-        "flagVolume": "Flag files use service.x-volumes path and content; path is the write path.",
-        "services": "Supported service fields: image, container_name, ports, environment, x-volumes, working_dir, command, cpus, mem_limit, networks.",
-        "networks": "Custom networks require subnet and gateway.",
-        "networksWithIp": "Custom networks require a valid ipv4_address per container.",
-        "networksShared": "Without custom networks, all containers share one Pod and use 127.0.0.1.",
-        "portUnique": "Ports dedupe by target/protocol; external ports are platform-assigned.",
-        "exampleIndent": "Only supported fields are written to the challenge template."
       },
       "networkPolicy": {
         "title": "Network Policy",

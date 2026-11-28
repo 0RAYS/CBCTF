@@ -10,7 +10,6 @@ import {
 import { buildNetworkContext } from '@/components/features/Admin/challenges/editor/networkPolicy.js';
 import { buildNetworkTopology } from '@/components/features/Admin/challenges/editor/networkTopology.js';
 import { GuideListHeader } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
-import ContainerFieldGuide from '@/components/features/Admin/challenges/editor/ContainerFieldGuide.jsx';
 import ChallengeModeSelector from '@/components/features/Admin/challenges/editor/ChallengeModeSelector.jsx';
 import ServiceEditor from '@/components/features/Admin/challenges/editor/ServiceEditor.jsx';
 import NetworkDefinitionsEditor from '@/components/features/Admin/challenges/editor/NetworkDefinitionsEditor.jsx';
@@ -34,7 +33,6 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
     <div className="border-t border-neutral-700 pt-3 lg:pt-4">
       <h3 className="text-lg font-mono text-neutral-50 mb-3">{t('admin.challengeModal.sections.containers')}</h3>
       <div className="border border-neutral-700 rounded-md p-3 lg:p-4 space-y-4 bg-black/10">
-        <ContainerFieldGuide />
         <div>
           <div className="flex flex-wrap justify-between items-center gap-3 mb-3">
             <label className="block text-sm font-mono text-neutral-400">docker-compose.yaml</label>

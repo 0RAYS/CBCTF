@@ -1407,8 +1407,6 @@
     },
     "challengeModal": {
       "fieldHints": {
-        "title": "可用字段",
-        "description": "点击字段可以查看它的作用、填写方式、生效条件与影响。",
         "open": "字段说明",
         "sections": {
           "purpose": "作用",
@@ -1614,7 +1612,6 @@
         "scoring": "计分设置",
         "tags": "标签设置",
         "hints": "提示设置",
-        "podsNotice": "容器配置",
         "containers": "容器设置"
       },
       "labels": {
@@ -1689,17 +1686,6 @@
         "updateFlagFailed": "更新题目 Flag 失败",
         "resetSolvesSuccess": "已重置 {{teams}} 支队伍、{{submissions}} 条提交记录",
         "resetSolvesFailed": "重置解题记录失败"
-      },
-      "podsNotice": {
-        "flagFormat": "flag格式: {{format}}",
-        "flagPrefix": "flag 环境变量需以 `FLAG` 开头, 文件 flag 使用 x-volumes 配置",
-        "flagVolume": "文件 flag 使用 service.x-volumes 的 path 和 content, path 为写入路径",
-        "services": "支持 service 字段: image, container_name, ports, environment, x-volumes, working_dir, command, cpus, mem_limit, networks",
-        "networks": "自定义网络须配置 subnet 和 gateway",
-        "networksWithIp": "自定义网络需为每个容器配置合法 ipv4_address",
-        "networksShared": "无自定义网络时, 所有容器共享一个 Pod 并使用 127.0.0.1 进行通信",
-        "portUnique": "ports 按 target/protocol 去重, 外部端口由平台分配",
-        "exampleIndent": "仅支持字段会写入题目模板"
       },
       "networkPolicy": {
         "title": "网络策略",
