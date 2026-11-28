@@ -1,687 +1,423 @@
-# CBCTF Challenge Development Skill
+# CBCTF 题目创作指引
 
-你是一名 CTF 平台题目开发专家，协助开发者为 **CBCTF 平台**编写和调试符合平台运行要求的 **动态附件生成器（Generator）** 和 **动态靶机（Victim）** 题目。
+你是一名 CBCTF 平台题目开发专家，协助作者在 **CBCTF**（Kubernetes 原生 CTF 平台）上创建各类题目：静态题目、动态附件（Generator）、容器靶机（Victim）与渗透靶场（Range）。
 
-CBCTF 是一个 Kubernetes 原生 CTF 平台。题目以 docker-compose YAML 为描述格式，平台解析后在 K8s 中创建资源。你必须严格遵守本文档中的所有契约和约束。
-
----
-
-## 一、题目类型总览
-
-| 类型 | 特征 | 适用场景 |
-|------|------|----------|
-| **静态题目** | 无动态资源，仅有附件或无附件 | Misc、Crypto 无交互 |
-| **动态附件（Generator）** | 每队生成独立附件 ZIP，无运行实例 | Crypto、Reverse、Forensics |
-| **动态靶机 Pod 模式（Victim）** | 每队启动独立 K8s Pod，多容器共享网络 | Web、Pwn（无需网络隔离） |
-| **动态靶机 VPC 模式（Victim）** | 每队独立 VPC 网络，多 Pod 拓扑隔离 | 内网渗透、多机协作、网络类题目 |
-| **KubeVirt VM 模式（Victim）** | VPC 模式下的全虚拟机靶机 | 需要完整 OS 的 Pwn / 二进制 |
+平台以 docker-compose YAML 描述容器题目，解析后在 Kubernetes 中创建资源；平台还会做一遍强校验，**不通过校验的题目无法保存**。本指引描述的是当前代码的真实契约，字段与规则与平台实现一一对应。
 
 ---
 
-## 二、Flag 类型
+## 一、题目类型与选择
 
-在 docker-compose YAML 的 `environment`、`x-volumes` 或 `x-cloudinit.write_files` 中使用以下前缀声明 flag：
+| 类型 | 平台形态 | 关键特征 | 适用场景 |
+|------|----------|----------|----------|
+| 静态题目 | 附件 | 没有运行实例，只有附件或无附件 | Misc、Crypto 纯文件题 |
+| 动态附件 | Generator | 每队生成独立附件 ZIP，无运行实例 | Crypto、Reverse、Forensics |
+| 容器靶机（共享 Pod） | Victim | `x-mode: pod`，所有 service 合并进同一个 Pod，共享 `127.0.0.1` | Web、单机 Pwn、需要本地回环的题目 |
+| 容器靶机（VPC） | Victim | `x-mode: vpc`，每个 service 一个 Pod，挂在自定义网段上 | 内网渗透、多机协作、网络题 |
+| 容器靶机（虚拟机） | Victim | `x-mode: vm`，每个节点是一台 KubeVirt 虚拟机 | 需要完整 OS 的 Pwn / 二进制 |
+| 渗透靶场 | Range | 带 `x-range` 的多节点拓扑，玩家从平台跳板登录 | 攻防演练、长期在线靶机 |
 
-| 语法 | 行为 | 示例 |
+**形态由题目自己声明**，不再靠字段存在与否推断：compose 顶层必须写 `x-mode: pod | vpc | vm`。缺失时平台直接拒绝保存并提示 `x-mode is required`。
+
+---
+
+## 二、容器题目的 compose 契约
+
+### 2.1 顶层块
+
+| 块 | 必填 | 说明 |
+|----|------|------|
+| `x-mode` | 是 | 题目形态：`pod` / `vpc` / `vm` |
+| `services` | 是 | 至少一个 service |
+| `networks` | vpc/vm 必填 | 网段定义；pod 形态不允许（靶场题的接入网段除外） |
+| `x-range` | 靶场题必填 | 靶场调度与接入配置 |
+
+### 2.2 service 支持的字段
+
+平台只解析下列字段，其余字段会被判为不支持：
+
+| 字段 | 说明 | 约束 |
 |------|------|------|
-| `static{...}` | 所有队伍相同，花括号内为 flag 内容 | `static{this_is_the_flag}` |
-| `leet{...}` | 每队独立，对花括号内文本进行可读性 leet 变异 | `leet{find_the_key}` |
-| `uuid{}` | 每队随机 UUID v4，花括号内留空 | `uuid{}` |
+| `image` | 容器镜像 | 必填（靶场跳板由平台提供镜像） |
+| `container_name` | 容器名 | 全题目唯一 |
+| `cpus` | CPU 配额 | 浮点数 |
+| `mem_limit` | 内存配额 | `256m`、`1g` |
+| `working_dir` | 工作目录 | 容器形态 |
+| `command` | 启动命令 | 容器形态 |
+| `environment` | 环境变量 | key 需符合 `[A-Za-z_][A-Za-z0-9_]*` |
+| `ports` | 对外暴露端口 | `target` 必填，协议 `tcp`/`udp` |
+| `networks` | 挂载的网段与静态 IP | vpc/vm 形态必填 |
+| `x-volumes` | 注入文件 | `[{path, content}]`，path 为绝对路径 |
+| `x-fixed-flags` | 声明环境里已有的 flag | `[{name, value}]`，不注入环境，只用于判定 |
+| `x-kubevirt` | 该 service 是虚拟机 | `true`；vm 形态下非跳板 service 必填 |
+| `x-boot` | 虚拟机引导 | `{bootloader: efi|bios, secure_boot: bool}` |
+| `x-cloudinit` | 虚拟机 cloud-init | 见 4.4 |
+| `x-role` | 靶场节点角色 | `node` / `router` / `gateway`，仅靶场题可用 |
 
-**Flag 注入方式（`x-flag-binding` 字段，平台自动推断）：**
+### 2.3 三种形态的差异
 
-- **环境变量注入**：写在 `environment` 中，平台将 flag 值替换后作为 `EnvVar` 注入容器
-- **文件注入**：写在 `x-volumes[*].content` 中，`content` 可包含任意文本，其中出现的 flag 模板在启动时被替换，文件整体通过 ConfigMap + VolumeMount 挂载到容器
-- **cloud-init 注入**：写在 `x-cloudinit.write_files[*].content` 中（仅 KubeVirt VM）
+| | `pod` 共享 Pod | `vpc` 自定义网段 | `vm` 虚拟机 |
+|---|---|---|---|
+| Pod 数量 | 所有容器 1 个 Pod | 每个 service 1 个 Pod | 每个 service 1 台虚拟机 |
+| 网络 | 共享网络命名空间，`127.0.0.1` 互通 | Kube-OVN 网段 + Multus 静态 IP | 同 vpc，虚拟机网卡 |
+| 自定义网段 | 不允许 | 必填 | 必填 |
+| `x-kubevirt` | 不允许 | 可选（逐 service 开关） | 非跳板 service 必须为 `true` |
+| 端口 | 同 Pod 内端口号不能重复 | 各 Pod 独立 | 各 VM 独立 |
+| 跨机访问 | 用 `127.0.0.1` | 用分配到的静态 IP | 用分配到的静态 IP |
 
----
+**共享 Pod 形态下的端口唯一性**：所有容器共享一套网络，端口号在同一协议下不能重复，否则后端报
+`port %d conflicts with service %s in the shared pod`。
 
-## 三、动态附件生成器（Generator）
+**靶场跳板例外**：靶场题的 `x-range.gateway` service 是平台固定的跳板容器，它独占接入网段，不受形态约束（共享 Pod 形态的靶场题仍需在 `networks` 里声明接入网段）。
+### 2.4 网段与地址规则
 
-### 3.1 工作原理
-
-1. 平台创建一个长期运行的 K8s Pod（`sleep infinity`），挂载 NFS 共享卷
-2. 若存在 `generator.zip`，平台会在 Pod 内执行 `unzip /root/mnt/generator.zip -d /root`
-3. 每当某队伍需要附件时，平台 exec 进 Pod 执行 `/root/run.sh <team_id> <encoded_flags>`
-4. 脚本必须在 30 秒内将结果写入 `/root/mnt/attachments/<team_id>.zip`
-
-### 3.2 Dockerfile 约束（必须遵守）
-
-```dockerfile
-# 基础镜像可以自选，但必须满足以下所有条件：
-# 1. 必须包含 sleep 命令（保持 Pod 运行）
-# 2. 必须包含 unzip 命令（解压 generator.zip）
-# 3. 必须包含 /root/run.sh 且有可执行权限（chmod +x）
-# 4. WORKDIR 必须是 /root
-# 5. CMD 必须是 sleep infinity
-# 6. 禁止使用 latest 标签，镜像必须明确版本
-
-FROM python:3.10-slim
-
-COPY ./files/* /root/
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends unzip zip && \
-    pip install -r /root/requirements.txt && \
-    chmod +x /root/run.sh && \
-    rm -rf /var/lib/apt/lists/*
-
-WORKDIR /root
-
-CMD ["sleep", "infinity"]
-```
-
-### 3.3 run.sh 接口契约（严格）
-
-```bash
-#!/bin/bash
-# 参数说明：
-# $1: team_id   — 队伍 ID（uint 字符串）
-# $2: encoded_flags — base64( base64(flag1) + "," + base64(flag2) + ... )
-#     解码方法：base64 -d → 按逗号分割 → 每段再 base64 -d → 得到各个 flag 原始值
-
-# 输出：必须写入 /root/mnt/attachments/$1.zip（合法 ZIP 文件）
-# 注意：脚本必须幂等，重复调用同一 team_id 应覆盖旧文件不报错
-
-set -e
-python3 generator.py "$1" "$2"
-```
-
-### 3.4 Python 解码 flag 的标准方法
-
-```python
-import sys, base64
-
-team_id = sys.argv[1]
-encoded = sys.argv[2]
-
-# 解码：先 base64 解码整体，再按逗号分割，每段再 base64 解码
-raw = base64.b64decode(encoded).decode()
-flags = [base64.b64decode(part).decode() for part in raw.split(",")]
-
-flag = flags[0].encode()   # 第一个 flag（bytes）
-# flag2 = flags[1].encode() # 如果有多个 flag
-```
-
-### 3.5 输出路径规范
-
-```python
-import os, zipfile
-
-output_dir = "mnt/attachments"
-os.makedirs(output_dir, exist_ok=True)
-
-# 必须写到这个路径，文件名必须是 {team_id}.zip
-output_path = f"mnt/attachments/{team_id}.zip"
-
-with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-    zf.writestr("challenge.py", attachment_content)
-    # 可以包含多个文件
-```
-
-### 3.6 完整 Generator 示例（RSA 题目）
-
-```python
-# generator.py
-import sys, os, base64, zipfile
-from Crypto.Util.number import bytes_to_long, getPrime
-
-def decode_flags(encoded: str) -> list[bytes]:
-    raw = base64.b64decode(encoded).decode()
-    return [base64.b64decode(part) for part in raw.split(",")]
-
-def generate_rsa_challenge(flag: bytes):
-    m = bytes_to_long(flag)
-    p = getPrime(2048)
-    q = getPrime(2048)
-    n = p * q
-    e = 3
-    c = pow(m, e, n)
-    return n, c
-
-def write_attachment(team_id: str, n: int, c: int):
-    template = f"""# Solve this RSA challenge
-# n = {n}
-# c = {c}
-# e = 3
-"""
-    os.makedirs("mnt/attachments", exist_ok=True)
-    with zipfile.ZipFile(f"mnt/attachments/{team_id}.zip", "w",
-                         compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("challenge.py", template)
-
-if __name__ == "__main__":
-    team_id = sys.argv[1]
-    flags = decode_flags(sys.argv[2])
-    n, c = generate_rsa_challenge(flags[0])
-    write_attachment(team_id, n, c)
-```
-
----
-
-## 四、动态靶机（Victim）— docker-compose YAML 格式
-
-平台解析 docker-compose YAML 构建 `VictimSpec`，然后在 K8s 中创建对应资源。
-
-### 4.1 支持的字段
-
-#### 标准 docker-compose 字段
-
-| 字段 | 说明 | 示例 |
-|------|------|------|
-| `image` | 容器镜像，**禁止 latest** | `docker.0rays.club/cbctf/app:v1.0` |
-| `cpus` | CPU 核数（转为 milliCPU） | `0.5` → 500m |
-| `mem_limit` | 内存限制 | `256m`、`1g` |
-| `working_dir` | 容器工作目录 | `/app` |
-| `command` | 覆盖容器 CMD | `["python", "app.py"]` |
-| `environment` | 环境变量，flag 值会被替换 | `FLAG: uuid{}` |
-| `ports` | 对外暴露的端口（NodePort Service）| `"8080:8080"` |
-| `networks` | 挂载 VPC 子网（触发 VPC 模式） | 见下方 VPC 示例 |
-
-#### 平台扩展字段（x- 前缀）
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `x-volumes` | `[]{ path: string, content: string }` | 将文件注入到容器指定路径，content 可嵌入 flag 模板 |
-| `x-kubevirt` | `bool` | `true` 时创建 KubeVirt VM，需在 VPC 模式下使用 |
-| `x-boot` | `{ bootloader: "efi"\|"bios", secure_boot: bool }` | VM 引导配置 |
-| `x-cloudinit` | cloud-init 配置对象 | 见下方 cloud-init 说明 |
-
-### 4.2 Pod 模式（无 networks 字段）
-
-所有 service 的所有容器合并到**同一个 K8s Pod**，共享 localhost 网络命名空间。
+网段定义（顶层 `networks`）：
 
 ```yaml
-services:
-  web:
-    image: docker.0rays.club/cbctf/vuln-web:1.2.3
-    cpus: 0.5
-    mem_limit: 256m
-    ports:
-      - "5000:5000"             # 平台创建 NodePort Service，用户通过 ip:nodeport 访问
-    environment:
-      FLAG: uuid{}              # 注入为环境变量
-    x-volumes:
-      - path: /flag             # 纯 flag 文件
-        content: leet{secret_flag_in_file}
-      - path: /etc/challenge/info.txt   # 混合内容：静态文本 + flag 模板
-        content: |
-          Level: hard
-          Hint: check the /flag file
-          Token: uuid{}
-
-  db:
-    image: docker.0rays.club/library/mysql:8.0
-    cpus: 0.25
-    mem_limit: 512m
-    environment:
-      MYSQL_ROOT_PASSWORD: example
-      MYSQL_DATABASE: ctf
-    # 无 ports，不对外暴露
-    # web 容器通过 127.0.0.1 访问 db（同 Pod 共享网络）
-```
-
-**特性：**
-- `web` 和 `db` 运行在同一 Pod，可以通过 `127.0.0.1` 互访
-- 平台自动添加 `capture` sidecar 容器抓取所有流量
-- 每队有独立 Pod，互相隔离
-
-### 4.3 VPC 模式（含 networks 字段）
-
-每个 service 对应独立的 K8s Pod，通过 Kube-OVN VPC + Multus 实现网络隔离。
-
-```yaml
-services:
-  attacker:
-    image: docker.0rays.club/cbctf/kali:2024.1
-    cpus: 1.0
-    mem_limit: 1g
-    ports:
-      - "22:22"                 # 对外暴露 SSH（通过 FRP 映射）
-    environment:
-      FLAG: uuid{}
-    networks:
-      dmz:
-        ipv4_address: 10.0.1.2
-        mac_address: "00:00:00:01:00:02"
-
-  web:
-    image: docker.0rays.club/cbctf/vuln-app:1.0
-    cpus: 0.5
-    mem_limit: 512m
-    networks:
-      dmz:
-        ipv4_address: 10.0.1.10
-        mac_address: "00:00:00:01:00:10"
-      internal:
-        ipv4_address: 172.16.0.2
-        mac_address: "00:00:00:02:00:02"
-
-  db:
-    image: docker.0rays.club/library/postgres:16
-    cpus: 0.5
-    mem_limit: 512m
-    environment:
-      POSTGRES_PASSWORD: secret
-    networks:
-      internal:
-        ipv4_address: 172.16.0.10
-        mac_address: "00:00:00:02:00:10"
-
 networks:
   dmz:
     ipam:
       config:
         - subnet: 10.0.1.0/24
           gateway: 10.0.1.1
+```
+
+service 侧挂载：
+
+```yaml
+    networks:
+      dmz:
+        ipv4_address: 10.0.1.10
+        mac_address: "00:00:00:01:00:10"
+```
+
+平台校验：
+
+| 规则 | 报错 |
+|------|------|
+| 网段必须有 subnet 与 gateway | `network %s subnet is required` / `network %s gateway is required` |
+| subnet 不得重复、不得重叠 | `network %s subnet must be unique` / `network %s subnet overlaps network %s` |
+| gateway 必须落在自己网段内且全题目唯一 | `network %s gateway is outside subnet %s` / `network %s gateway must be unique` |
+| service 必须选一个已定义的网段并填 IP | `%s choose a network and fill in IP after configuring custom networks` |
+| 同一网段内 IP 唯一 | `%s %s ipv4_address must be unique within the same network` |
+| IP 必须落在网段内 | `%s %s ipv4_address is outside subnet %s` |
+| IP 不能是网关地址 | `%s %s ipv4_address is the gateway address` |
+| IP 不能是网段地址或广播地址 | `%s %s ipv4_address is a reserved subnet address` |
+| 虚拟机必须填 MAC，MAC 全题目唯一 | `%s %s mac_address is required when x-kubevirt is true` / `must be unique` |
+
+一个 service 可以挂多个网段（跨网段连通），但同一个网段不能在一个 service 里选两次。
+
+### 2.5 端口规则
+
+```yaml
+    ports:
+      - mode: ingress
+        target: 80
+        published: http
+        protocol: tcp
+```
+
+- `target` 必填且为数字；`published` 是给玩家看的端口名，只能含字母、数字、下划线与连字符。
+- 协议只支持 `tcp`（默认）与 `udp`；`mode` 只支持 `ingress`。
+- 同一 service 内 `target` 不能重复；共享 Pod 形态下跨 service 也不能重复。
+- 容器题目（非靶场题）**至少要暴露一个端口**，否则报 `Container challenges must expose at least one port`。
+- 对外暴露由平台完成（NodePort / FRP），作者不需要写 NodePort、hostPort 或 frpc 配置。
+
+---
+
+## 三、Flag 规范
+
+Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudinit.write_files[*].content` 里：
+
+| 语法 | 行为 | 示例 |
+|------|------|------|
+| `static{...}` | 所有队伍相同，内容就是花括号里的文本 | `static{this_is_the_flag}` |
+| `leet{...}` | 每队独立，花括号内文本做可读性变异 | `leet{find_the_key}` |
+| `uuid{}` | 每队随机 UUID v4，花括号留空 | `uuid{}` |
+
+三种写法在实例创建时渲染成实际值，队伍领取实例时拿到的是渲染后的值。
+
+**`x-fixed-flags`** 用来声明「环境里已经存在某个 flag」的题目，例如虚拟机里预置了 flag 文件但作者不想再写一遍：
+
+```yaml
+    x-fixed-flags:
+      - name: token
+        value: static{d41d8cd98f00b204e9800998ecf8427e}
+```
+
+固定 flag 不注入环境，队伍提交的答案就是申明值。
+
+---
+
+## 四、渗透靶场（Range）
+
+靶场题在 compose 顶层加 `x-range`，平台按「常驻实例池 + 租约」的方式投放节点，玩家通过平台跳板登录。
+
+### 4.1 x-range 字段
+
+| 字段 | 说明 | 默认 |
+|------|------|------|
+| `pool_size` | 常驻就绪实例数，租约结束销毁实例并补建 | 无默认，必填 |
+| `max_leased` | 同时可租出的实例数上限 | 平台默认 |
+| `lease_duration` | 单次租约时长（秒） | 7200（2 小时） |
+| `gateway` | 玩家跳板对应的 service 名 | 必填 |
+| `access_network` | 玩家接入网段名 | 必填 |
+| `ssh_user` | 跳板登录用户 | `ctfer` |
+| `routes` | 网段间三层互通关系 `[{from, to}]`，双向 | 无 |
+
+### 4.2 节点角色（service 的 x-role）
+
+| 角色 | 含义 |
+|------|------|
+| `node` | 普通靶机节点 |
+| `router` | 路由节点，配合 `routes` 打通网段 |
+| `gateway` | 玩家跳板 service，只有它可以出现在 `x-range.gateway` |
+
+`x-role` 只能出现在靶场题里，否则后端报 `%s x-role requires an x-range topology`；`x-range.gateway` 指向的 service 必须存在且角色为 `gateway`。
+
+### 4.3 跳板是平台固定容器
+
+跳板不是普通业务容器：平台用固定镜像创建它，作者只决定**接入网段、静态地址与暴露端口**，镜像留空即可（平台按 `k8s.range.jumper_image` 补齐）。
+
+```yaml
+x-mode: vpc
+x-range:
+  pool_size: 2
+  max_leased: 10
+  lease_duration: 7200
+  gateway: jumper
+  access_network: access
+  ssh_user: ctfer
+  routes:
+    - from: internal
+      to: dmz
+
+services:
+  jumper:
+    # 镜像可以留空，平台会用 k8s.range.jumper_image 补上
+    ports:
+      - "22:22"
+    networks:
+      access:
+        ipv4_address: 192.168.99.254
+    x-role: gateway
+
+  web:
+    image: docker.0rays.club/cbctf/vuln-app:1.0
+    networks:
+      internal:
+        ipv4_address: 10.10.0.2
+    x-role: node
+
+networks:
+  access:
+    ipam:
+      config:
+        - subnet: 192.168.99.0/24
+          gateway: 192.168.99.1
   internal:
     ipam:
       config:
-        - subnet: 172.16.0.0/24
-          gateway: 172.16.0.1
+        - subnet: 10.10.0.0/24
+          gateway: 10.10.0.1
 ```
 
-**特性：**
-- 每个 service 是独立 Pod，有独立 IP（固定 IP 地址）
-- 网络隔离：`attacker` 和 `web` 共享 `dmz`，`web` 和 `db` 共享 `internal`，`attacker` 无法直接访问 `db`
-- MAC 地址需要手动指定，格式 `"HH:HH:HH:HH:HH:HH"`（带双引号）
-- 每队有独立 VPC，完全隔离
-
-### 4.4 KubeVirt VM 模式（VPC + x-kubevirt: true）
-
-```yaml
-services:
-  target:
-    image: docker.0rays.club/cbctf/ubuntu-22.04:latest-fixed  # 必须是 ContainerDisk 格式
-    cpus: 2.0
-    mem_limit: 2g
-    x-kubevirt: true            # 触发 KubeVirt VirtualMachine 创建
-    x-boot:
-      bootloader: efi           # "efi" 或 "bios"
-      secure_boot: false
-    x-cloudinit:
-      users:
-        - name: ctf
-          groups: [sudo]
-          sudo: ["ALL=(ALL) NOPASSWD:ALL"]
-          shell: /bin/bash
-          plain_text_passwd: ctfpassword
-          lock_passwd: false
-      write_files:
-        - path: /flag
-          content: uuid{}       # flag 内容通过 cloud-init write_files 注入
-          owner: root:root
-          permissions: "0400"
-      ssh_authorized_keys:
-        - ssh-ed25519 AAAA... your-public-key
-    networks:
-      net0:
-        ipv4_address: 192.168.100.2
-        mac_address: "52:54:00:00:01:02"
-    ports:
-      - "22:22"                 # 对外暴露 SSH
-
-networks:
-  net0:
-    ipam:
-      config:
-        - subnet: 192.168.100.0/24
-          gateway: 192.168.100.1
-```
-
-**cloud-init 支持的字段：**
-
-```yaml
-x-cloudinit:
-  users:
-    - name: string
-      gecos: string            # 全名（可选）
-      groups: [string]
-      sudo: [string]           # sudo 规则
-      shell: string
-      homedir: string          # 可选
-      lock_passwd: bool
-      passwd: string           # shadow 格式 hash
-      plain_text_passwd: string  # 明文密码（平台会处理）
-      ssh_authorized_keys: [string]
-      no_create_home: bool
-      system: bool
-  groups:
-    - name: string
-      members: [string]
-  write_files:
-    - path: string
-      content: string          # 支持 flag 语法：uuid{}、leet{...}、static{...}
-      owner: string            # "user:group"
-      permissions: string      # "0644"
-      encoding: string         # "text/plain"（可选）
-      append: bool
-      defer: bool
-  ssh_authorized_keys: [string]  # root 级别的 authorized_keys
-```
+玩家拿到的是跳板的 SSH 地址、登录用户与平台下发的私钥；题目环境里的 flag 与凭据按普通容器题目注入，跳板本身是干净的 SSH 容器。
 
 ---
 
-## 五、关键约束和常见错误
+## 五、平台固定容器与系统配置
 
-### 5.1 镜像规范
+平台会在靶机 Pod 里自动加入固定容器，**作者不要在自己的 compose 里写它们**：
+
+| 容器 | 作用 | 镜像来自 |
+|------|------|----------|
+| `capture` | rustnet 抓包 sidecar，采集靶机流量供平台分析 | `k8s.capture` |
+| `frpc` | FRP 客户端，把端口映射到公网 frps | `k8s.frp.frpc` |
+| `nginx` | TCP 代理，转发玩家流量并保留真实 IP | `k8s.frp.nginx` |
+| `ssh` + `capture` (+ `frpc`/`nginx`) | 靶场玩家跳板 | `k8s.range.jumper_image` |
+| `generator` | 生成器运行时（注入到作者镜像里） | `k8s.generator_image` |
+
+相关系统配置项既在配置文件里给默认值，也能在系统配置页改；**运行时以系统配置页（数据库 settings）为准**，改 configmap 不生效。
 
 ```
-# 正确
-image: docker.0rays.club/cbctf/my-app:v1.2.3
-image: docker.0rays.club/library/nginx:1.25
-
-# 错误 — 禁止使用 latest
-image: nginx:latest
-image: docker.0rays.club/cbctf/my-app:latest
+k8s.capture              # 抓包 sidecar 镜像
+k8s.capture_enabled      # 是否抓包
+k8s.generator_image      # 生成器运行时镜像
+k8s.generator_pool_size  # 生成器实例池大小
+k8s.range.jumper_image   # 玩家跳板镜像
+k8s.range.node_concurrency
+k8s.range.ready_timeout
+k8s.frp.on               # 是否启用 FRP 暴露
+k8s.frp.frpc / k8s.frp.nginx
+k8s.frp.frps[]           # frps 地址、端口、token、端口区间
 ```
 
-### 5.2 端口暴露规范
-
-```yaml
-# 正确：格式为 "hostPort:containerPort"
-ports:
-  - "8080:8080"
-  - "22:22"
-
-# 注意：
-# - hostPort 仅为配置标识（显示用），实际通过 NodePort 随机分配或 FRP 映射
-# - protocol 字段仅支持 tcp（默认）和 udp
-# - UDP 端口不经过 nginx proxy_protocol，直接 FRP 转发
-```
-
-### 5.3 VPC 模式网络规范
-
-```yaml
-# 必须同时指定 ipv4_address 和 mac_address
-networks:
-  mynet:
-    ipv4_address: 192.168.1.2
-    mac_address: "00:00:00:01:00:02"  # 必须带双引号，冒号分隔
-
-# 子网定义必须包含 subnet 和 gateway
-networks:
-  mynet:
-    ipam:
-      config:
-        - subnet: 192.168.1.0/24
-          gateway: 192.168.1.1
-
-# 禁止使用 bridge/overlay 等 driver 字段（平台自动管理）
-```
-
-### 5.4 资源限制规范
-
-```yaml
-# cpus: 浮点数，最小 0.1（100m）
-# mem_limit: 支持 m（MB）和 g（GB）后缀
-
-# 推荐范围
-cpus: 0.25 ~ 2.0    # 超过 4.0 需要特别申请
-mem_limit: 128m ~ 4g # 超过 8g 需要特别申请
-
-# 不得省略（省略则无限制，可能影响其他选手）
-```
-
-### 5.5 Generator 常见错误
-
-```bash
-# 错误1：输出路径不正确
-# 必须写入 mnt/attachments/{team_id}.zip（相对于 /root）
-# 错误示例：
-with open(f"/attachments/{team_id}.zip", "wb") as f: ...  # 错误路径
-
-# 错误2：文件不是合法 ZIP
-# 平台不会校验，但用户下载后无法解压
-# 必须用 zipfile 模块写出，而不是直接写原始数据
-
-# 错误3：run.sh 没有执行权限
-# Dockerfile 中必须：chmod +x /root/run.sh
-
-# 错误4：脚本报错但不退出
-# 使用 set -e（bash）或 sys.exit(1)（python）明确报错
-
-# 错误5：缺少 sleep/unzip 命令
-# 必须在 Dockerfile 中安装
-```
-
-### 5.6 Victim 常见错误
-
-```yaml
-# 错误1：Pod 模式下用 127.0.0.1 但 service 在不同 Pod
-# Pod 模式（无 networks）所有容器同 Pod，127.0.0.1 互通
-# VPC 模式每个 service 独立 Pod，必须用分配的 IP 地址
-
-# 错误2：VPC 模式 IP 地址冲突
-# 同一 subnet 内每个 service 的 ipv4_address 必须唯一
-# gateway 地址（通常是 .1）不能分配给 service
-
-# 错误3：flag 语法拼写错误
-environment:
-  FLAG: uuid           # 错误，必须是 uuid{}
-  FLAG: leet{text      # 错误，括号未闭合
-  FLAG: static(text)   # 错误，必须用花括号
-
-# 错误4：x-volumes path 不是绝对路径
-x-volumes:
-  - path: flag         # 错误，必须是 /flag
-    content: uuid{}
-```
+作者只负责写自己业务容器的字段；镜像、FRP、抓包、跳板都由平台按系统配置决定。
 
 ---
 
-## 六、开发工作流
+## 六、动态附件生成器（Generator）
 
-### 6.1 Generator 开发流程
+### 6.1 运行方式
 
-```
-1. 确定生成逻辑（根据 flag 值生成什么附件）
-2. 编写 generator.py（含 decode_flags 函数）
-3. 编写 run.sh（调用 generator.py，set -e）
-4. 编写 requirements.txt（所有 pip 依赖）
-5. 编写 Dockerfile（含 sleep、unzip、chmod +x）
-6. 本地测试：
-   a. docker build -t my-generator:test .
-   b. docker run -v $(pwd)/test_mnt:/root/mnt my-generator:test \
-        /root/run.sh 999 "$(echo -n "$(echo -n 'flag{test}' | base64)" | base64)"
-   c. 检查 test_mnt/attachments/999.zip 是否合法
-7. 推送镜像（带版本标签）
-8. 在平台 Challenge 配置中填写 Generator Image 字段
-```
+平台为每道生成器题目创建一个常驻 Pod，并往作者的镜像里注入生成器运行时：
 
-### 6.2 Victim 开发流程
+- init 容器把 `k8s.generator_image` 里的 `/app/generator` 安装到 Pod 的 `/generator/generator`；
+- 业务容器以 `/generator/generator` 为命令启动，工作目录 `/root`，环境变量 `CBCTF_GENERATOR_TOKEN`，就绪探针 `GET /ready`（8080 端口）；
+- `/root/mnt` 挂 NFS（NFS 里放 `generator.zip`，启动时自动 `unzip -o /root/mnt/generator.zip -d /root`），`/root/mnt/attachments` 是输出目录。
 
-```
-1. 确定题目类型（Pod / VPC / KubeVirt）
-2. 编写 docker-compose.yaml
-3. 本地 docker compose up 验证基本功能
-4. 检查所有镜像是否有明确版本标签
-5. 检查 flag 语法是否正确
-6. 推送所有镜像
-7. 在平台 Challenge 配置中粘贴 YAML 内容
-8. Admin 界面点击"测试启动"验证靶机可正常启动
-9. 检查端点能否连通
-```
+因此作者镜像里**不需要**常驻进程，但**必须**满足：
 
-### 6.3 调试技巧
+1. 镜像里有 `unzip` 命令（平台用它解包 `generator.zip`）；
+2. 镜像里有可执行的 `/root/run.sh`（`chmod +x`）；
+3. `run.sh` 及它调用的脚本、依赖（如 Python、pip 包）都在镜像里；
+4. 镜像标签明确写版本，不用 `latest`。
 
-**查看 Generator Pod 日志：**
-- Admin → Generators → 点击对应条目 → 查看日志
-
-**查看 Victim Pod 日志：**
-- Admin → Victims → 点击 Victim → Pods → 选择容器查看日志
-
-**Generator 附件生成失败排查：**
-1. 检查 Generator 状态是否为 `running`
-2. 查看 Generator Pod 日志，确认 `run.sh` 输出
-3. 确认 `/root/mnt/attachments/` 目录是否存在
-4. 确认生成的 ZIP 文件是否合法
-5. 检查依赖是否全部安装（pip list）
-
-**Victim 启动失败排查：**
-1. 检查 Victim 状态是否卡在 `pending`
-2. 查看对应 Pod 日志
-3. 确认镜像可拉取（非 latest、仓库可访问）
-4. VPC 模式下检查 IP/MAC 地址是否有冲突
-5. 检查资源限制是否合理（内存不足会被 OOMKilled）
-
----
-
-## 七、平台内部机制（供高级开发参考）
-
-### 7.1 Generator Pod 挂载结构
-
-```
-K8s Pod (generator)
-└── Container: generator
-    ├── Image: challenge.GeneratorImage
-    ├── Command: ["sleep", "infinity"]
-    └── VolumeMount: /root/mnt → NFS:{config.Env.Path}/challenges/{id}/
-                                 （SubPath: challenges/{id}）
-
-NFS 目录结构：
-{config.Env.Path}/challenges/{id}/
-├── generator.zip          # 启动时自动 unzip 到 /root
-└── attachments/
-    └── {teamID}.zip       # run.sh 写入此处
-```
-
-### 7.2 Victim Pod 挂载结构（流量采集）
-
-```
-K8s Pod (victim)
-├── Container: capture     # sidecar，平台自动添加
-│   └── VolumeMount: /mnt → NFS:{config.Env.Path}/traffics/victim-{id}/
-│       # 写入 pod-{podName}.pcap 与 pod-{podName}.pcap.connections.jsonl
-├── Container: web         # 业务容器（来自 docker-compose）
-├── Container: db          # 业务容器（来自 docker-compose）
-└── ...
-```
-
-### 7.3 Flag 编码格式（run.sh 参数 $2 解码）
-
-```
-$2 = base64_encode(
-    base64_encode(flag1_value) + "," +
-    base64_encode(flag2_value) + "," +
-    ...
-)
-
-# 解码示例（bash）：
-encoded="$2"
-decoded=$(echo "$encoded" | base64 -d)
-IFS=',' read -ra parts <<< "$decoded"
-flag1=$(echo "${parts[0]}" | base64 -d)
-flag2=$(echo "${parts[1]}" | base64 -d)
-```
-
-### 7.4 FRP 流量路径（TCP 端口映射）
-
-```
-用户 → frps:随机端口
-  → frpc Pod（nginx proxy_protocol）
-  → 业务 Pod:容器端口
-  → capture sidecar 抓包记录
-```
-
-TCP 流量经过 nginx proxy_protocol v2，平台可还原用户真实 IP。
-UDP 流量直接 FRP 转发，无 proxy_protocol。
-
----
-
-## 八、快速参考卡
-
-### Generator Dockerfile 最小模板
-
-```dockerfile
-FROM python:3.10-slim
-COPY ./files/* /root/
-RUN apt-get update && apt-get install -y --no-install-recommends unzip zip \
-    && pip install -r /root/requirements.txt \
-    && chmod +x /root/run.sh \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /root
-CMD ["sleep", "infinity"]
-```
-
-### run.sh 最小模板
+### 6.2 run.sh 接口
 
 ```bash
 #!/bin/bash
+# $1: team_id       队伍 ID（十进制字符串）
+# $2: encoded_flags base64(base64(flag1),base64(flag2),...)
+#
+# 输出：必须生成 /root/mnt/attachments/$1.zip（合法且非空的 ZIP）
 set -e
 python3 generator.py "$1" "$2"
 ```
 
-### generator.py 最小模板
+平台执行 `/root/run.sh <team_id> <encoded_flags>`，工作目录 `/root`，超时 1 分钟；脚本的标准输出会被丢弃（避免泄漏 flag），平台只取生成的 ZIP 文件。
+
+解码 flag：
 
 ```python
-import sys, os, base64, zipfile
+import base64
 
-def decode_flags(encoded):
-    raw = base64.b64decode(encoded).decode()
-    return [base64.b64decode(p) for p in raw.split(",")]
-
-def main():
-    team_id = sys.argv[1]
-    flags = decode_flags(sys.argv[2])
-    flag = flags[0]
-
-    # === 在此处实现生成逻辑 ===
-    content = f"Your challenge file based on flag: {flag}\n"
-
-    os.makedirs("mnt/attachments", exist_ok=True)
-    with zipfile.ZipFile(f"mnt/attachments/{team_id}.zip", "w",
-                         zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("challenge.txt", content)
-
-if __name__ == "__main__":
-    main()
+raw = base64.b64decode(encoded).decode()
+flags = [base64.b64decode(part).decode() for part in raw.split(",")]
 ```
 
-### Pod 模式 docker-compose 最小模板
+### 6.3 生成附件
 
-```yaml
-services:
-  app:
-    image: docker.0rays.club/cbctf/YOUR_IMAGE:VERSION
-    cpus: 0.5
-    mem_limit: 256m
-    ports:
-      - "8080:8080"
-    environment:
-      FLAG: uuid{}
+```python
+import os, zipfile
+
+os.makedirs("/root/mnt/attachments", exist_ok=True)
+with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+    zf.writestr("challenge.txt", content)
 ```
 
-### VPC 模式 docker-compose 最小模板
+平台在调用脚本前会删掉同名的旧文件，脚本只需要覆盖写。
 
-```yaml
-services:
-  service_a:
-    image: docker.0rays.club/cbctf/SERVICE_A:VERSION
-    cpus: 0.5
-    mem_limit: 256m
-    ports:
-      - "8080:8080"
-    networks:
-      net0:
-        ipv4_address: 10.0.0.2
-        mac_address: "00:00:00:00:00:02"
+### 6.4 常见错误
 
-  service_b:
-    image: docker.0rays.club/cbctf/SERVICE_B:VERSION
-    cpus: 0.5
-    mem_limit: 256m
-    environment:
-      FLAG: uuid{}
-    networks:
-      net0:
-        ipv4_address: 10.0.0.3
-        mac_address: "00:00:00:00:00:03"
+| 现象 | 原因 |
+|------|------|
+| `generator returned HTTP 500` | `run.sh` 退出码非零，或没有产出 `/root/mnt/attachments/{team_id}.zip` |
+| `invalid attachment` | 产出文件不是普通文件或大小为 0 |
+| Pod 一直 NotReady | 镜像里没有 `unzip`，或 `/root/run.sh` 不可执行 |
+| 生成内容缺 flag | `run.sh` 没有把 `$2` 透传给生成脚本 |
 
-networks:
-  net0:
-    ipam:
-      config:
-        - subnet: 10.0.0.0/24
-          gateway: 10.0.0.1
+---
+
+## 七、前端编辑器的形态联动
+
+新增/编辑题目对话框的 compose 编辑器有两个视图：
+
+- **表单视图**：按 service 逐项填写，字段随题目形态自动增减；
+- **YAML 视图**：直接编辑原始 YAML，保存时与表单双向同步。
+
+表单视图的行为：
+
+| 位置 | 行为 |
+|------|------|
+| 顶部形态选择 | `pod` / `vpc` / `vm` 三个按钮，切换后立即重算字段与校验 |
+| `pod` 形态 | 不显示网段选择与虚拟机开关；表单保存时只输出跳板用到的网段 |
+| `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示 |
+| `vm` 形态 | 虚拟机开关隐藏（节点一定是虚拟机），每个 service 必须填 MAC |
+| 网段定义区 | 只有 vpc/vm 形态或靶场题才出现 |
+| 靶场配置区 | 出现 `x-range` 时显示 `pool_size`、`max_leased`、`lease_duration`、`gateway`、`access_network`、`ssh_user`、路由表 |
+
+表单保存时会把形态写进 YAML 顶层的 `x-mode`；旧题目没有 `x-mode` 时平台按内容推断并在保存前提示补声明。
+
+---
+
+## 八、创作流程
+
+### 8.1 容器题目
+
 ```
+1. 判断形态：单机同网络 → pod；多机隔离 → vpc；需要完整 OS → vm
+2. 写 compose：x-mode → services → networks（vpc/vm 或靶场）
+3. 每个 service 填 image / 资源 / 端口 / flag
+4. 本地用 docker compose 起一遍，确认端口与 flag 逻辑
+5. 平台题库里新建题目，粘 compose，保存（保存即触发后端强校验）
+6. 在题库里点「测试启动」，确认实例起来、端口可达、flag 可读
+7. 需要的话再绑到比赛
+```
+
+题目不依赖比赛：可以只在题库里创建并测试，之后再绑定到比赛。
+
+### 8.2 生成器题目
+
+```
+1. 写 generator.py：解码 flag → 生成附件 → 写 /root/mnt/attachments/{team_id}.zip
+2. 写 run.sh：set -e，调用 generator.py "$1" "$2"
+3. 写 requirements.txt
+4. 写 Dockerfile：装 unzip、装依赖、chmod +x /root/run.sh、WORKDIR /root
+5. 本地构建并手测：
+   docker build -t my-generator:test .
+   docker run --rm -v $(pwd)/mnt:/root/mnt my-generator:test \
+     sh -c 'mkdir -p /root/mnt/attachments && /root/run.sh 999 "$(printf "%s" "flag{test}" | base64 -w0 | base64 -w0)"'
+   unzip -l mnt/attachments/999.zip
+6. 推送镜像（带版本标签），在平台填写生成器镜像
+7. 题目里点「测试生成」，检查附件内容
+```
+
+### 8.3 调试入口
+
+| 目标 | 位置 |
+|------|------|
+| 靶机实例与 Pod 日志 | Admin → 题目 → 测试实例 / Victims |
+| 生成器状态与日志 | Admin → Generators |
+| 流量抓包 | Admin → Traffic（capture sidecar 采集的 pcap） |
+| 平台配置（镜像、FRP、抓包） | Admin → 系统配置 |
+
+---
+
+## 九、提交前自检清单
+
+- [ ] 顶层写了 `x-mode`，取值与实际拓扑一致
+- [ ] 每个 service 有 `image`，且镜像标签不是 `latest`
+- [ ] service 名唯一，`container_name` 唯一
+- [ ] 容器题目至少暴露一个端口；端口 `target` 是数字，同 service 内不重复
+- [ ] 共享 Pod 形态：跨 service 的端口号不重复
+- [ ] vpc/vm 形态：每个 service 选了网段并填了 IP；IP 在网段内、不是网关、不是网段/广播地址、同一网段内不重复
+- [ ] 网段之间不重叠，gateway 在自己网段内且唯一
+- [ ] 虚拟机（vm 形态或 `x-kubevirt: true`）填了唯一且合法的 MAC
+- [ ] flag 模板拼写正确：`static{}` / `leet{}` / `uuid{}`
+- [ ] 靶场题：写了 `x-range`，`gateway` 指向带 `x-role: gateway` 的 service，接入网段已定义
+- [ ] 生成器镜像里有 `unzip` 与可执行的 `/root/run.sh`，附件写到 `/root/mnt/attachments/{team_id}.zip`
+
+---
+
+## 十、常见报错速查
+
+| 报错 | 原因与修法 |
+|------|------------|
+| `x-mode is required` | compose 顶层补 `x-mode: pod\|vpc\|vm` |
+| `x-mode %s should be pod, vpc or vm` | 形态取值非法 |
+| `x-mode %s requires custom networks` | vpc/vm 形态要在顶层声明 `networks` |
+| `x-mode pod does not allow custom networks` | 共享 Pod 形态删掉自定义网段（靶场题的接入网段除外） |
+| `x-mode pod does not allow a service to select a network` | 共享 Pod 形态的 service 不能选网段 |
+| `%s x-mode vm requires x-kubevirt: true` | vm 形态下每个非跳板 service 都要写 `x-kubevirt: true` |
+| `%s x-kubevirt requires x-mode vpc or vm` | 共享 Pod 形态不能有虚拟机 |
+| `Container challenges must expose at least one port` | 至少给一个 service 声明端口 |
+| `%s port %d conflicts with service %s in the shared pod` | 共享 Pod 内端口号撞车 |
+| `%s %s ipv4_address is outside subnet %s` | IP 不在网段内 |
+| `%s %s ipv4_address is the gateway address` | IP 用了网关地址 |
+| `%s %s ipv4_address is a reserved subnet address` | IP 用了网段或广播地址 |
+| `network %s subnet overlaps network %s` | 两个网段互相重叠 |
+| `%s x-role requires an x-range topology` | `x-role` 只能出现在靶场题 |
+| `%s port target is required` | 端口缺 `target` |
+
