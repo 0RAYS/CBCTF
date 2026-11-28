@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Button from '@/components/common/Button';
 import Checkbox from '@/components/common/Checkbox';
 import Modal from '@/components/common/Modal';
+import ComposeEditor from '@/components/features/Admin/challenges/editor/ComposeEditor.jsx';
 import useComposeGuide from '@/components/features/Admin/challenges/editor/useComposeGuide.js';
 import ChallengeFlagPanel from '@/components/features/Admin/challenges/editor/ChallengeFlagPanel.jsx';
 import ContestSearchSelect from '@/components/features/Admin/challenges/ContestSearchSelect';
@@ -324,6 +325,7 @@ export default function ChallengeEditorDialog({
               </div>
             </div>
           )}
+          {challenge.type === 'pods' && <ComposeEditor challenge={challenge} onChange={onChange} compose={compose} />}
         </div>
       )}
     </Modal>
