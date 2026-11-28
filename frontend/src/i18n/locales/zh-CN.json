@@ -1137,7 +1137,34 @@
         "searchFailed": "搜索失败",
         "selectStopRequired": "请选择要停止的靶机",
         "taskDispatched": "任务已入队",
-        "taskDispatchFailed": "任务入队失败"
+        "taskDispatchFailed": "任务入队失败",
+        "addressCopied": "地址已复制",
+        "addressCopyFailed": "复制地址失败"
+      },
+      "mode": {
+        "pod": "Pod",
+        "vpc": "VPC",
+        "range": "靶场"
+      },
+      "actions": {
+        "copyAddress": "复制靶机地址"
+      },
+      "detail": {
+        "title": "靶机 #{{id}}",
+        "id": "ID",
+        "contest": "比赛",
+        "challenge": "题目",
+        "team": "团队",
+        "user": "用户",
+        "startTime": "开始时间",
+        "remaining": "剩余时间",
+        "address": "访问地址",
+        "noAddress": "暂无访问地址",
+        "templateKey": "模板"
+      },
+      "addressDialog": {
+        "title": "靶机 #{{id}} 地址",
+        "hint": "选择需要复制的地址,复制结果是 ip:port。"
       },
       "status": {
         "stopped": "已停止"
@@ -1179,7 +1206,6 @@
           "user": "用户",
           "remote": "远程地址",
           "startTime": "开始时间",
-        "range": { "badge": "靶场" },
           "status": "状态",
           "remaining": "剩余时间"
         },
