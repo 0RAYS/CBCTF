@@ -4,12 +4,13 @@ import {
   createGuideService,
   emptyComposeYaml,
   getGuideServiceTargets,
-  hasVpcNetworks,
+  modeUsesVpc,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import { buildNetworkContext } from '@/components/features/Admin/challenges/editor/networkPolicy.js';
 import { buildNetworkTopology } from '@/components/features/Admin/challenges/editor/networkTopology.js';
 import { GuideListHeader } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
 import ContainerFieldGuide from '@/components/features/Admin/challenges/editor/ContainerFieldGuide.jsx';
+import ChallengeModeSelector from '@/components/features/Admin/challenges/editor/ChallengeModeSelector.jsx';
 import ServiceEditor from '@/components/features/Admin/challenges/editor/ServiceEditor.jsx';
 import NetworkDefinitionsEditor from '@/components/features/Admin/challenges/editor/NetworkDefinitionsEditor.jsx';
 import RangeConfigEditor from '@/components/features/Admin/challenges/editor/RangeConfigEditor.jsx';
@@ -22,11 +23,14 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
   const { t } = useTranslation();
   const ct = (key) => t(`admin.challengeModal.composeGuide.${key}`);
   const { guideConfig, guideValidation, rawValidation, syncGuideConfig, updateDockerCompose } = compose;
-  const vpcMode = hasVpcNetworks(guideConfig);
+  const mode = guideConfig.mode;
+  const vpcMode = modeUsesVpc(mode);
   const range = guideConfig.range;
   const gatewayName = range ? range.gateway.trim() : '';
   const yamlNoticeLines = [
-    t('admin.challengeModal.yamlNotice.flagFormat', { format: '`static{}`, `leet{}`, `uuid{}`' }),
+    t('admin.challengeModal.yamlNotice.flagFormat', {
+      format: '`static{}`, `leet{}`, `uuid{}`',
+    }),
     ...[
       'flagPrefix',
       'flagVolume',
@@ -50,11 +54,19 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <div className="space-y-4">
+              <ChallengeModeSelector
+                mode={mode}
+                errors={guideValidation.fields}
+                onChange={(next) => syncGuideConfig({ ...guideConfig, mode: next })}
+              />
               <GuideListHeader
                 title={ct('sections.services')}
                 addLabel={ct('actions.addService')}
                 onAdd={() =>
-                  syncGuideConfig({ ...guideConfig, services: [...guideConfig.services, createGuideService()] })
+                  syncGuideConfig({
+                    ...guideConfig,
+                    services: [...guideConfig.services, createGuideService()],
+                  })
                 }
               />
               {guideConfig.services.map((service, serviceIndex) => (
@@ -63,6 +75,7 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                   service={service}
                   serviceIndex={serviceIndex}
                   networks={guideConfig.networks}
+                  mode={mode}
                   vpcMode={vpcMode}
                   rangeMode={Boolean(range)}
                   isGateway={Boolean(range) && service.name.trim() === gatewayName}
@@ -85,11 +98,14 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                   }
                 />
               ))}
-              <NetworkDefinitionsEditor
-                config={guideConfig}
-                errors={guideValidation.fields}
-                onChange={syncGuideConfig}
-              />
+              {/* 共享 Pod 形态没有自定义网段，靶场题的接入网段仍然要在这里声明。 */}
+              {(vpcMode || range) && (
+                <NetworkDefinitionsEditor
+                  config={guideConfig}
+                  errors={guideValidation.fields}
+                  onChange={syncGuideConfig}
+                />
+              )}
               <RangeConfigEditor config={guideConfig} errors={guideValidation.fields} onChange={syncGuideConfig} />
             </div>
             <div className="border border-neutral-300/30 rounded-md overflow-hidden bg-black/30">
@@ -111,7 +127,11 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                     readOnly: false,
                     minimap: { enabled: false },
                     scrollBeyondLastLine: false,
-                    scrollbar: { alwaysConsumeMouseWheel: false, vertical: 'auto', horizontal: 'auto' },
+                    scrollbar: {
+                      alwaysConsumeMouseWheel: false,
+                      vertical: 'auto',
+                      horizontal: 'auto',
+                    },
                     lineNumbers: 'on',
                     folding: true,
                     wordWrap: 'on',

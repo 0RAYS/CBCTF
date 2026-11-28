@@ -1,21 +1,13 @@
-import { hasOpenPort, RANGE_ROLES } from '@/components/features/Admin/challenges/editor/guideModel.js';
+import {
+  CHALLENGE_MODES,
+  hasOpenPort,
+  MODE_POD,
+  MODE_VM,
+  RANGE_ROLES,
+  validationKey,
+} from '@/components/features/Admin/challenges/editor/guideModel.js';
 import { parseComposeYamlToGuideConfig } from '@/components/features/Admin/challenges/editor/composeParser.js';
-
-const ip4Segment = '(\\d|[1-9]\\d|1\\d\\d|2([0-4]\\d|5[0-5]))';
-const ip4Regex = new RegExp(`^(${ip4Segment}\\.){3}${ip4Segment}$`);
-const cidrRegex = new RegExp(`^(${ip4Segment}\\.){3}${ip4Segment}/(\\d|[1-2]\\d|3[0-2])$`);
-const macAddressRegex = /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/;
-const validateIp4 = (ip) => ip4Regex.test(String(ip || '').trim());
-const validateCidr = (cidr) => cidrRegex.test(String(cidr || '').trim());
-const ip4ToInt = (ip) => ip.split('.').reduce((sum, part) => (sum << 8) + parseInt(part, 10), 0) >>> 0;
-const isIp4InCidr = (ip) => (cidr) => {
-  const trimmedIp = String(ip || '').trim();
-  const trimmedCidr = String(cidr || '').trim();
-  if (!validateIp4(trimmedIp) || !validateCidr(trimmedCidr)) return false;
-  const [range, bits] = trimmedCidr.split('/');
-  const mask = ~(2 ** (32 - Number(bits)) - 1);
-  return (ip4ToInt(trimmedIp) & mask) === (ip4ToInt(range) & mask);
-};
+import { validateNetworkConfig } from '@/components/features/Admin/challenges/editor/composeNetworkValidation.js';
 
 export const validateRawCompose = (yaml, t) => {
   const parsed = parseComposeYamlToGuideConfig(yaml, t);
@@ -23,8 +15,6 @@ export const validateRawCompose = (yaml, t) => {
   const validation = validateGuidedCompose(parsed.config, t);
   return { ...validation, config: parsed.config };
 };
-
-const validationKey = (key) => `admin.challengeModal.composeGuide.validation.${key}`;
 
 // 靶场拓扑校验，规则与后端 parseRangeTopology 一致：网关、接入网段与互通声明都必须在题目里成立。
 const validateRangeTopology = (config, t, networkNames) => {
@@ -41,7 +31,10 @@ const validateRangeTopology = (config, t, networkNames) => {
     const role = (service.role || '').trim();
     if (!role) return;
     const label =
-      service.name.trim() || t('admin.challengeModal.composeGuide.serviceIndexed', { index: serviceIndex + 1 });
+      service.name.trim() ||
+      t('admin.challengeModal.composeGuide.serviceIndexed', {
+        index: serviceIndex + 1,
+      });
     if (!range) {
       addError(`service.${serviceIndex}.role`, t(validationKey('rangeRoleRequiresRange'), { label }));
       return;
@@ -53,7 +46,10 @@ const validateRangeTopology = (config, t, networkNames) => {
     if (role === 'gateway' && service.name.trim() !== (range.gateway || '').trim()) {
       addError(
         `service.${serviceIndex}.role`,
-        t(validationKey('rangeRoleGatewayMismatch'), { label, gateway: (range.gateway || '').trim() })
+        t(validationKey('rangeRoleGatewayMismatch'), {
+          label,
+          gateway: (range.gateway || '').trim(),
+        })
       );
     }
   });
@@ -89,11 +85,19 @@ const validateRangeTopology = (config, t, networkNames) => {
     if (gateway && !gatewayNetworks.includes(accessNetwork)) {
       addError(
         'range.accessNetwork',
-        t(validationKey('rangeAccessNetworkNotAttached'), { gateway: gatewayName, network: accessNetwork })
+        t(validationKey('rangeAccessNetworkNotAttached'), {
+          gateway: gatewayName,
+          network: accessNetwork,
+        })
       );
     }
     if (!networkNames.has(accessNetwork)) {
-      addError('range.accessNetwork', t(validationKey('rangeAccessNetworkUndefined'), { network: accessNetwork }));
+      addError(
+        'range.accessNetwork',
+        t(validationKey('rangeAccessNetworkUndefined'), {
+          network: accessNetwork,
+        })
+      );
     }
   }
 
@@ -107,7 +111,9 @@ const validateRangeTopology = (config, t, networkNames) => {
       if (!end.name) {
         addError(
           `range.routes.${routeIndex}.${end.field}`,
-          t(validationKey('rangeRouteNetworkRequired'), { index: routeIndex + 1 })
+          t(validationKey('rangeRouteNetworkRequired'), {
+            index: routeIndex + 1,
+          })
         );
         return;
       }
@@ -144,10 +150,71 @@ const validateRangeTopology = (config, t, networkNames) => {
         (service.networks || []).some((network) => network.name.trim() !== accessNetwork)
     );
     if (nodeOnOtherNetwork) {
-      addError('range.accessNetwork', t(validationKey('rangeAccessNetworkNotRouted'), { network: accessNetwork }));
+      addError(
+        'range.accessNetwork',
+        t(validationKey('rangeAccessNetworkNotRouted'), {
+          network: accessNetwork,
+        })
+      );
     }
   }
 
+  return { errors, fields };
+};
+
+// 形态校验：x-mode 必须显式声明，节点形态要与形态一致，共享 Pod 的容器不能撞端口。
+const validateModeShapes = (config, t) => {
+  const errors = [];
+  const fields = {};
+  const addError = (path, message) => {
+    errors.push(message);
+    fields[path] = [...(fields[path] || []), message];
+  };
+  const mode = config.mode || MODE_POD;
+  const gatewayName = (config.range?.gateway || '').trim();
+  const hasNetworks = (config.networks || []).some((network) => network.name.trim());
+  if (!CHALLENGE_MODES.includes(mode)) {
+    addError('mode', t(validationKey('modeInvalid'), { mode }));
+  } else if (!config.modeExplicit) {
+    addError('mode', t(validationKey('modeRequired')));
+  }
+  if (mode === MODE_POD && hasNetworks && !config.range) {
+    addError('mode', t(validationKey('modeNetworksNotAllowed')));
+  }
+  const sharedPodPorts = new Map();
+  (config.services || []).forEach((service, serviceIndex) => {
+    const label =
+      service.name.trim() ||
+      t('admin.challengeModal.composeGuide.serviceIndexed', {
+        index: serviceIndex + 1,
+      });
+    const isGateway = Boolean(gatewayName) && service.name.trim() === gatewayName;
+    if (mode === MODE_VM && !isGateway && !service.kubeVirt) {
+      addError(`service.${serviceIndex}.kubeVirt`, t(validationKey('serviceVirtualRequired'), { label }));
+    }
+    if (mode === MODE_POD && service.kubeVirt) {
+      addError(`service.${serviceIndex}.kubeVirt`, t(validationKey('serviceVirtualNotAllowed'), { label }));
+    }
+    if (mode !== MODE_POD || isGateway) return;
+    (service.ports || []).forEach((port, portIndex) => {
+      const target = (port.target || '').trim();
+      if (!target) return;
+      const key = `${target}/${(port.protocol || 'tcp').trim().toLowerCase()}`;
+      const other = sharedPodPorts.get(key);
+      if (other) {
+        addError(
+          `service.${serviceIndex}.ports.${portIndex}.target`,
+          t(validationKey('portTargetSharedPodUnique'), {
+            label,
+            other,
+            index: portIndex + 1,
+          })
+        );
+        return;
+      }
+      sharedPodPorts.set(key, label);
+    });
+  });
   return { errors, fields };
 };
 
@@ -160,23 +227,9 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
   };
   const serviceNames = new Set();
   const serviceContainerNames = new Set();
-  const networkDefinitionNames = new Set();
-  const networkIps = new Set();
   const rangeGatewayName = (config.range?.gateway || '').trim();
-  // 靶场节点都不选网段时共享一个 Pod,此时网段只属于跳板。
-  const rangeTargets = (config.services || []).filter((service) => service.name.trim() !== rangeGatewayName);
-  const rangeSharedPod =
-    rangeGatewayName && rangeTargets.length > 0 && !rangeTargets.some((service) => service.networks?.length);
   const definedNetworks = (config.networks || []).filter((network) => network.name.trim());
   const networkNames = new Set(definedNetworks.map((network) => network.name.trim()));
-  const networkCidrs = new Map(definedNetworks.map((network) => [network.name.trim(), network.subnet.trim()]));
-  const networkAssignedIps = new Map();
-  definedNetworks.forEach((network) => {
-    const name = network.name.trim();
-    const gateway = network.gateway.trim();
-    if (!name || !validateIp4(gateway)) return;
-    networkAssignedIps.set(name, new Set([gateway]));
-  });
   if (!config.services?.length) addError('services', t('admin.challengeModal.composeGuide.validation.serviceRequired'));
   // 靶场题的对外入口由玩家网关承担，节点不必暴露端口。
   if (config.services?.some((service) => !service.kubeVirt) && !hasOpenPort(config) && !config.range) {
@@ -184,23 +237,33 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
   }
   (config.services || []).forEach((service, serviceIndex) => {
     const name = service.name.trim();
-    const label = name || t('admin.challengeModal.composeGuide.serviceIndexed', { index: serviceIndex + 1 });
+    const label =
+      name ||
+      t('admin.challengeModal.composeGuide.serviceIndexed', {
+        index: serviceIndex + 1,
+      });
     if (!name)
       addError(
         `service.${serviceIndex}.name`,
-        t('admin.challengeModal.composeGuide.validation.serviceNameRequired', { label })
+        t('admin.challengeModal.composeGuide.validation.serviceNameRequired', {
+          label,
+        })
       );
     if (name && serviceNames.has(name))
       addError(
         `service.${serviceIndex}.name`,
-        t('admin.challengeModal.composeGuide.validation.serviceNameUnique', { label })
+        t('admin.challengeModal.composeGuide.validation.serviceNameUnique', {
+          label,
+        })
       );
     serviceNames.add(name);
     const containerName = service.containerName.trim();
     if (containerName && serviceContainerNames.has(containerName)) {
       addError(
         `service.${serviceIndex}.containerName`,
-        t('admin.challengeModal.composeGuide.validation.containerNameUnique', { label })
+        t('admin.challengeModal.composeGuide.validation.containerNameUnique', {
+          label,
+        })
       );
     }
     if (containerName) serviceContainerNames.add(containerName);
@@ -208,26 +271,34 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
     if (!(rangeGatewayName && name === rangeGatewayName) && !service.image.trim())
       addError(
         `service.${serviceIndex}.image`,
-        t('admin.challengeModal.composeGuide.validation.imageRequired', { label })
+        t('admin.challengeModal.composeGuide.validation.imageRequired', {
+          label,
+        })
       );
     if (service.cpus.trim() && !/^\d+(\.\d+)?$/.test(service.cpus.trim()))
       addError(`service.${serviceIndex}.cpus`, t('admin.challengeModal.composeGuide.validation.cpusNumber', { label }));
     if (service.memLimit.trim() && !/^\d+(\.\d+)?[bkmgBKMG]?$/.test(service.memLimit.trim())) {
       addError(
         `service.${serviceIndex}.memLimit`,
-        t('admin.challengeModal.composeGuide.validation.memLimitFormat', { label })
+        t('admin.challengeModal.composeGuide.validation.memLimitFormat', {
+          label,
+        })
       );
     }
     if (service.kubeVirt && !service.memLimit.trim()) {
       addError(
         `service.${serviceIndex}.memLimit`,
-        t('admin.challengeModal.composeGuide.validation.memLimitRequired', { label })
+        t('admin.challengeModal.composeGuide.validation.memLimitRequired', {
+          label,
+        })
       );
     }
     if (service.kubeVirt && service.bootloader.trim() && !['bios', 'efi'].includes(service.bootloader.trim())) {
       addError(
         `service.${serviceIndex}.bootloader`,
-        t('admin.challengeModal.composeGuide.validation.bootloaderInvalid', { label })
+        t('admin.challengeModal.composeGuide.validation.bootloaderInvalid', {
+          label,
+        })
       );
     }
     const servicePortTargets = new Set();
@@ -235,24 +306,36 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
       if (!port.target.trim())
         addError(
           `service.${serviceIndex}.ports.${portIndex}.target`,
-          t('admin.challengeModal.composeGuide.validation.portTargetRequired', { label, index: portIndex + 1 })
+          t('admin.challengeModal.composeGuide.validation.portTargetRequired', {
+            label,
+            index: portIndex + 1,
+          })
         );
       if (port.target.trim() && !/^\d+$/.test(port.target.trim()))
         addError(
           `service.${serviceIndex}.ports.${portIndex}.target`,
-          t('admin.challengeModal.composeGuide.validation.portTargetNumber', { label, index: portIndex + 1 })
+          t('admin.challengeModal.composeGuide.validation.portTargetNumber', {
+            label,
+            index: portIndex + 1,
+          })
         );
       if (port.target.trim() && servicePortTargets.has(port.target.trim())) {
         addError(
           `service.${serviceIndex}.ports.${portIndex}.target`,
-          t('admin.challengeModal.composeGuide.validation.portTargetUnique', { label, index: portIndex + 1 })
+          t('admin.challengeModal.composeGuide.validation.portTargetUnique', {
+            label,
+            index: portIndex + 1,
+          })
         );
       }
       if (port.target.trim()) servicePortTargets.add(port.target.trim());
       if (port.published.trim() && !/^[A-Za-z0-9_-]+$/.test(port.published.trim())) {
         addError(
           `service.${serviceIndex}.ports.${portIndex}.published`,
-          t('admin.challengeModal.composeGuide.validation.portNameFormat', { label, index: portIndex + 1 })
+          t('admin.challengeModal.composeGuide.validation.portNameFormat', {
+            label,
+            index: portIndex + 1,
+          })
         );
       }
       if (port.protocol.trim() && !['tcp', 'udp'].includes(port.protocol.trim())) {
@@ -266,12 +349,18 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
       if (!env.key.trim())
         addError(
           `service.${serviceIndex}.environment.${envIndex}.key`,
-          t('admin.challengeModal.composeGuide.validation.envKeyRequired', { label, index: envIndex + 1 })
+          t('admin.challengeModal.composeGuide.validation.envKeyRequired', {
+            label,
+            index: envIndex + 1,
+          })
         );
       if (env.key.trim() && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(env.key.trim())) {
         addError(
           `service.${serviceIndex}.environment.${envIndex}.key`,
-          t('admin.challengeModal.composeGuide.validation.envKeyFormat', { label, index: envIndex + 1 })
+          t('admin.challengeModal.composeGuide.validation.envKeyFormat', {
+            label,
+            index: envIndex + 1,
+          })
         );
       }
     });
@@ -297,157 +386,39 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
       if (!flagName)
         addError(
           `service.${serviceIndex}.fixedFlags.${flagIndex}.name`,
-          t(validationKey('fixedFlagNameRequired'), { label, index: flagIndex + 1 })
+          t(validationKey('fixedFlagNameRequired'), {
+            label,
+            index: flagIndex + 1,
+          })
         );
       if (flagName && fixedFlagNames.has(flagName))
         addError(
           `service.${serviceIndex}.fixedFlags.${flagIndex}.name`,
-          t(validationKey('fixedFlagNameUnique'), { label, index: flagIndex + 1 })
+          t(validationKey('fixedFlagNameUnique'), {
+            label,
+            index: flagIndex + 1,
+          })
         );
       if (flagName) fixedFlagNames.add(flagName);
       if (!flagValue)
         addError(
           `service.${serviceIndex}.fixedFlags.${flagIndex}.value`,
-          t(validationKey('fixedFlagValueRequired'), { label, index: flagIndex + 1 })
+          t(validationKey('fixedFlagValueRequired'), {
+            label,
+            index: flagIndex + 1,
+          })
         );
     });
-    if (networkNames.size === 0 && service.networks?.length > 0) {
-      addError(
-        `service.${serviceIndex}.networks`,
-        t('admin.challengeModal.composeGuide.validation.serviceNetworksWithoutDefinitions', { label })
-      );
-    }
-    if (networkNames.size > 0) {
-      const sharedPodService = rangeSharedPod && name !== rangeGatewayName;
-      if (!service.networks?.length && !sharedPodService)
-        addError(
-          `service.${serviceIndex}.networks`,
-          t('admin.challengeModal.composeGuide.validation.serviceNetworkRequired', { label })
-        );
-      const serviceNetworkNames = new Set();
-      (service.networks || []).forEach((network, networkIndex) => {
-        const networkName = network.name.trim();
-        const ipv4Address = network.ipv4Address.trim();
-        const networkLabel =
-          networkName || t('admin.challengeModal.composeGuide.networkIndexed', { index: networkIndex + 1 });
-        if (!networkName)
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.name`,
-            t('admin.challengeModal.composeGuide.validation.networkNameRequired', { label, network: networkLabel })
-          );
-        if (networkName && serviceNetworkNames.has(networkName))
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.name`,
-            t('admin.challengeModal.composeGuide.validation.networkDuplicateSelect', { label, network: networkName })
-          );
-        if (networkName) serviceNetworkNames.add(networkName);
-        if (networkName && !networkNames.has(networkName))
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.name`,
-            t('admin.challengeModal.composeGuide.validation.networkUndefined', { label, network: network.name })
-          );
-        if (!ipv4Address)
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.ipv4Address`,
-            t('admin.challengeModal.composeGuide.validation.ipRequired', { label, network: networkLabel })
-          );
-        if (ipv4Address && !validateIp4(ipv4Address))
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.ipv4Address`,
-            t('admin.challengeModal.composeGuide.validation.ipInvalid', { label, network: networkLabel })
-          );
-        if (networkName && validateIp4(ipv4Address)) {
-          const assignedIps = networkAssignedIps.get(networkName) || new Set();
-          if (assignedIps.has(ipv4Address)) {
-            addError(
-              `service.${serviceIndex}.networks.${networkIndex}.ipv4Address`,
-              t('admin.challengeModal.composeGuide.validation.ipUnique', { label, network: networkLabel })
-            );
-          }
-          assignedIps.add(ipv4Address);
-          networkAssignedIps.set(networkName, assignedIps);
-        }
-        if (
-          networkName &&
-          ipv4Address &&
-          networkCidrs.has(networkName) &&
-          !isIp4InCidr(ipv4Address)(networkCidrs.get(networkName))
-        ) {
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.ipv4Address`,
-            t('admin.challengeModal.composeGuide.validation.ipOutOfSubnet', { label, network: networkLabel })
-          );
-        }
-        if (service.kubeVirt && !network.macAddress?.trim()) {
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.macAddress`,
-            t('admin.challengeModal.composeGuide.validation.macAddressRequired', { label, network: networkLabel })
-          );
-        }
-        if (network.macAddress?.trim() && !macAddressRegex.test(network.macAddress.trim())) {
-          addError(
-            `service.${serviceIndex}.networks.${networkIndex}.macAddress`,
-            t('admin.challengeModal.composeGuide.validation.macAddressInvalid', { label, network: networkLabel })
-          );
-        }
-      });
-    }
   });
-  (config.networks || []).forEach((network, networkIndex) => {
-    const label =
-      network.name.trim() || t('admin.challengeModal.composeGuide.networkIndexed', { index: networkIndex + 1 });
-    if (!network.name.trim())
-      addError(
-        `network.${networkIndex}.name`,
-        t('admin.challengeModal.composeGuide.validation.networkDefinitionNameRequired', { label })
-      );
-    if (network.name.trim() && networkDefinitionNames.has(network.name.trim())) {
-      addError(
-        `network.${networkIndex}.name`,
-        t('admin.challengeModal.composeGuide.validation.networkDefinitionNameUnique', { label })
-      );
-    }
-    if (network.name.trim()) networkDefinitionNames.add(network.name.trim());
-    if (!network.subnet.trim())
-      addError(
-        `network.${networkIndex}.subnet`,
-        t('admin.challengeModal.composeGuide.validation.subnetRequired', { label })
-      );
-    if (network.subnet.trim() && !validateCidr(network.subnet))
-      addError(
-        `network.${networkIndex}.subnet`,
-        t('admin.challengeModal.composeGuide.validation.subnetInvalid', { label })
-      );
-    if (network.subnet.trim() && networkIps.has(network.subnet.trim())) {
-      addError(
-        `network.${networkIndex}.subnet`,
-        t('admin.challengeModal.composeGuide.validation.subnetUnique', { label })
-      );
-    }
-    if (network.subnet.trim()) networkIps.add(network.subnet.trim());
-    if (!network.gateway.trim())
-      addError(
-        `network.${networkIndex}.gateway`,
-        t('admin.challengeModal.composeGuide.validation.gatewayRequired', { label })
-      );
-    if (network.gateway.trim() && !validateIp4(network.gateway))
-      addError(
-        `network.${networkIndex}.gateway`,
-        t('admin.challengeModal.composeGuide.validation.gatewayInvalid', { label })
-      );
-    if (network.gateway.trim() && networkIps.has(network.gateway.trim())) {
-      addError(
-        `network.${networkIndex}.gateway`,
-        t('admin.challengeModal.composeGuide.validation.gatewayUnique', { label })
-      );
-    }
-    if (network.gateway.trim()) networkIps.add(network.gateway.trim());
-    if (network.gateway.trim() && validateCidr(network.subnet) && !isIp4InCidr(network.gateway)(network.subnet)) {
-      addError(
-        `network.${networkIndex}.gateway`,
-        t('admin.challengeModal.composeGuide.validation.gatewayOutOfSubnet', { label })
-      );
-    }
+  const networkValidation = validateNetworkConfig(config, t);
+  networkValidation.errors.forEach((message) => errors.push(message));
+  Object.entries(networkValidation.fields).forEach(([path, messages]) => {
+    fields[path] = [...(fields[path] || []), ...messages];
+  });
+  const modeValidation = validateModeShapes(config, t);
+  modeValidation.errors.forEach((message) => errors.push(message));
+  Object.entries(modeValidation.fields).forEach(([path, messages]) => {
+    fields[path] = [...(fields[path] || []), ...messages];
   });
   const rangeValidation = validateRangeTopology(config, t, networkNames);
   rangeValidation.errors.forEach((message) => errors.push(message));

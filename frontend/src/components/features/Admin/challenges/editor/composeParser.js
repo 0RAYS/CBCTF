@@ -1,41 +1,22 @@
 import {
+  CHALLENGE_MODES,
+  validationKey,
   createGuideFixedFlag,
   createGuideGroup,
-  createGuideRange,
   createGuideService,
   createGuideUser,
   createGuideWriteFile,
+  inferGuideMode,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
-
-const stripYamlValue = (value = '') => {
-  const trimmed = String(value).trim();
-  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
-};
-
-const parseKeyValueLine = (line) => {
-  const index = line.indexOf(':');
-  if (index === -1) return null;
-  return { key: line.slice(0, index).trim(), value: stripYamlValue(line.slice(index + 1)) };
-};
-
-const parseIntegerValue = (value) => {
-  const trimmed = String(value || '').trim();
-  if (!/^-?\d+$/.test(trimmed)) return null;
-  return Number.parseInt(trimmed, 10);
-};
-
-// 流式写法 {from: a, to: b} 与块式写法等价，出题人两种都可能写。
-const parseFlowMapping = (text) => {
-  const body = text.replace(/^\{/, '').replace(/\}$/, '');
-  return body.split(',').reduce((result, part) => {
-    const pair = parseKeyValueLine(part.trim());
-    if (pair) result[pair.key] = pair.value;
-    return result;
-  }, {});
-};
+import {
+  parseFlowMapping,
+  parseKeyValueLine,
+  stripYamlValue,
+} from '@/components/features/Admin/challenges/editor/composeYamlHelpers.js';
+import {
+  createRangeParserState,
+  parseRangeLine,
+} from '@/components/features/Admin/challenges/editor/composeRangeParser.js';
 
 const appendCloudConfigLineValue = (target, field, value) => {
   if (Array.isArray(target[field])) {
@@ -102,13 +83,12 @@ export const parseComposeYamlToGuideConfig = (
   let cloudConfigList = '';
   let cloudConfigNestedList = '';
   let blockScalar = null;
-  let range = null;
-  let rangeList = '';
-  let currentRoute = null;
+  const rangeState = createRangeParserState();
+  let mode = '';
+  let modeExplicit = false;
 
   for (const line of lines) {
-    if (/\t/.test(line.raw))
-      errors.push(t('admin.challengeModal.composeGuide.validation.noTabs', { line: line.index }));
+    if (/\t/.test(line.raw)) errors.push(t(validationKey('noTabs'), { line: line.index }));
     const indent = line.text.match(/^ */)[0].length;
     const rawText = line.text.trim();
     if (blockScalar && indent >= blockScalar.indent) {
@@ -121,6 +101,17 @@ export const parseComposeYamlToGuideConfig = (
     const text = line.text.replace(/#.*$/, '').trim();
     if (!text) continue;
     if (indent === 0) {
+      const modeMatch = text.match(/^x-mode:\s*(.*)$/);
+      if (modeMatch) {
+        const value = stripYamlValue(modeMatch[1]);
+        mode = value;
+        modeExplicit = true;
+        if (!CHALLENGE_MODES.includes(value)) {
+          errors.push(t(validationKey('modeInvalid'), { mode: value }));
+        }
+        section = '';
+        continue;
+      }
       section = text.replace(/:$/, '');
       service = null;
       network = null;
@@ -135,13 +126,14 @@ export const parseComposeYamlToGuideConfig = (
       cloudConfigList = '';
       cloudConfigNestedList = '';
       blockScalar = null;
-      rangeList = '';
-      currentRoute = null;
-      if (section === 'x-range') {
-        range = createGuideRange();
-      } else if (!['services', 'networks'].includes(section)) {
+      rangeState.list = '';
+      rangeState.route = null;
+      if (!['services', 'networks', 'x-range'].includes(section)) {
         errors.push(
-          t('admin.challengeModal.composeGuide.validation.unsupportedTopLevel', { line: line.index, field: section })
+          t(validationKey('unsupportedTopLevel'), {
+            line: line.index,
+            field: section,
+          })
         );
       }
       continue;
@@ -164,7 +156,7 @@ export const parseComposeYamlToGuideConfig = (
         continue;
       }
       if (!service) {
-        errors.push(t('admin.challengeModal.composeGuide.validation.serviceScope', { line: line.index }));
+        errors.push(t(validationKey('serviceScope'), { line: line.index }));
         continue;
       }
       if (indent === 4) {
@@ -206,7 +198,7 @@ export const parseComposeYamlToGuideConfig = (
         else if (pair.key === 'x-role') service.role = pair.value;
         else
           errors.push(
-            t('admin.challengeModal.composeGuide.validation.unsupportedServiceField', {
+            t(validationKey('unsupportedServiceField'), {
               line: line.index,
               field: pair.key,
             })
@@ -320,7 +312,13 @@ export const parseComposeYamlToGuideConfig = (
         if (pair?.key === 'path') currentWriteFile.path = pair.value;
         else if (pair?.key === 'content') {
           currentWriteFile.content = pair.value === '|' ? '' : pair.value;
-          if (pair.value === '|') blockScalar = { target: currentWriteFile, field: 'content', indent: 12, lines: [] };
+          if (pair.value === '|')
+            blockScalar = {
+              target: currentWriteFile,
+              field: 'content',
+              indent: 12,
+              lines: [],
+            };
         } else if (pair?.key === 'owner') currentWriteFile.owner = pair.value;
         else if (pair?.key === 'permissions') currentWriteFile.permissions = pair.value;
         else if (pair?.key === 'encoding') currentWriteFile.encoding = pair.value;
@@ -375,7 +373,7 @@ export const parseComposeYamlToGuideConfig = (
             else if (pair.key === 'published') currentPort.published = pair.value;
             else if (pair.key === 'protocol') currentPort.protocol = pair.value;
             else if (pair.key === 'mode' && pair.value !== 'ingress') {
-              errors.push(t('admin.challengeModal.composeGuide.validation.portModeInvalid', { line: line.index }));
+              errors.push(t(validationKey('portModeInvalid'), { line: line.index }));
             }
           } else {
             service.ports.push(parsePortString(value));
@@ -393,12 +391,16 @@ export const parseComposeYamlToGuideConfig = (
         else if (pair?.key === 'published') currentPort.published = pair.value;
         else if (pair?.key === 'protocol') currentPort.protocol = pair.value;
         else if (pair?.key === 'mode' && pair.value !== 'ingress') {
-          errors.push(t('admin.challengeModal.composeGuide.validation.portModeInvalid', { line: line.index }));
+          errors.push(t(validationKey('portModeInvalid'), { line: line.index }));
         }
         continue;
       }
       if (indent === 6 && serviceList === 'networks' && text.endsWith(':')) {
-        serviceNetwork = { name: text.slice(0, -1), ipv4Address: '', macAddress: '' };
+        serviceNetwork = {
+          name: text.slice(0, -1),
+          ipv4Address: '',
+          macAddress: '',
+        };
         service.networks.push(serviceNetwork);
         continue;
       }
@@ -408,67 +410,9 @@ export const parseComposeYamlToGuideConfig = (
         else if (pair?.key === 'mac_address') serviceNetwork.macAddress = pair.value;
         continue;
       }
-      errors.push(t('admin.challengeModal.composeGuide.validation.unparseableLine', { line: line.index }));
+      errors.push(t(validationKey('unparseableLine'), { line: line.index }));
     } else if (section === 'x-range') {
-      if (!range) range = createGuideRange();
-      if (indent === 2) {
-        const pair = parseKeyValueLine(text);
-        if (!pair) continue;
-        currentRoute = null;
-        if (pair.key === 'routes' && pair.value === '') {
-          rangeList = 'routes';
-          continue;
-        }
-        rangeList = '';
-        if (['pool_size', 'max_leased', 'lease_duration'].includes(pair.key)) {
-          const parsed = parseIntegerValue(pair.value);
-          if (parsed === null) {
-            errors.push(
-              t('admin.challengeModal.composeGuide.validation.rangeNumberInvalid', {
-                line: line.index,
-                field: pair.key,
-              })
-            );
-          } else if (pair.key === 'pool_size') range.poolSize = parsed;
-          else if (pair.key === 'max_leased') range.maxLeased = parsed;
-          else range.leaseDuration = parsed;
-        } else if (pair.key === 'gateway') range.gateway = pair.value;
-        else if (pair.key === 'access_network') range.accessNetwork = pair.value;
-        else if (pair.key === 'ssh_user') range.sshUser = pair.value;
-        else {
-          errors.push(
-            t('admin.challengeModal.composeGuide.validation.unsupportedRangeField', {
-              line: line.index,
-              field: pair.key,
-            })
-          );
-        }
-        continue;
-      }
-      if (indent === 4 && rangeList === 'routes' && text.startsWith('- ')) {
-        const body = text.slice(2).trim();
-        const route = { from: '', to: '' };
-        range.routes.push(route);
-        if (body.startsWith('{')) {
-          const flow = parseFlowMapping(body);
-          route.from = flow.from || '';
-          route.to = flow.to || '';
-          currentRoute = null;
-        } else {
-          currentRoute = route;
-          const pair = parseKeyValueLine(body);
-          if (pair?.key === 'from') route.from = pair.value;
-          else if (pair?.key === 'to') route.to = pair.value;
-        }
-        continue;
-      }
-      if (indent === 6 && rangeList === 'routes' && currentRoute) {
-        const pair = parseKeyValueLine(text);
-        if (pair?.key === 'from') currentRoute.from = pair.value;
-        else if (pair?.key === 'to') currentRoute.to = pair.value;
-        continue;
-      }
-      errors.push(t('admin.challengeModal.composeGuide.validation.unparseableLine', { line: line.index }));
+      errors.push(...parseRangeLine(rangeState, { text, indent, index: line.index }, t));
     } else if (section === 'networks') {
       if (indent === 2 && text.endsWith(':')) {
         network = { name: text.slice(0, -1), subnet: '', gateway: '' };
@@ -476,7 +420,7 @@ export const parseComposeYamlToGuideConfig = (
       } else if (network && indent === 4) {
         const pair = parseKeyValueLine(text);
         if (pair?.key === 'external' && !['true', 'false'].includes(pair.value))
-          errors.push(t('admin.challengeModal.composeGuide.validation.networkExternalInvalid', { line: line.index }));
+          errors.push(t(validationKey('networkExternalInvalid'), { line: line.index }));
       } else if (network && indent >= 8) {
         const pair = parseKeyValueLine(text);
         const key = pair?.key.replace(/^-\s*/, '');
@@ -486,5 +430,13 @@ export const parseComposeYamlToGuideConfig = (
     }
   }
   if (services.length === 0) errors.push(t('admin.challengeModal.composeGuide.validation.servicesMissing'));
-  return { ok: errors.length === 0, errors, config: { services, networks, range } };
+  const config = { services, networks, range: rangeState.range };
+  if (!modeExplicit) {
+    mode = inferGuideMode(config);
+  }
+  return {
+    ok: errors.length === 0,
+    errors,
+    config: { ...config, mode, modeExplicit },
+  };
 };

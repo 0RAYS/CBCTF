@@ -8,13 +8,14 @@ import {
   IconButton,
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
 import { selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
-import { RANGE_ROLES } from '@/components/features/Admin/challenges/editor/guideModel.js';
+import { modeUsesVm, RANGE_ROLES } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import CloudInitEditor from '@/components/features/Admin/challenges/editor/CloudInitEditor.jsx';
 
 export default function ServiceEditor({
   service,
   serviceIndex,
   networks,
+  mode,
   vpcMode,
   rangeMode = false,
   isGateway = false,
@@ -25,6 +26,9 @@ export default function ServiceEditor({
 }) {
   const { t } = useTranslation();
   const ct = (key, options) => t(`admin.challengeModal.composeGuide.${key}`, options);
+  // 虚拟机形态的节点一定是虚拟机，共享 Pod 形态的节点一定不是。
+  const vmMode = modeUsesVm(mode);
+  const showNetworks = vpcMode || isGateway;
   const update = (field, value) => onChange({ ...service, [field]: value });
   const updateItem = (field, index, itemField, value) =>
     update(
@@ -82,7 +86,7 @@ export default function ServiceEditor({
             />
           </>
         )}
-        {vpcMode && (
+        {vpcMode && !vmMode && (
           <GuideBoolean
             label={ct('fields.kubeVirt')}
             value={service.kubeVirt}
@@ -261,51 +265,55 @@ export default function ServiceEditor({
         </>
       )}
 
-      <GuideListHeader
-        title={ct('sections.networks')}
-        addLabel={ct('actions.add')}
-        hint="networks"
-        disabled={networks.length === 0}
-        onAdd={() => addItem('networks', { name: '', ipv4Address: '', macAddress: '' })}
-      />
-      <GuideErrors errors={fieldErrors('networks')} />
-      {service.networks.map((network, index) => (
-        <div key={index} className="grid grid-cols-[1fr_1fr_1fr_32px] gap-2">
-          <GuideField label={ct('fields.network')}>
-            <select
-              className={selectClass}
-              value={network.name}
-              required
-              onChange={(e) => updateItem('networks', index, 'name', e.target.value)}
-            >
-              <option value="">{ct('placeholders.network')}</option>
-              {networks.map((item, i) => (
-                <option key={i} value={item.name}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            <GuideErrors errors={fieldErrors(`networks.${index}.name`)} />
-          </GuideField>
-          <GuideInput
-            label={ct('fields.ipv4Address')}
-            value={network.ipv4Address}
-            required
-            placeholder={ct('placeholders.ipv4Address')}
-            errors={fieldErrors(`networks.${index}.ipv4Address`)}
-            onChange={(value) => updateItem('networks', index, 'ipv4Address', value)}
+      {showNetworks && (
+        <>
+          <GuideListHeader
+            title={ct('sections.networks')}
+            addLabel={ct('actions.add')}
+            hint="networks"
+            disabled={networks.length === 0}
+            onAdd={() => addItem('networks', { name: '', ipv4Address: '', macAddress: '' })}
           />
-          <GuideInput
-            label={ct('fields.macAddress')}
-            value={network.macAddress || ''}
-            required={service.kubeVirt}
-            placeholder={ct('placeholders.macAddress')}
-            errors={fieldErrors(`networks.${index}.macAddress`)}
-            onChange={(value) => updateItem('networks', index, 'macAddress', value)}
-          />
-          <IconButton onClick={() => removeItem('networks', index)} />
-        </div>
-      ))}
+          <GuideErrors errors={fieldErrors('networks')} />
+          {service.networks.map((network, index) => (
+            <div key={index} className="grid grid-cols-[1fr_1fr_1fr_32px] gap-2">
+              <GuideField label={ct('fields.network')} hint="networks">
+                <select
+                  className={selectClass}
+                  value={network.name}
+                  required
+                  onChange={(e) => updateItem('networks', index, 'name', e.target.value)}
+                >
+                  <option value="">{ct('placeholders.network')}</option>
+                  {networks.map((item, i) => (
+                    <option key={i} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <GuideErrors errors={fieldErrors(`networks.${index}.name`)} />
+              </GuideField>
+              <GuideInput
+                label={ct('fields.ipv4Address')}
+                value={network.ipv4Address}
+                required
+                placeholder={ct('placeholders.ipv4Address')}
+                errors={fieldErrors(`networks.${index}.ipv4Address`)}
+                onChange={(value) => updateItem('networks', index, 'ipv4Address', value)}
+              />
+              <GuideInput
+                label={ct('fields.macAddress')}
+                value={network.macAddress || ''}
+                required={service.kubeVirt}
+                placeholder={ct('placeholders.macAddress')}
+                errors={fieldErrors(`networks.${index}.macAddress`)}
+                onChange={(value) => updateItem('networks', index, 'macAddress', value)}
+              />
+              <IconButton onClick={() => removeItem('networks', index)} />
+            </div>
+          ))}
+        </>
+      )}
     </div>
   );
 }

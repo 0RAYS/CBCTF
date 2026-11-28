@@ -19,7 +19,11 @@ export default function useComposeGuide({ isOpen, challenge, onChange, t }) {
   const rawValidation = validateRawCompose(challenge.docker_compose || emptyComposeYaml, t);
 
   const syncGuideConfig = (nextConfig) => {
-    const normalizedConfig = normalizeGuideConfigForMode(nextConfig);
+    // 表单里保存一次就把形态写进 YAML，之后题目不再依赖推断。
+    const normalizedConfig = {
+      ...normalizeGuideConfigForMode(nextConfig),
+      modeExplicit: true,
+    };
     const dockerCompose = buildGuidedComposeYaml(normalizedConfig);
     guideGeneratedComposeRef.current = dockerCompose;
     setGuideConfig(normalizedConfig);
@@ -56,5 +60,11 @@ export default function useComposeGuide({ isOpen, challenge, onChange, t }) {
     onChange({ ...challenge, docker_compose: finalValue });
   };
 
-  return { guideConfig, guideValidation, rawValidation, syncGuideConfig, updateDockerCompose };
+  return {
+    guideConfig,
+    guideValidation,
+    rawValidation,
+    syncGuideConfig,
+    updateDockerCompose,
+  };
 }

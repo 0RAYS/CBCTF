@@ -1785,7 +1785,19 @@
       "composeGuide": {
         "modes": {
           "raw": "Edit Mode",
-          "guide": "Guided Mode"
+          "guide": "Guided Mode",
+          "pod": {
+            "name": "Shared Pod",
+            "description": "All services share one Pod and one network namespace, they reach each other over 127.0.0.1."
+          },
+          "vpc": {
+            "name": "VPC Network",
+            "description": "Each service runs in its own Pod on a custom subnet, the topology comes from the networks below."
+          },
+          "vm": {
+            "name": "Virtual Machine",
+            "description": "Each service runs as a KubeVirt virtual machine, it needs a MAC address and cloud-init to boot."
+          }
         },
         "sections": {
           "services": "Services",
@@ -1798,7 +1810,8 @@
           "groups": "Cloud-init Groups",
           "writeFiles": "Cloud-init Write Files",
           "range": "Range Topology",
-          "rangeRoutes": "Routed Networks"
+          "rangeRoutes": "Routed Networks",
+          "mode": "Challenge Mode"
         },
         "actions": {
           "add": "Add",
@@ -1994,7 +2007,17 @@
           "rangeRouteDuplicate": "route {{from}} to {{to}} is duplicated",
           "rangeRoleRequiresRange": "{{label}}: x-role requires an x-range topology",
           "rangeRoleUnknown": "{{label}}: unknown role {{role}}",
-          "rangeRoleGatewayMismatch": "{{label}}: the gateway role requires x-range gateway {{gateway}}"
+          "rangeRoleGatewayMismatch": "{{label}}: the gateway role requires x-range gateway {{gateway}}",
+          "modeRequired": "Declare the challenge mode with x-mode",
+          "modeInvalid": "x-mode {{mode}} should be pod, vpc or vm",
+          "modeNetworksNotAllowed": "The shared Pod mode does not allow custom networks",
+          "serviceNetworkNotAllowed": "{{label}}: the shared Pod mode does not allow a service to select a network",
+          "serviceVirtualRequired": "{{label}}: the virtual machine mode requires x-kubevirt",
+          "serviceVirtualNotAllowed": "{{label}}: the shared Pod mode does not allow virtual machines",
+          "portTargetSharedPodUnique": "{{label}}: port {{index}} conflicts with {{other}}, the shared Pod has one network namespace",
+          "ipReserved": "{{label}}: {{network}} ipv4_address is a reserved subnet address",
+          "macAddressUnique": "{{label}}: {{network}} mac_address must be unique",
+          "subnetOverlaps": "{{label}}: subnet overlaps network {{network}}"
         }
       }
     },

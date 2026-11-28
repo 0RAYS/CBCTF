@@ -27,7 +27,12 @@ export const createGuideGroup = () => ({ name: '', members: [] });
 
 export const createGuideFixedFlag = () => ({ name: '', value: '' });
 
-export const createGuideCloudConfig = () => ({ users: [], groups: [], writeFiles: [], sshAuthorizedKeys: [] });
+export const createGuideCloudConfig = () => ({
+  users: [],
+  groups: [],
+  writeFiles: [],
+  sshAuthorizedKeys: [],
+});
 
 export const createGuideService = () => ({
   name: '',
@@ -62,16 +67,54 @@ export const createGuideRange = () => ({
   routes: [],
 });
 
-export const createGuideConfig = () => ({ services: [], networks: [], range: null });
+export const MODE_POD = 'pod';
+export const MODE_VPC = 'vpc';
+export const MODE_VM = 'vm';
+export const CHALLENGE_MODES = [MODE_POD, MODE_VPC, MODE_VM];
+
+export const createGuideConfig = (mode = MODE_POD) => ({
+  mode,
+  modeExplicit: false,
+  services: [],
+  networks: [],
+  range: null,
+});
 export const emptyComposeYaml = 'services:';
 
 export const RANGE_ROLES = ['node', 'router', 'gateway'];
 
-export const hasVpcNetworks = (config) => (config.networks || []).some((network) => network.name.trim());
+// 表单校验文案的 i18n 键前缀。
+export const validationKey = (key) => `admin.challengeModal.composeGuide.validation.${key}`;
 
+// 形态是否需要自定义网段。
+export const modeUsesVpc = (mode) => mode === MODE_VPC || mode === MODE_VM;
+
+// 形态的节点是否是虚拟机。
+export const modeUsesVm = (mode) => mode === MODE_VM;
+
+// 形态由 compose 顶层的 x-mode 声明，缺失时按内容推断，方便作者在旧题目上继续编辑。
+export const inferGuideMode = (config) => {
+  const gateway = (config.range?.gateway || '').trim();
+  const nodes = (config.services || []).filter((service) => service.name.trim() !== gateway);
+  const networked = nodes.filter((service) => (service.networks || []).some((network) => network.name.trim()));
+  if (networked.length === 0) return MODE_POD;
+  if (nodes.length > 0 && nodes.every((service) => service.kubeVirt)) return MODE_VM;
+  return MODE_VPC;
+};
+
+// 形态决定节点是不是虚拟机，跳板始终是平台固定的容器。
 export const normalizeGuideConfigForMode = (config) => {
-  if (hasVpcNetworks(config)) return config;
-  return { ...config, services: (config.services || []).map((service) => ({ ...service, kubeVirt: false })) };
+  const mode = config.mode || MODE_POD;
+  const gateway = (config.range?.gateway || '').trim();
+  return {
+    ...config,
+    services: (config.services || []).map((service) => {
+      if (service.name.trim() === gateway) return { ...service, kubeVirt: false };
+      if (mode === MODE_POD) return { ...service, kubeVirt: false };
+      if (modeUsesVm(mode)) return { ...service, kubeVirt: true };
+      return service;
+    }),
+  };
 };
 
 export const hasOpenPort = (config) =>

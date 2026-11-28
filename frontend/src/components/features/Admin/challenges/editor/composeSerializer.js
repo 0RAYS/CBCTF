@@ -1,4 +1,8 @@
-import { createGuideCloudConfig } from '@/components/features/Admin/challenges/editor/guideModel.js';
+import {
+  createGuideCloudConfig,
+  modeUsesVpc,
+  MODE_POD,
+} from '@/components/features/Admin/challenges/editor/guideModel.js';
 
 const yamlQuote = (value) =>
   `"${String(value ?? '')
@@ -134,6 +138,10 @@ const appendGuideCloudConfig = (lines, cloudConfig) => {
 export const buildGuidedComposeYaml = (config) => {
   const lines = [];
   const range = config.range;
+  const mode = config.mode || MODE_POD;
+  const gatewayName = (range?.gateway || '').trim();
+  const isGateway = (service) => Boolean(gatewayName) && service.name.trim() === gatewayName;
+  lines.push(`x-mode: ${mode}`);
   if (range) {
     lines.push('x-range:');
     lines.push(`  pool_size: ${Number(range.poolSize) || 0}`);
@@ -153,8 +161,17 @@ export const buildGuidedComposeYaml = (config) => {
     lines.push('');
   }
   lines.push('services:');
-  const networks = (config.networks || []).filter((network) => network.name.trim());
-  const vpcMode = networks.length > 0;
+  const allNetworks = (config.networks || []).filter((network) => network.name.trim());
+  const vpcMode = modeUsesVpc(mode);
+  // 共享 Pod 形态只有跳板占用接入网段，其余网段不起作用。
+  const gatewayNetworks = new Set();
+  if (!vpcMode) {
+    (config.services || []).forEach((service) => {
+      if (!isGateway(service)) return;
+      (service.networks || []).forEach((network) => gatewayNetworks.add(network.name.trim()));
+    });
+  }
+  const networks = vpcMode ? allNetworks : allNetworks.filter((network) => gatewayNetworks.has(network.name.trim()));
   (config.services || []).forEach((service, index) => {
     const kubeVirt = vpcMode && service.kubeVirt;
     const serviceName = service.name.trim() || `service${index + 1}`;
@@ -212,9 +229,12 @@ export const buildGuidedComposeYaml = (config) => {
       appendYamlList(lines, command, '      ');
     }
     const serviceNetworks = (service.networks || []).filter((network) => network.name.trim());
-    if (networks.length > 0 && serviceNetworks.length > 0) {
+    const emittedNetworks = vpcMode
+      ? serviceNetworks
+      : serviceNetworks.filter((network) => gatewayNetworks.has(network.name.trim()));
+    if (networks.length > 0 && emittedNetworks.length > 0) {
       lines.push('    networks:');
-      serviceNetworks.forEach((network) => {
+      emittedNetworks.forEach((network) => {
         lines.push(`      ${network.name.trim()}:`);
         lines.push(`        ipv4_address: ${network.ipv4Address.trim()}`);
         if (network.macAddress?.trim()) lines.push(`        mac_address: ${yamlQuote(network.macAddress.trim())}`);
