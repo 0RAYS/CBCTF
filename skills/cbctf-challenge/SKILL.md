@@ -417,8 +417,10 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | `pod` 形态 | 不显示网段选择与虚拟机开关；表单保存时只输出跳板用到的网段 |
 | `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示 |
 | `vm` 形态 | 虚拟机开关隐藏（节点一定是虚拟机），每个 service 必须填 MAC 与 `mem_limit` |
-| 网段定义区 | 只有 vpc/vm 形态或靶场题才出现 |
-| 靶场配置区 | 出现 `x-range` 时显示 `pool_size`、`max_leased`、`lease_duration`、`gateway`、`access_network`、`ssh_user`、路由表 |
+| 网段定义区 | 只有 vpc/vm 形态出现 |
+| 靶场配置区 | 只有 vpc/vm 形态出现，启用 `x-range` 后显示 `pool_size`、`max_leased`、`lease_duration`、`gateway`、`access_network`、`ssh_user`、路由表 |
+
+共享 Pod 形态的靶场题没有表单可用，只能在 YAML 视图里写 `x-range` 与接入网段。
 
 表单保存时会把形态写进 YAML 顶层的 `x-mode`。编辑器比后端更严：未知字段、`version:` 这类顶层块会先在前端被判为不支持。
 
