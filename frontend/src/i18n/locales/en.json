@@ -1134,17 +1134,12 @@
         "searchFailed": "Search failed",
         "selectStopRequired": "Select containers to stop",
         "taskDispatched": "Task queued",
-        "taskDispatchFailed": "Failed to queue task",
-        "addressCopied": "Address copied",
-        "addressCopyFailed": "Failed to copy address"
+        "taskDispatchFailed": "Failed to queue task"
       },
       "mode": {
         "pod": "Pod",
         "vpc": "VPC",
         "range": "Range"
-      },
-      "actions": {
-        "copyAddress": "Copy address"
       },
       "detail": {
         "title": "Container #{{id}}",
@@ -1158,10 +1153,6 @@
         "address": "Access address",
         "noAddress": "No access address",
         "templateKey": "Template"
-      },
-      "addressDialog": {
-        "title": "Container #{{id}} addresses",
-        "hint": "Pick the address you want to copy. The copied value is ip:port."
       },
       "status": {
         "stopped": "Stopped"

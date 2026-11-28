@@ -1134,17 +1134,12 @@
         "searchFailed": "搜索失败",
         "selectStopRequired": "请选择要停止的靶机",
         "taskDispatched": "任务已入队",
-        "taskDispatchFailed": "任务入队失败",
-        "addressCopied": "地址已复制",
-        "addressCopyFailed": "复制地址失败"
+        "taskDispatchFailed": "任务入队失败"
       },
       "mode": {
         "pod": "Pod",
         "vpc": "VPC",
         "range": "靶场"
-      },
-      "actions": {
-        "copyAddress": "复制靶机地址"
       },
       "detail": {
         "title": "靶机 #{{id}}",
@@ -1158,10 +1153,6 @@
         "address": "访问地址",
         "noAddress": "暂无访问地址",
         "templateKey": "模板"
-      },
-      "addressDialog": {
-        "title": "靶机 #{{id}} 地址",
-        "hint": "选择需要复制的地址,复制结果是 ip:port。"
       },
       "status": {
         "stopped": "已停止"

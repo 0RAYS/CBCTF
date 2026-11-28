@@ -1,13 +1,4 @@
-import {
-  IconBan,
-  IconCopy,
-  IconDownload,
-  IconFileText,
-  IconGraph,
-  IconRefresh,
-  IconTable,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconBan, IconDownload, IconFileText, IconGraph, IconRefresh, IconTable, IconTrash } from '@tabler/icons-react';
 import { motion } from 'motion/react';
 import { Button, Card, EmptyState, Pagination } from '@/components/common';
 import AutoRefreshControl from '@/components/common/AutoRefreshControl';
@@ -46,7 +37,6 @@ export function VictimTable({
   onDownloadTraffic,
   onViewLogs,
   onOpenDetail,
-  onCopyAddress,
   isVictimStoppable,
   formatTime,
   formatRemaining,
@@ -79,13 +69,6 @@ export function VictimTable({
       icon: <IconFileText size={18} />,
       hidden: !['pending', 'running', 'terminating'].includes(container.status),
       onClick: () => onViewLogs(container),
-    },
-    {
-      key: 'copyAddress',
-      label: t(`${translationKey}.actions.copyAddress`),
-      icon: <IconCopy size={18} />,
-      hidden: !(container.remote || []).length,
-      onClick: () => onCopyAddress(container),
     },
   ];
   const contextMenu = useContextMenu(containers, getRowActions);
