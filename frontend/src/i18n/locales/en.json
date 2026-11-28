@@ -643,7 +643,6 @@
           "count": "{{count}} images entered"
         },
         "node": {
-          "empty": "No matching required images are present on this node",
           "presentTitle": "Present contest images",
           "noPresent": "No contest image is present on this node",
           "missingTitle": "Missing contest images",
@@ -2249,18 +2248,7 @@
       "loadMore": "Load more",
       "noMore": "No more logs",
       "toast": {
-        "fetchFailed": "Failed to fetch logs",
-        "ipFetchFailed": "Failed to fetch IP info"
-      },
-      "ipDetail": {
-        "title": "IP Lookup",
-        "ip": "IP Address",
-        "iso": "Country Code",
-        "country": "Country",
-        "subdivision": "Region",
-        "city": "City",
-        "timezone": "Timezone",
-        "coordinates": "Coordinates"
+        "fetchFailed": "Failed to fetch logs"
       }
     },
     "smtp": {
