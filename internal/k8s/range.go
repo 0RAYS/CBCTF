@@ -75,34 +75,45 @@ func StartRangeGateway(ctx context.Context, victim model.Victim, gateway model.R
 	if ret = createRangeGatewayPolicy(ctx, victim, gateway, frpSidecar.Endpoints); !ret.OK {
 		return victim, ret
 	}
-	svcName := victimResourceName("rsvc", victim.ID, "gateway")
-	service, ret := CreateService(ctx, CreateServiceOptions{
-		Name:     svcName,
-		Labels:   labels,
-		Ports:    model.Exposes{{Port: jumperSSHPort, Protocol: "tcp", Published: jumperSSHPortName}},
-		Selector: labels,
-	})
-	if !ret.OK {
-		return victim, ret
-	}
-	if service == nil {
-		return victim, model.FailRetVal(i18n.K8S.CreateError, "Service", svcName, errMissingServiceObject)
-	}
-	hostIP, ret := waitPodHostIP(ctx, podName, 30*time.Second)
-	if !ret.OK {
-		return victim, ret
-	}
-	for _, port := range service.Spec.Ports {
+	if len(frpSidecar.Endpoints) == 0 {
+		// 没有 FRP 暴露时跳板靠 NodePort 给出入口。
+		svcName := victimResourceName("rsvc", victim.ID, "gateway")
+		service, ret := CreateService(ctx, CreateServiceOptions{
+			Name:     svcName,
+			Labels:   labels,
+			Ports:    model.Exposes{{Port: jumperSSHPort, Protocol: "tcp", Published: jumperSSHPortName}},
+			Selector: labels,
+		})
+		if !ret.OK {
+			return victim, ret
+		}
+		if service == nil {
+			return victim, model.FailRetVal(i18n.K8S.CreateError, "Service", svcName, errMissingServiceObject)
+		}
+		hostIP, ret := waitPodHostIP(ctx, podName, 30*time.Second)
+		if !ret.OK {
+			return victim, ret
+		}
+		for _, port := range service.Spec.Ports {
+			victim.Endpoints = append(victim.Endpoints, model.Endpoint{
+				Name:     jumperSSHPortName,
+				IP:       hostIP,
+				Port:     port.NodePort,
+				Protocol: string(port.Protocol),
+			})
+		}
+		victim.ExposedEndpoints = append(model.Endpoints(nil), victim.Endpoints...)
+	} else {
+		// frpc 与 nginx 都在跳板 Pod 里把 SSH 转发到 127.0.0.1:22,
+		// 端点顺序与 nginx 的转发端口一一对应,跳板只留 frps 一个入口,不再开 NodePort。
 		victim.Endpoints = append(victim.Endpoints, model.Endpoint{
 			Name:     jumperSSHPortName,
-			IP:       hostIP,
-			Port:     port.NodePort,
-			Protocol: string(port.Protocol),
+			IP:       "127.0.0.1",
+			Port:     jumperSSHPort,
+			Protocol: "tcp",
 		})
+		victim.ExposedEndpoints = append(model.Endpoints(nil), frpSidecar.Endpoints...)
 	}
-	// NodePort 与 frps 两个入口并存,选手拿到哪个都能进跳板。
-	victim.ExposedEndpoints = append(model.Endpoints(nil), victim.Endpoints...)
-	victim.ExposedEndpoints = append(victim.ExposedEndpoints, frpSidecar.Endpoints...)
 	log.Logger.Infof(
 		"Range gateway created: victim_id=%d team_id=%d pod=%s endpoints=%d",
 		victim.ID, victim.TeamID.V, podName, len(victim.ExposedEndpoints),
@@ -110,7 +121,7 @@ func StartRangeGateway(ctx context.Context, victim model.Victim, gateway model.R
 	return victim, model.SuccessRetVal()
 }
 
-// jumperFrpSidecars 给跳板注入 frpc 与 nginx 侧车,SSH 端口同时经 frps 对外暴露。
+// jumperFrpSidecars 给跳板注入 frpc 与 nginx 侧车,SSH 端口经 frps 对外暴露。
 func jumperFrpSidecars(ctx context.Context, victim model.Victim, labels map[string]string) (frpSidecars, model.RetVal) {
 	if !config.Env.K8S.Frp.On || len(config.Env.K8S.Frp.Frps) == 0 {
 		return frpSidecars{}, model.SuccessRetVal()
