@@ -2162,6 +2162,32 @@ networks:
 
 `x-role` 取值为 `node`、`router`、`gateway`，用于拓扑图展示与角色约束：`gateway` 角色只能标在 `x-range.gateway` 指向的 service 上，声明了 `x-role` 却没有 `x-range` 的题目会被拒绝。靶场题的节点不需要暴露端口，端口由平台跳板承担。
 
+## 共享 Pod 的节点
+
+节点全都不选网段时，平台把它们合并进同一个 Pod，容器之间共享网络命名空间，形态与普通容器题的共享 Pod 网络一致。这种拓扑只有跳板所在的接入网段，选手从跳板访问节点要经过集群网络，因此跳板的出站策略要显式放行集群网段：
+
+```yaml
+x-range:
+  gateway: jumper
+  access_network: access
+services:
+  jumper:
+    x-role: gateway
+    networks:
+      access:
+        ipv4_address: 192.168.99.254
+  web:
+    image: nginx
+networks:
+  access:
+    ipam:
+      config:
+        - subnet: 192.168.99.0/24
+          gateway: 192.168.99.1
+```
+
+节点要么各自选网段，要么全部共享一个 Pod，只选一部分的写法会被平台拒绝。虚拟机需要网卡，不能落在共享 Pod 里。
+
 ## 虚拟机节点
 
 节点可以是容器，也可以是虚拟机。声明 `x-kubevirt: true` 的 service 用 KubeVirt 起一台虚拟机，镜像需要是容器磁盘格式的 guest 系统，例如 `quay.io/kubevirt/fedora-cloud-container-disk-demo`。虚拟机节点的端口不对外暴露，出题人给它的端口声明会被忽略；选手进入虚拟机的唯一路径是经过平台跳板。
