@@ -25,9 +25,6 @@ func EnqueuePrepullTask(images []string) error {
 }
 
 func EnqueuePrepullTargets(images, nodes []string, pullPolicy string) error {
-	if pullPolicy == string(corev1.PullNever) {
-		return nil
-	}
 	images = slices.Clone(images)
 	for i, image := range images {
 		images[i] = k8s.NormalizeImage(image)

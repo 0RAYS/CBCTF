@@ -611,7 +611,7 @@
         },
         "labels": {
           "pullPolicy": "Pull Policy",
-          "pullPolicyHint": "Always pulls; IfNotPresent pulls missing images; Never skips jobs.",
+          "pullPolicyHint": "Always pulls; IfNotPresent pulls missing images.",
           "nodes": "Target Nodes",
           "comboHint": "Select exact node/image pairs to pull."
         },
@@ -662,8 +662,7 @@
         },
         "pullPolicy": {
           "always": "Always - pull latest image",
-          "ifNotPresent": "IfNotPresent - pull when missing locally",
-          "never": "Never - skip pre-pulling"
+          "ifNotPresent": "IfNotPresent - pull when missing locally"
         },
         "empty": "No node image data",
         "status": {
@@ -683,7 +682,6 @@
           "selectRequired": "Select at least one node/image pair",
           "manualRequired": "Enter at least one image name",
           "submitSuccess": "Image pull task submitted",
-          "skipped": "Pre-pulling skipped by the Never policy",
           "pullFailed": "Pull failed",
           "detectQueued": "Image detection submitted",
           "detectFailed": "Failed to submit the image detection"

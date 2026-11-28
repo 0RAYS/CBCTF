@@ -155,9 +155,6 @@ func LoadImageDetection(ctx context.Context) *model.ImageDetection {
 func PullContestImage(ctx context.Context, form dto.PullImageForm) model.RetVal {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	if form.PullPolicy == string(corev1.PullNever) {
-		return model.SuccessRetVal()
-	}
 	nodes, ret := k8s.ListSchedulableNodes(ctx)
 	if !ret.OK {
 		return ret

@@ -88,7 +88,6 @@ export function unconfirmedTargetKeys(nodes, images) {
 }
 
 export function selectableTargetKeys(nodes, images, pullPolicy) {
-  if (pullPolicy === 'Never') return [];
   if (pullPolicy === 'Always') {
     return buildTargets(
       nodes.map((node) => node.node),

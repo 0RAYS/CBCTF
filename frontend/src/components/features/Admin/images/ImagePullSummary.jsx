@@ -14,7 +14,6 @@ export default function ImagePullSummary({
   const pullPolicyOptions = [
     { value: 'Always', label: t('admin.contests.imagesPull.pullPolicy.always') },
     { value: 'IfNotPresent', label: t('admin.contests.imagesPull.pullPolicy.ifNotPresent') },
-    { value: 'Never', label: t('admin.contests.imagesPull.pullPolicy.never') },
   ];
 
   return (

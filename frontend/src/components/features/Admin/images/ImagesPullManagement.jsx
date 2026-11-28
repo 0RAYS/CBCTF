@@ -157,11 +157,7 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
     }
 
     await action.run(() => pullImages({ targets, pull_policy: pullPolicy }), {
-      successMessage: t(
-        pullPolicy === 'Never'
-          ? 'admin.contests.imagesPull.toast.skipped'
-          : 'admin.contests.imagesPull.toast.submitSuccess'
-      ),
+      successMessage: t('admin.contests.imagesPull.toast.submitSuccess'),
       failureMessage: t('admin.contests.imagesPull.toast.pullFailed'),
       onResult: (batch) => {
         if (batch) {

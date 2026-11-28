@@ -88,7 +88,7 @@ func excludedNodeAffinity(excluded []string) *corev1.Affinity {
 // does not delay the others. ImageID, not the command exit status, proves a
 // successful pull: VM and distroless images need not contain echo or a shell.
 func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPolicy string) error {
-	if pullPolicy == string(corev1.PullNever) || len(images) == 0 {
+	if len(images) == 0 {
 		return nil
 	}
 	if pullPolicy == "" {

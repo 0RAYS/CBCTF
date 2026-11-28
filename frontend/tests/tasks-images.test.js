@@ -229,7 +229,6 @@ test('pull policy controls selection of present and missing pairs', () => {
   const images = ['app:1', 'nginx:latest'];
   assert.deepEqual(selectableTargetKeys(nodes, images, 'IfNotPresent'), unconfirmedTargetKeys(nodes, images));
   assert.deepEqual(selectableTargetKeys(nodes, images, 'Always').map(parseTargetKey), buildTargets(['a', 'b'], images));
-  assert.deepEqual(selectableTargetKeys(nodes, images, 'Never'), []);
 });
 
 test('the last detection decides the image state of every node', () => {

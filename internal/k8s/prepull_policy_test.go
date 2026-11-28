@@ -31,8 +31,6 @@ func TestPrepullPoliciesCompareEachTargetNodeInventory(t *testing.T) {
 		{name: "only missing images", policy: "IfNotPresent", images: []string{"nginx", "app:v2"}, present: []string{"docker.io/library/nginx:latest", "app:v1"}, wantPull: []string{"app:v2"}, wantClears: 1},
 		{name: "another node cannot satisfy target", policy: "IfNotPresent", images: []string{"nginx"}, wantPull: []string{"nginx"}},
 		{name: "always includes present images", policy: "Always", images: []string{"nginx", "app:v2"}, present: []string{"nginx"}, wantPull: []string{"nginx", "app:v2"}},
-		{name: "never skips missing images", policy: "Never", images: []string{"nginx"}},
-		{name: "never skips present images", policy: "Never", images: []string{"nginx"}, present: []string{"nginx"}},
 		{name: "default skips present images", images: []string{"nginx"}, present: []string{"nginx"}, wantClears: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -83,9 +81,6 @@ func TestPrepullPoliciesCompareEachTargetNodeInventory(t *testing.T) {
 			}
 			if !slices.Equal(pulled, tc.wantPull) || len(hook.commands) != tc.wantClears {
 				t.Fatalf("pulled=%v, cleared=%v; want pulls=%v, clears=%d", pulled, hook.commands, tc.wantPull, tc.wantClears)
-			}
-			if tc.policy == "Never" && len(client.Actions()) != 0 {
-				t.Fatalf("Never contacted Kubernetes: %v", client.Actions())
 			}
 		})
 	}

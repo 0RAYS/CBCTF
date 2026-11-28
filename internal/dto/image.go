@@ -8,5 +8,5 @@ type PullImageTarget struct {
 
 type PullImageForm struct {
 	Targets    []PullImageTarget `form:"targets" json:"targets" binding:"required,dive"`
-	PullPolicy string            `form:"pull_policy" json:"pull_policy" binding:"required,oneof=Always Never IfNotPresent"`
+	PullPolicy string            `form:"pull_policy" json:"pull_policy" binding:"required,oneof=Always IfNotPresent"`
 }
