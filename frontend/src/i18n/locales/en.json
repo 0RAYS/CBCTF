@@ -1151,8 +1151,7 @@
         "startTime": "Start time",
         "remaining": "Remaining",
         "address": "Access address",
-        "noAddress": "No access address",
-        "templateKey": "Template"
+        "noAddress": "No access address"
       },
       "status": {
         "stopped": "Stopped"
@@ -1205,23 +1204,6 @@
         "terminating": "Terminating",
         "running": "Running",
         "stopped": "Stopped"
-      },
-      "rangePool": {
-        "title": "Range Pools",
-        "prewarm": "Fill Pool",
-        "loading": "Loading range pools...",
-        "empty": "No range challenge in this contest",
-        "emptyHint": "A range challenge shows up here once it is copied into the contest.",
-        "noInstances": "No instance yet",
-        "summary": "pool {{size}}, leased {{leased}}, limit {{max}}",
-        "columns": {
-          "id": "ID",
-          "status": "Status",
-          "team": "Team",
-          "nodes": "Nodes",
-          "leaseExpireAt": "Lease expires",
-          "templateKey": "Template key"
-        }
       },
       "modals": {
         "stopTitle": "Stop containers",
@@ -1433,9 +1415,6 @@
           "secureBoot": "x-boot.secure_boot",
           "userData": "x-cloudinit (cloud-init)",
           "role": "x-role (node role)",
-          "poolSize": "x-range.pool_size",
-          "maxLeased": "x-range.max_leased",
-          "leaseDuration": "x-range.lease_duration",
           "gatewayService": "x-range.gateway",
           "accessNetwork": "x-range.access_network",
           "sshUser": "x-range.ssh_user",
@@ -1549,24 +1528,6 @@
             "usage": "Choose node (default), router or gateway; the gateway role must match the gateway of x-range.",
             "condition": "Only applies to range challenges.",
             "impact": "Decides whether the service is a target node, a router or the player gateway; the gateway gets its image and SSH port from the platform."
-          },
-          "poolSize": {
-            "purpose": "The number of identical range instances kept ready.",
-            "usage": "A non-negative integer; 0 means that nothing is prewarmed.",
-            "condition": "Only applies to range challenges.",
-            "impact": "Each ready instance holds the resources of a whole topology, so the pool consumes cluster capacity while it waits."
-          },
-          "maxLeased": {
-            "purpose": "The upper limit of instances that are leased out at the same time.",
-            "usage": "A non-negative integer; 0 means unlimited.",
-            "condition": "Only applies to range challenges.",
-            "impact": "Limits how many teams play at once; the teams beyond the limit wait for a free instance."
-          },
-          "leaseDuration": {
-            "purpose": "The lifetime of a single lease.",
-            "usage": "A number of seconds.",
-            "condition": "Only applies to range challenges.",
-            "impact": "The instance is destroyed when the lease ends and the platform builds a new identical one."
           },
           "gatewayService": {
             "purpose": "Declares the service that acts as the player gateway.",
@@ -1830,9 +1791,6 @@
           "subnet": "subnet *",
           "gateway": "gateway *",
           "external": "external",
-          "poolSize": "pool_size",
-          "maxLeased": "max_leased",
-          "leaseDuration": "lease_duration *",
           "gatewayService": "gateway *",
           "accessNetwork": "access_network",
           "sshUser": "ssh_user",
@@ -1879,9 +1837,6 @@
           "macAddress": "00:00:00:00:01:01",
           "subnet": "subnet *",
           "gateway": "gateway *",
-          "poolSize": "e.g. 4",
-          "maxLeased": "e.g. 20",
-          "leaseDuration": "7200",
           "gatewayService": "gateway service *",
           "accessNetwork": "auto",
           "sshUser": "ctfer",
@@ -1890,7 +1845,7 @@
         },
         "range": {
           "enable": "Enable range topology (x-range)",
-          "hint": "A range challenge keeps a pool of identical instances; players enter through the gateway only.",
+          "hint": "A range challenge gives each team its own instance of the topology; players enter through the gateway only.",
           "gatewayPlatform": "The player entry is a platform jump host: image and SSH port 22 are provided by the platform.",
           "roleDefault": "node (default)",
           "gatewayEntry": "Players enter through gateway {{gateway}}",
@@ -1912,7 +1867,6 @@
           "unparseableLine": "Line {{line}}: unable to parse this line",
           "portModeInvalid": "Line {{line}}: port mode should be ingress",
           "networkExternalInvalid": "Line {{line}}: network external should be true or false",
-          "rangeNumberInvalid": "Line {{line}}: {{field}} must be an integer",
           "unsupportedRangeField": "Line {{line}}: unsupported x-range field {{field}}",
           "servicesMissing": "Missing services configuration",
           "serviceRequired": "At least one service is required",
@@ -1957,9 +1911,6 @@
           "gatewayInvalid": "{{label}}: gateway is not a valid IPv4 address",
           "gatewayUnique": "{{label}}: gateway must be unique",
           "gatewayOutOfSubnet": "{{label}}: gateway is outside subnet range",
-          "rangePoolSizeInvalid": "pool_size must be zero or a positive integer",
-          "rangeMaxLeasedInvalid": "max_leased must be zero or a positive integer",
-          "rangeLeaseDurationInvalid": "lease_duration must be greater than zero",
           "rangeGatewayRequired": "x-range requires a gateway service",
           "rangeGatewayUndefined": "gateway {{gateway}} is not a defined service",
           "rangeGatewayVirtual": "gateway {{gateway}} must not run as a virtual machine",

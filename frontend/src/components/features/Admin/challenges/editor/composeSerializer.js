@@ -144,9 +144,6 @@ export const buildGuidedComposeYaml = (config) => {
   lines.push(`x-mode: ${mode}`);
   if (range) {
     lines.push('x-range:');
-    lines.push(`  pool_size: ${Number(range.poolSize) || 0}`);
-    lines.push(`  max_leased: ${Number(range.maxLeased) || 0}`);
-    lines.push(`  lease_duration: ${Number(range.leaseDuration) || 0}`);
     if ((range.gateway || '').trim()) lines.push(`  gateway: ${range.gateway.trim()}`);
     if ((range.accessNetwork || '').trim()) lines.push(`  access_network: ${range.accessNetwork.trim()}`);
     if ((range.sshUser || '').trim()) lines.push(`  ssh_user: ${range.sshUser.trim()}`);

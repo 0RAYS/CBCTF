@@ -10,11 +10,6 @@ import {
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
 import { selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
 
-const toNumber = (value) => {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isNaN(parsed) ? 0 : parsed;
-};
-
 export default function RangeConfigEditor({ config, errors, onChange }) {
   const { t } = useTranslation();
   const ct = (key, options) => t(`admin.challengeModal.composeGuide.${key}`, options);
@@ -40,23 +35,6 @@ export default function RangeConfigEditor({ config, errors, onChange }) {
       {range ? (
         <>
           <p className="text-[11px] font-mono text-neutral-500">{ct('range.hint')}</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            {[
-              { field: 'poolSize', label: 'poolSize', placeholder: 'poolSize' },
-              { field: 'maxLeased', label: 'maxLeased', placeholder: 'maxLeased' },
-              { field: 'leaseDuration', label: 'leaseDuration', placeholder: 'leaseDuration' },
-            ].map((item) => (
-              <GuideInput
-                key={item.field}
-                label={ct(`fields.${item.label}`)}
-                value={String(range[item.field] ?? 0)}
-                placeholder={ct(`placeholders.${item.placeholder}`)}
-                errors={errors[`range.${item.field}`]}
-                hint={item.field}
-                onChange={(value) => updateRange({ [item.field]: toNumber(value) })}
-              />
-            ))}
-          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <GuideField label={ct('fields.gatewayService')} hint="gatewayService">
               <select

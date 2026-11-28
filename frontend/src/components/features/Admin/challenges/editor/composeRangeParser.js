@@ -1,7 +1,6 @@
 import { createGuideRange, validationKey } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import {
   parseFlowMapping,
-  parseIntegerValue,
   parseKeyValueLine,
 } from '@/components/features/Admin/challenges/editor/composeYamlHelpers.js';
 
@@ -22,14 +21,7 @@ export const parseRangeLine = (state, line, t) => {
       return errors;
     }
     state.list = '';
-    if (['pool_size', 'max_leased', 'lease_duration'].includes(pair.key)) {
-      const parsed = parseIntegerValue(pair.value);
-      if (parsed === null) {
-        errors.push(t(validationKey('rangeNumberInvalid'), { line: index, field: pair.key }));
-      } else if (pair.key === 'pool_size') range.poolSize = parsed;
-      else if (pair.key === 'max_leased') range.maxLeased = parsed;
-      else range.leaseDuration = parsed;
-    } else if (pair.key === 'gateway') range.gateway = pair.value;
+    if (pair.key === 'gateway') range.gateway = pair.value;
     else if (pair.key === 'access_network') range.accessNetwork = pair.value;
     else if (pair.key === 'ssh_user') range.sshUser = pair.value;
     else {

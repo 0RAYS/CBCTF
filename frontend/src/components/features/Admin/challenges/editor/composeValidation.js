@@ -55,16 +55,6 @@ const validateRangeTopology = (config, t, networkNames) => {
   });
   if (!range) return { errors, fields };
 
-  if (!Number.isFinite(range.poolSize) || range.poolSize < 0) {
-    addError('range.poolSize', t(validationKey('rangePoolSizeInvalid')));
-  }
-  if (!Number.isFinite(range.maxLeased) || range.maxLeased < 0) {
-    addError('range.maxLeased', t(validationKey('rangeMaxLeasedInvalid')));
-  }
-  if (!Number.isFinite(range.leaseDuration) || range.leaseDuration <= 0) {
-    addError('range.leaseDuration', t(validationKey('rangeLeaseDurationInvalid')));
-  }
-
   const gatewayName = (range.gateway || '').trim();
   const gateway = services.find((service) => service.name.trim() === gatewayName);
   if (!gatewayName) {

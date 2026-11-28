@@ -39,11 +39,6 @@ export default function VictimDetailDialog({ victim, onClose, translationKey = '
             {t(`${translationKey}.mode.${mode}`)}
           </span>
           <VictimStatusBadge status={victim.status} t={t} translationKey={translationKey} />
-          {mode === 'range' && victim.template_key && (
-            <span className="text-xs font-mono text-neutral-400">
-              {t(`${translationKey}.detail.templateKey`)}: {victim.template_key}
-            </span>
-          )}
         </div>
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">

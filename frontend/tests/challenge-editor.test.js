@@ -647,9 +647,6 @@ test('serializer preserves existing quote and backslash escaping for list values
 const rangeYaml = [
   'x-mode: vpc',
   'x-range:',
-  '  pool_size: 4',
-  '  max_leased: 20',
-  '  lease_duration: 7200',
   '  gateway: jumper',
   '  access_network: mgmt',
   '  routes:',
@@ -696,9 +693,6 @@ test('range topology parses x-range and x-role without unsupported field errors'
   const parsed = parseComposeYamlToGuideConfig(rangeYaml);
   assert.equal(parsed.ok, true);
   assert.deepEqual(parsed.config.range, {
-    poolSize: 4,
-    maxLeased: 20,
-    leaseDuration: 7200,
     gateway: 'jumper',
     accessNetwork: 'mgmt',
     sshUser: '',
@@ -794,9 +788,6 @@ test('the range gateway takes its image from the platform', () => {
     services: [service({ name: 'jumper', image: '', ports: [] })],
     networks: [],
     range: {
-      poolSize: 1,
-      maxLeased: 1,
-      leaseDuration: 7200,
       gateway: 'jumper',
       accessNetwork: '',
       sshUser: '',
@@ -825,17 +816,12 @@ test('range validation mirrors the backend topology constraints', () => {
       { name: 'internal', subnet: '10.10.0.0/24', gateway: '10.10.0.1' },
     ],
     range: {
-      poolSize: -1,
-      maxLeased: 0,
-      leaseDuration: 0,
       gateway: 'missing',
       accessNetwork: 'nowhere',
       routes: [{ from: 'internal', to: 'internal' }],
     },
   };
   const fields = validateGuidedCompose(config).fields;
-  assert.deepEqual(fields['range.poolSize'], [errorKey('rangePoolSizeInvalid')]);
-  assert.deepEqual(fields['range.leaseDuration'], [errorKey('rangeLeaseDurationInvalid')]);
   assert.deepEqual(fields['range.gateway'], [errorKey('rangeGatewayUndefined')]);
   assert.deepEqual(fields['range.accessNetwork'], [
     errorKey('rangeAccessNetworkUndefined'),
@@ -861,9 +847,6 @@ test('range challenges may hide their ports and need x-range for roles', () => {
     services: [service({ ports: [] })],
     networks: [],
     range: {
-      poolSize: 0,
-      maxLeased: 0,
-      leaseDuration: 7200,
       gateway: 'web',
       accessNetwork: '',
       routes: [],
@@ -960,7 +943,6 @@ test('a new challenge enables the range topology in the vm mode only', () => {
   const vm = guideConfigForMode(config, 'vm', true);
   assert.ok(vm.range);
   assert.equal(vm.range.gateway, '');
-  assert.equal(vm.range.leaseDuration, 7200);
   assert.equal(guideConfigForMode(config, 'vpc', true).range, null);
   assert.equal(guideConfigForMode(config, 'vm', false).range, null);
   const declared = { ...config, range: createGuideRange() };
@@ -982,7 +964,7 @@ test('the shared pod keeps only the gateway network the mode allows', () => {
       networks: [{ name: 'lan', ipv4Address: '10.1.0.9', macAddress: '' }],
     })
   );
-  config.range = { poolSize: 1, maxLeased: 1, leaseDuration: 3600, gateway: 'jumper', accessNetwork: 'lan', routes: [] };
+  config.range = { gateway: 'jumper', accessNetwork: 'lan', routes: [] };
   const normalized = normalizeGuideConfigForMode({ ...config, mode: 'pod' });
   assert.deepEqual(normalized.networks, [{ name: 'lan', subnet: '10.1.0.0/24', gateway: '10.1.0.1' }]);
   assert.deepEqual(normalized.services[0].networks, []);

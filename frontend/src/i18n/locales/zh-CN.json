@@ -1151,8 +1151,7 @@
         "startTime": "开始时间",
         "remaining": "剩余时间",
         "address": "访问地址",
-        "noAddress": "暂无访问地址",
-        "templateKey": "模板"
+        "noAddress": "暂无访问地址"
       },
       "status": {
         "stopped": "已停止"
@@ -1205,23 +1204,6 @@
         "terminating": "终止中",
         "running": "运行中",
         "stopped": "已停止"
-      },
-      "rangePool": {
-        "title": "靶场实例池",
-        "prewarm": "补齐实例池",
-        "loading": "正在读取靶场实例池...",
-        "empty": "比赛里没有靶场题目",
-        "emptyHint": "题目复制进比赛后，实例池出现在这里。",
-        "noInstances": "还没有实例",
-        "summary": "常驻 {{size}}，已租 {{leased}}，上限 {{max}}",
-        "columns": {
-          "id": "ID",
-          "status": "状态",
-          "team": "队伍",
-          "nodes": "节点数",
-          "leaseExpireAt": "租约到期",
-          "templateKey": "拓扑指纹"
-        }
       },
       "modals": {
         "stopTitle": "停止靶机",
@@ -1433,9 +1415,6 @@
           "secureBoot": "x-boot.secure_boot（安全启动）",
           "userData": "x-cloudinit（cloud-init）",
           "role": "x-role（节点角色）",
-          "poolSize": "x-range.pool_size（实例池）",
-          "maxLeased": "x-range.max_leased（租约上限）",
-          "leaseDuration": "x-range.lease_duration（租约时长）",
           "gatewayService": "x-range.gateway（玩家网关）",
           "accessNetwork": "x-range.access_network（接入网段）",
           "sshUser": "x-range.ssh_user（登录用户）",
@@ -1549,24 +1528,6 @@
             "usage": "选择 node（默认）、router 或 gateway；gateway 必须与 x-range 的网关一致。",
             "condition": "只在靶场题目中生效。",
             "impact": "决定该服务是靶机节点、路由器还是玩家网关；网关的镜像与 SSH 端口由平台提供。"
-          },
-          "poolSize": {
-            "purpose": "常驻就绪的靶场实例数量。",
-            "usage": "填写非负整数，0 表示不预热。",
-            "condition": "只在靶场题目中生效。",
-            "impact": "每个就绪实例都占用整套拓扑的资源，实例池会长期占用集群容量。"
-          },
-          "maxLeased": {
-            "purpose": "同时租出实例的上限。",
-            "usage": "填写非负整数，0 表示不限制。",
-            "condition": "只在靶场题目中生效。",
-            "impact": "限制同时参赛的队伍数，超出的队伍需要等待空闲实例。"
-          },
-          "leaseDuration": {
-            "purpose": "单次租约的时长。",
-            "usage": "填写秒数。",
-            "condition": "只在靶场题目中生效。",
-            "impact": "租约到期后实例被销毁，平台补建一个同构的新实例。"
           },
           "gatewayService": {
             "purpose": "指定充当玩家网关的服务。",
@@ -1830,9 +1791,6 @@
           "subnet": "subnet *",
           "gateway": "gateway *",
           "external": "external",
-          "poolSize": "pool_size",
-          "maxLeased": "max_leased",
-          "leaseDuration": "lease_duration *",
           "gatewayService": "gateway *",
           "accessNetwork": "access_network",
           "sshUser": "ssh_user",
@@ -1879,9 +1837,6 @@
           "macAddress": "00:00:00:00:01:01",
           "subnet": "subnet *",
           "gateway": "gateway *",
-          "poolSize": "e.g. 4",
-          "maxLeased": "e.g. 20",
-          "leaseDuration": "7200",
           "gatewayService": "网关 Service *",
           "accessNetwork": "自动",
           "sshUser": "ctfer",
@@ -1890,7 +1845,7 @@
         },
         "range": {
           "enable": "启用靶场拓扑（x-range）",
-          "hint": "靶场题会维持一批内容相同的实例，选手只经玩家网关接入。",
+          "hint": "靶场题给每队投放一份独立的拓扑实例，选手只从网关进入。",
           "gatewayPlatform": "选手入口是平台跳板容器,镜像与 22 端口由平台提供。",
           "roleDefault": "节点（默认）",
           "gatewayEntry": "选手经网关 {{gateway}} 接入。",
@@ -1912,7 +1867,6 @@
           "unparseableLine": "Line {{line}}: 无法解析该行",
           "portModeInvalid": "Line {{line}}: port mode 应为 ingress",
           "networkExternalInvalid": "Line {{line}}: network external 应为 true 或 false",
-          "rangeNumberInvalid": "第 {{line}} 行：{{field}} 必须是整数",
           "unsupportedRangeField": "第 {{line}} 行：x-range 不支持字段 {{field}}",
           "servicesMissing": "缺少 services 配置",
           "serviceRequired": "至少需要一个 service",
@@ -1957,9 +1911,6 @@
           "gatewayInvalid": "{{label}}: gateway 不是合法 IPv4",
           "gatewayUnique": "{{label}}: gateway 不能重复",
           "gatewayOutOfSubnet": "{{label}}: gateway 不在 subnet 范围内",
-          "rangePoolSizeInvalid": "pool_size 必须是零或正整数",
-          "rangeMaxLeasedInvalid": "max_leased 必须是零或正整数",
-          "rangeLeaseDurationInvalid": "lease_duration 必须大于零",
           "rangeGatewayRequired": "x-range 必须指定玩家网关 Service",
           "rangeGatewayUndefined": "网关 {{gateway}} 不是已定义的 Service",
           "rangeGatewayVirtual": "网关 {{gateway}} 不能以虚拟机方式运行",

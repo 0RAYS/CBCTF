@@ -56,12 +56,9 @@ export const createGuideService = () => ({
 
 export const createGuideNetwork = () => ({ name: '', subnet: '', gateway: '' });
 
-// 靶场调度配置，只有声明 x-range 的题目才有。
+// 靶场接入配置，只有声明 x-range 的题目才有。
 // 网关默认取第一个 service，与表单里勾选「启用靶场拓扑」时的取值一致。
 export const createGuideRange = (services = []) => ({
-  poolSize: 0,
-  maxLeased: 0,
-  leaseDuration: 7200,
   gateway: services[0]?.name?.trim() || '',
   accessNetwork: '',
   sshUser: '',
