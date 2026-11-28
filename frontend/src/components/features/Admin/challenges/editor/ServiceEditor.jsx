@@ -146,7 +146,7 @@ export default function ServiceEditor({
             title={ct('sections.ports')}
             addLabel={ct('actions.add')}
             hint="ports"
-            onAdd={() => addItem('ports', { published: '', target: '', protocol: '' })}
+            onAdd={() => addItem('ports', { published: '', target: '', protocol: 'tcp' })}
           />
           {service.ports.map((port, index) => (
             <div key={index} className="grid grid-cols-[1fr_1fr_90px_32px] gap-2">
@@ -171,7 +171,6 @@ export default function ServiceEditor({
                   value={port.protocol}
                   onChange={(e) => updateItem('ports', index, 'protocol', e.target.value)}
                 >
-                  <option value="">{ct('fields.protocol')}</option>
                   <option value="tcp">tcp</option>
                   <option value="udp">udp</option>
                 </select>
