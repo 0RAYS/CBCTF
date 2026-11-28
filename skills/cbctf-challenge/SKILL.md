@@ -199,15 +199,12 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
 
 ## 四、渗透靶场（Range）
 
-靶场题在 compose 顶层加 `x-range`，平台按「常驻实例池 + 租约」的方式投放节点，玩家通过平台跳板登录。
+靶场题在 compose 顶层加 `x-range`，平台按普通容器题的流程给每队投放一份独立的拓扑实例，玩家通过平台跳板登录。
 
 ### 4.1 x-range 字段
 
 | 字段 | 说明 | 默认 |
 |------|------|------|
-| `pool_size` | 常驻就绪实例数，租约结束销毁实例并补建 | 0 表示不预热 |
-| `max_leased` | 同时可租出的实例数上限 | 0 表示不限 |
-| `lease_duration` | 单次租约时长（秒） | 7200（2 小时） |
 | `gateway` | 玩家跳板对应的 service 名 | 必填 |
 | `access_network` | 玩家接入网段名 | 省略时取网关唯一的网段 |
 | `ssh_user` | 跳板登录用户 | `ctfer` |
@@ -234,9 +231,6 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
 ```yaml
 x-mode: vpc
 x-range:
-  pool_size: 2
-  max_leased: 10
-  lease_duration: 7200
   gateway: jumper
   access_network: access
   ssh_user: ctfer
@@ -419,7 +413,7 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示 |
 | `vm` 形态 | 虚拟机开关隐藏（节点一定是虚拟机），每个 service 必须填 MAC 与 `mem_limit` |
 | 网段定义区 | 只有 vpc/vm 形态出现 |
-| 靶场配置区 | 只有 vpc/vm 形态出现，启用 `x-range` 后显示 `pool_size`、`max_leased`、`lease_duration`、`gateway`、`access_network`、`ssh_user`、路由表 |
+| 靶场配置区 | 只有 vpc/vm 形态出现，启用 `x-range` 后显示 `gateway`、`access_network`、`ssh_user`、路由表 |
 
 共享 Pod 形态的靶场题没有表单可用，只能在 YAML 视图里写 `x-range` 与接入网段。
 
@@ -526,4 +520,3 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | `x-range access_network is required when the gateway has more than one network` | 跳板挂了多个网段时要显式写 `access_network` |
 | `x-range access network %s must be connected by a route` | 接入网段没有和节点所在网段互通 |
 | `x-range route %s to %s is duplicated` | 同一对网段重复声明了路由 |
-| `x-range pool_size and max_leased must not be negative` | 两个值都不能是负数 |
