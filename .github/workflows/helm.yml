@@ -37,19 +37,28 @@ jobs:
       # unchanged version would publish nothing and leave the release without
       # an artifact.
       - name: Check the chart version
+        id: chart
         run: |
           version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
           if [ -z "$version" ]; then
             echo "chart/Chart.yaml has no version"
             exit 1
           fi
-          if git tag -l "cbctf-$version" | grep -q .; then
-            echo "chart version $version is already released, bump it in chart/Chart.yaml"
+          released=$(git tag -l 'cbctf-*' | sed 's/^cbctf-//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+          if [ "$version" = "$released" ]; then
+            if git diff --quiet "cbctf-$released" -- chart/; then
+              echo "the chart $version is already published and unchanged"
+              echo "release=false" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            echo "the chart changed but its version is still $version, bump it in chart/Chart.yaml"
             exit 1
           fi
           echo "releasing chart version $version"
+          echo "release=true" >> $GITHUB_OUTPUT
 
       - name: Install Helm
+        if: steps.chart.outputs.release == 'true'
         uses: azure/setup-helm@v5.0.1
 
       # chart-releaser resolves dependencies through Helm's downloader, which
@@ -58,6 +67,7 @@ jobs:
       # than resolving afresh, which fails loudly if the lock has drifted from
       # Chart.yaml instead of silently rewriting it at release time.
       - name: Resolve chart dependencies
+        if: steps.chart.outputs.release == 'true'
         run: |
           helm repo add valkey https://valkey.io/valkey-helm/
           helm repo update
@@ -68,6 +78,7 @@ jobs:
       # deployment would drop the new site, so the release waits for a running
       # documentation deployment to finish.
       - name: Wait for the documentation deployment
+        if: steps.chart.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -83,9 +94,9 @@ jobs:
 
       # The chart points at the image tag of the same release, so the image
       # has to be published before the chart that references it. The registry
-      # is the ground truth here: the image workflow may still be running or
-      # may have been cancelled by a newer push.
+      # is the ground truth here: the image workflow may still be running.
       - name: Wait for the release image
+        if: steps.chart.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -103,6 +114,7 @@ jobs:
           exit 1
 
       - name: Run chart-releaser
+        if: steps.chart.outputs.release == 'true'
         uses: helm/chart-releaser-action@v1.7.0
         with:
           charts_dir: .
