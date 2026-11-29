@@ -17,9 +17,8 @@ description: 说明 CBCTF 动态容器、Pod 模式、VPC 模式、端口转发�
 | --- | --- |
 | `pod` | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
 | `vpc` | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP |
-| `vm` | 每个 service 一台 KubeVirt 虚拟机，除跳板外都要写 `x-kubevirt: true` |
 
-`pod` 形态不允许自定义网段，`vpc` 与 `vm` 形态要求每个 service 都选网段并填 IP。
+`pod` 形态不允许自定义网段，`vpc` 形态要求每个 service 都选网段并填 IP。`vpc` 形态下单个 service 可以再声明 `x-kubevirt: true` 变成虚拟机。
 
 ## 基础要求
 
@@ -91,7 +90,7 @@ Pod。
 
 在 Compose 中为 service 设置 `x-kubevirt: true` 启用 VM 模式，并按下表填写：
 
-VM 形态在 Compose 顶层写 `x-mode: vm`，此时除靶场跳板外的每个 service 都必须写 `x-kubevirt: true`，并填 `mem_limit` 与网卡 MAC。
+VM 模式只在 `x-mode: vpc` 形态下可用，写 `x-kubevirt: true` 的 service 按虚拟机创建，其余 service 仍是普通容器。
 
 | 字段                        | 要求                                   |
 |---------------------------|--------------------------------------|
@@ -107,7 +106,7 @@ VM 形态在 Compose 顶层写 `x-mode: vm`，此时除靶场跳板外的每个 
 最小示例：
 
 ```yaml
-x-mode: vm
+x-mode: vpc
 services:
   vm1:
     image: registry.example.com/challenges/vm-web:latest

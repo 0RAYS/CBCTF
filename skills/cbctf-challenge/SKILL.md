@@ -13,11 +13,10 @@
 | 静态题目 | 附件 | 没有运行实例，只有附件或无附件 | Misc、Crypto 纯文件题 |
 | 动态附件 | Generator | 每队生成独立附件 ZIP，无运行实例 | Crypto、Reverse、Forensics |
 | 容器靶机（共享 Pod） | Victim | `x-mode: pod`，所有 service 合并进同一个 Pod，共享 `127.0.0.1` | Web、单机 Pwn、需要本地回环的题目 |
-| 容器靶机（VPC） | Victim | `x-mode: vpc`，每个 service 一个 Pod，挂在自定义网段上 | 内网渗透、多机协作、网络题 |
-| 容器靶机（虚拟机） | Victim | `x-mode: vm`，每个节点是一台 KubeVirt 虚拟机 | 需要完整 OS 的 Pwn / 二进制 |
+| 容器靶机（VPC） | Victim | `x-mode: vpc`，每个 service 一个 Pod，挂在自定义网段上；需要完整 OS 的 service 写 `x-kubevirt: true` | 内网渗透、多机协作、网络题、需要完整 OS 的 Pwn / 二进制 |
 | 渗透靶场 | Range | 带 `x-range` 的多节点拓扑，玩家从平台跳板登录 | 攻防演练、长期在线靶机 |
 
-**形态由题目自己声明**，不再靠字段存在与否推断：compose 顶层必须写 `x-mode: pod | vpc | vm`。缺失时平台直接拒绝保存并提示 `x-mode is required`。
+**形态由题目自己声明**，不再靠字段存在与否推断：compose 顶层必须写 `x-mode: pod | vpc`。缺失时平台直接拒绝保存并提示 `x-mode is required`。
 
 题目类型在接口与数据库里是 `static` / `dynamic` / `pods` 三种取值，「Generator」「Victim」只是界面上的说法。
 
@@ -29,9 +28,9 @@
 
 | 块 | 必填 | 说明 |
 |----|------|------|
-| `x-mode` | 是 | 题目形态：`pod` / `vpc` / `vm` |
+| `x-mode` | 是 | 题目形态：`pod` / `vpc` |
 | `services` | 是 | 至少一个 service |
-| `networks` | vpc/vm 必填 | 网段定义；pod 形态不允许（靶场题的接入网段除外） |
+| `networks` | vpc 必填 | 网段定义；pod 形态不允许（靶场题的接入网段除外） |
 | `x-range` | 靶场题必填 | 靶场调度与接入配置 |
 
 顶层只接受这四个块。写 `version:` 会被前端编辑器判为不支持的顶层字段，容器题目也不要写 `version`。
@@ -50,10 +49,10 @@
 | `command` | 启动命令 | 容器形态 |
 | `environment` | 环境变量 | key 需符合 `[A-Za-z_][A-Za-z0-9_]*`；以 `FLAG` 开头的 key 是 flag 申明，见第三节 |
 | `ports` | 对外暴露端口 | `target` 必填，协议 `tcp`/`udp`；虚拟机的端口不生效 |
-| `networks` | 挂载的网段与静态 IP | vpc/vm 形态必填 |
+| `networks` | 挂载的网段与静态 IP | vpc 形态必填 |
 | `x-volumes` | 注入文件 | `[{path, content}]`，path 为绝对路径 |
 | `x-flag` | 申明环境里已有的 flag | `[{name, value}]`，只支持静态取值，不注入环境，只用于判定 |
-| `x-kubevirt` | 该 service 是虚拟机 | `true`；vm 形态下非跳板 service 必填 |
+| `x-kubevirt` | 该 service 是虚拟机 | `true`；只在 vpc 形态下可用 |
 | `x-boot` | 虚拟机引导 | `{bootloader: efi|bios, secure_boot: bool}` |
 | `x-cloudinit` | 虚拟机 cloud-init | 见 2.6 |
 | `x-role` | 靶场节点角色 | `node` / `router` / `gateway`，仅靶场题可用 |
@@ -407,13 +406,11 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 
 | 位置 | 行为 |
 |------|------|
-| 顶部形态选择 | `pod` / `vpc` / `vm` 三个按钮，切换后立即重算字段与校验 |
-| 形态默认值 | 新建题目切到虚拟机形态时自动启用靶场拓扑，网关留空由作者指定；VPC 形态默认不启用 |
+| 顶部形态选择 | `pod` / `vpc` 两个按钮，切换后立即重算字段与校验 |
 | `pod` 形态 | 不显示网段选择与虚拟机开关；表单保存时只输出跳板用到的网段 |
-| `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示 |
-| `vm` 形态 | 虚拟机开关隐藏（节点一定是虚拟机），每个 service 必须填 MAC 与 `mem_limit` |
-| 网段定义区 | 只有 vpc/vm 形态出现 |
-| 靶场配置区 | 只有 vpc/vm 形态出现，启用 `x-range` 后显示 `gateway`、`access_network`、`ssh_user`、路由表 |
+| `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示，勾上的 service 按 KubeVirt 虚拟机创建 |
+| 网段定义区 | 只有 vpc 形态出现 |
+| 靶场配置区 | 只有 vpc 形态出现，启用 `x-range` 后显示 `gateway`、`access_network`、`ssh_user`、路由表 |
 
 共享 Pod 形态的靶场题没有表单可用，只能在 YAML 视图里写 `x-range` 与接入网段。
 
@@ -428,8 +425,8 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 ### 9.1 容器题目
 
 ```
-1. 判断形态：单机同网络 → pod；多机隔离 → vpc；需要完整 OS → vm
-2. 写 compose：x-mode → services → networks（vpc/vm 或靶场）
+1. 判断形态：单机同网络 → pod；多机隔离或需要完整 OS → vpc
+2. 写 compose：x-mode → services → networks（vpc 或靶场）
 3. 每个 service 填 image / 资源 / 端口 / flag
 4. 按需配网络策略（默认出站全禁，需要出网就显式放行）
 5. 本地用 docker compose 起一遍，确认端口与 flag 逻辑
@@ -477,9 +474,9 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 - [ ] service 名唯一，`container_name` 唯一
 - [ ] 容器题目至少暴露一个端口；端口 `target` 是数字，同 service 内不重复
 - [ ] 共享 Pod 形态：跨 service 的端口号不重复
-- [ ] vpc/vm 形态：每个 service 选了网段并填了 IP；IP 在网段内、不是网关、不是网段/广播地址、同一网段内不重复
+- [ ] vpc 形态：每个 service 选了网段并填了 IP；IP 在网段内、不是网关、不是网段/广播地址、同一网段内不重复
 - [ ] 网段之间不重叠，gateway 在自己网段内且唯一
-- [ ] 虚拟机（vm 形态或 `x-kubevirt: true`）填了唯一且合法的 MAC，并写了 `mem_limit`
+- [ ] 虚拟机（`x-kubevirt: true`）填了唯一且合法的 MAC，并写了 `mem_limit`
 - [ ] flag 模板拼写正确：`static{}` / `leet{}` / `uuid{}`；环境变量里以 `FLAG` 开头的 key 是 flag 申明
 - [ ] 靶场题：写了 `x-range`，`gateway` 指向存在的 service，接入网段已定义，网段之间有互通路由
 - [ ] 需要出网的容器显式放行了出站（默认出站全禁）
@@ -491,13 +488,12 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 
 | 报错 | 原因与修法 |
 |------|------------|
-| `x-mode is required` | compose 顶层补 `x-mode: pod\|vpc\|vm` |
-| `x-mode %s should be pod, vpc or vm` | 形态取值非法 |
-| `x-mode %s requires custom networks` | vpc/vm 形态要在顶层声明 `networks` |
+| `x-mode is required` | compose 顶层补 `x-mode: pod\|vpc` |
+| `x-mode %s should be pod or vpc` | 形态取值非法 |
+| `x-mode %s requires custom networks` | vpc 形态要在顶层声明 `networks` |
 | `x-mode pod does not allow custom networks` | 共享 Pod 形态删掉自定义网段（靶场题的接入网段除外） |
 | `x-mode pod does not allow a service to select a network` | 共享 Pod 形态的 service 不能选网段 |
-| `%s x-mode vm requires x-kubevirt: true` | vm 形态下每个非跳板 service 都要写 `x-kubevirt: true` |
-| `%s x-kubevirt requires x-mode vpc or vm` | 共享 Pod 形态不能有虚拟机 |
+| `%s x-kubevirt requires x-mode vpc` | 共享 Pod 形态不能有虚拟机 |
 | `%s mem_limit is required when x-kubevirt is true` | 虚拟机要写内存配额 |
 | `%s bootloader should be bios or efi` | `x-boot.bootloader` 只能填 `bios` 或 `efi` |
 | `Container challenges must expose at least one port` | 至少给一个非虚拟机 service 声明端口 |
