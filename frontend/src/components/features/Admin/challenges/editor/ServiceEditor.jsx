@@ -8,14 +8,13 @@ import {
   IconButton,
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
 import { selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
-import { modeUsesVm, RANGE_ROLES } from '@/components/features/Admin/challenges/editor/guideModel.js';
+import { RANGE_ROLES } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import CloudInitEditor from '@/components/features/Admin/challenges/editor/CloudInitEditor.jsx';
 
 export default function ServiceEditor({
   service,
   serviceIndex,
   networks,
-  mode,
   vpcMode,
   rangeMode = false,
   isGateway = false,
@@ -26,8 +25,6 @@ export default function ServiceEditor({
 }) {
   const { t } = useTranslation();
   const ct = (key, options) => t(`admin.challengeModal.composeGuide.${key}`, options);
-  // 虚拟机形态的节点一定是虚拟机，共享 Pod 形态的节点一定不是。
-  const vmMode = modeUsesVm(mode);
   // 选网段只属于挂自定义网段的形态。
   const showNetworks = vpcMode;
   const update = (field, value) => onChange({ ...service, [field]: value });
@@ -87,7 +84,7 @@ export default function ServiceEditor({
             />
           </>
         )}
-        {vpcMode && !vmMode && (
+        {vpcMode && (
           <GuideBoolean
             label={ct('fields.kubeVirt')}
             value={service.kubeVirt}

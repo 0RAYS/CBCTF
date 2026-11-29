@@ -1719,11 +1719,7 @@
           },
           "vpc": {
             "name": "VPC Network",
-            "description": "Each service runs in its own Pod on a custom subnet, the topology comes from the networks below."
-          },
-          "vm": {
-            "name": "Virtual Machine",
-            "description": "Each service runs as a KubeVirt virtual machine, it needs a MAC address and cloud-init to boot."
+            "description": "Each service runs in its own Pod on a custom subnet, the topology comes from the networks below. A service that needs a full OS can be switched to a virtual machine on its own."
           }
         },
         "sections": {
@@ -1927,10 +1923,9 @@
           "rangeRoleUnknown": "{{label}}: unknown role {{role}}",
           "rangeRoleGatewayMismatch": "{{label}}: the gateway role requires x-range gateway {{gateway}}",
           "modeRequired": "Declare the challenge mode with x-mode",
-          "modeInvalid": "x-mode {{mode}} should be pod, vpc or vm",
+          "modeInvalid": "x-mode {{mode}} should be pod or vpc",
           "modeNetworksNotAllowed": "The shared Pod mode does not allow custom networks",
           "serviceNetworkNotAllowed": "{{label}}: the shared Pod mode does not allow a service to select a network",
-          "serviceVirtualRequired": "{{label}}: the virtual machine mode requires x-kubevirt",
           "serviceVirtualNotAllowed": "{{label}}: the shared Pod mode does not allow virtual machines",
           "portTargetSharedPodUnique": "{{label}}: port {{index}} conflicts with {{other}}, the shared Pod has one network namespace",
           "ipReserved": "{{label}}: {{network}} ipv4_address is a reserved subnet address",

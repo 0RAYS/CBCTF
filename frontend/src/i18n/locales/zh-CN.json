@@ -1719,11 +1719,7 @@
           },
           "vpc": {
             "name": "VPC 网络",
-            "description": "每个 service 独占一个 Pod 并挂在自定义网段上，拓扑由下面的网段声明决定。"
-          },
-          "vm": {
-            "name": "虚拟机",
-            "description": "每个 service 是一台 KubeVirt 虚拟机，需要 MAC 地址与 cloud-init 才能进 guest。"
+            "description": "每个 service 独占一个 Pod 并挂在自定义网段上，拓扑由下面的网段声明决定；需要完整 OS 的 service 可以单独切换成虚拟机。"
           }
         },
         "sections": {
@@ -1927,10 +1923,9 @@
           "rangeRoleUnknown": "{{label}}：未知角色 {{role}}",
           "rangeRoleGatewayMismatch": "{{label}}：gateway 角色只能标在 x-range 的 gateway {{gateway}} 上",
           "modeRequired": "必须用 x-mode 声明题目形态",
-          "modeInvalid": "x-mode {{mode}} 只能是 pod、vpc 或 vm",
+          "modeInvalid": "x-mode {{mode}} 只能是 pod 或 vpc",
           "modeNetworksNotAllowed": "共享 Pod 形态不允许自定义网段",
           "serviceNetworkNotAllowed": "{{label}}：共享 Pod 形态不允许 service 选择网段",
-          "serviceVirtualRequired": "{{label}}：虚拟机形态必须声明 x-kubevirt",
           "serviceVirtualNotAllowed": "{{label}}：共享 Pod 形态不支持虚拟机",
           "portTargetSharedPodUnique": "{{label}}：端口 {{index}} 与 {{other}} 冲突，共享 Pod 只有一套网络命名空间",
           "ipReserved": "{{label}}：{{network}} ipv4_address 是网段保留地址",

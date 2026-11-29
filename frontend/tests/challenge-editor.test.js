@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    CHALLENGE_MODES,
     createGuideConfig,
     createGuideGroup,
     createGuideRange,
@@ -8,7 +9,6 @@ import {
     createGuideUser,
     createGuideWriteFile,
     getGuideServiceTargets,
-    guideConfigForMode,
     modeSupportsRange,
     normalizeGuideConfigForMode,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
@@ -58,8 +58,11 @@ test('guide factories do not share nested state; mode normalization follows the 
   assert.equal(config.services[0].kubeVirt, true);
   const vpc = vpcConfig();
   assert.equal(normalizeGuideConfigForMode(vpc).services[0].kubeVirt, false);
-  const vm = normalizeGuideConfigForMode({ ...vpc, mode: 'vm' });
-  assert.equal(vm.services[0].kubeVirt, true);
+  const vpcVm = normalizeGuideConfigForMode({
+    ...vpcConfig(),
+    services: [service({ kubeVirt: true, networks: [{ name: 'lan', ipv4Address: '10.1.0.2', macAddress: '' }] })],
+  });
+  assert.equal(vpcVm.services[0].kubeVirt, true);
 });
 
 test('shared Compose serialization retains field ordering and x-volumes flag defaults', () => {
@@ -875,7 +878,7 @@ test('range challenges may hide their ports and need x-range for roles', () => {
 
 test('the challenge mode is declared by x-mode and survives a serializer round trip', () => {
   const yaml = [
-    'x-mode: vm',
+    'x-mode: vpc',
     'services:',
     '  guest:',
     '    image: quay.io/kubevirt/demo:1',
@@ -883,11 +886,11 @@ test('the challenge mode is declared by x-mode and survives a serializer round t
   ].join('\n');
   const parsed = parseComposeYamlToGuideConfig(yaml);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.config.mode, 'vm');
+  assert.equal(parsed.config.mode, 'vpc');
   assert.equal(parsed.config.modeExplicit, true);
   const built = buildGuidedComposeYaml(parsed.config);
-  assert.ok(built.startsWith('x-mode: vm\n'));
-  assert.equal(parseComposeYamlToGuideConfig(built).config.mode, 'vm');
+  assert.ok(built.startsWith('x-mode: vpc\n'));
+  assert.equal(parseComposeYamlToGuideConfig(built).config.mode, 'vpc');
 });
 
 test('a compose without x-mode is inferred and reported as missing the declaration', () => {
@@ -908,8 +911,9 @@ test('the mode decides which service fields are legal', () => {
   const podWithVm = { ...pod, services: [service({ kubeVirt: true, memLimit: '1g' })] };
   assert.deepEqual(validateGuidedCompose(podWithVm).fields['service.0.kubeVirt'], [errorKey('serviceVirtualNotAllowed')]);
   const vm = vpcConfig();
-  vm.mode = 'vm';
-  assert.deepEqual(validateGuidedCompose(vm).fields['service.0.kubeVirt'], [errorKey('serviceVirtualRequired')]);
+  vm.services[0].kubeVirt = true;
+  vm.services[0].memLimit = '1g';
+  assert.deepEqual(validateGuidedCompose(vm).fields['service.0.kubeVirt'], undefined);
   const podWithNetwork = sharedConfig();
   podWithNetwork.services[0].networks = [{ name: 'lan', ipv4Address: '10.1.0.2', macAddress: '' }];
   assert.deepEqual(validateGuidedCompose(podWithNetwork).fields['service.0.networks'], [errorKey('serviceNetworkNotAllowed')]);
@@ -945,21 +949,13 @@ test('network definitions reject overlapping subnets', () => {
   assert.ok(fields['network.1.subnet'].includes(errorKey('subnetOverlaps')));
 });
 
-test('only the vpc and vm modes carry networks and a range topology', () => {
+test('only the vpc mode carries networks and a range topology', () => {
   assert.equal(modeSupportsRange('pod'), false);
   assert.equal(modeSupportsRange('vpc'), true);
-  assert.equal(modeSupportsRange('vm'), true);
 });
 
-test('a new challenge enables the range topology in the vm mode only', () => {
-  const config = { ...createGuideConfig(), services: [service({ name: 'node' })] };
-  const vm = guideConfigForMode(config, 'vm', true);
-  assert.ok(vm.range);
-  assert.equal(vm.range.gateway, '');
-  assert.equal(guideConfigForMode(config, 'vpc', true).range, null);
-  assert.equal(guideConfigForMode(config, 'vm', false).range, null);
-  const declared = { ...config, range: createGuideRange() };
-  assert.equal(guideConfigForMode(declared, 'vm', true).range, declared.range);
+test('the shared pod and the vpc network are the only challenge modes', () => {
+  assert.deepEqual(CHALLENGE_MODES, ['pod', 'vpc']);
 });
 
 test('the range gateway defaults to the first service', () => {

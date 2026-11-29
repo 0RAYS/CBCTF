@@ -2,7 +2,6 @@ import {
   CHALLENGE_MODES,
   hasOpenPort,
   MODE_POD,
-  MODE_VM,
   RANGE_ROLES,
   validationKey,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
@@ -182,9 +181,6 @@ const validateModeShapes = (config, t) => {
         index: serviceIndex + 1,
       });
     const isGateway = Boolean(gatewayName) && service.name.trim() === gatewayName;
-    if (mode === MODE_VM && !isGateway && !service.kubeVirt) {
-      addError(`service.${serviceIndex}.kubeVirt`, t(validationKey('serviceVirtualRequired'), { label }));
-    }
     if (mode === MODE_POD && service.kubeVirt) {
       addError(`service.${serviceIndex}.kubeVirt`, t(validationKey('serviceVirtualNotAllowed'), { label }));
     }
