@@ -53,8 +53,8 @@ export const defaultNetworkPolicy = (service = '') => ({
 });
 
 export const normalizePolicyRule = (rule = {}) => ({
-  cidr: rule.cidr || rule.CIDR || '',
-  except: Array.isArray(rule.except) ? rule.except : Array.isArray(rule.Except) ? rule.Except : [],
+  cidr: rule.cidr || '',
+  except: Array.isArray(rule.except) ? rule.except : [],
 });
 
 export const normalizePolicyRules = (rules = []) => (Array.isArray(rules) ? rules.map(normalizePolicyRule) : []);

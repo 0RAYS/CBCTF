@@ -73,7 +73,7 @@ export const validationKey = (key) => `admin.challengeModal.composeGuide.validat
 // 形态是否需要自定义网段。
 export const modeUsesVpc = (mode) => mode === MODE_VPC;
 
-// 形态由 compose 顶层的 x-mode 声明，缺失时按内容推断，方便作者在旧题目上继续编辑。
+// 形态由 compose 顶层的 x-mode 声明；缺失时按内容推断，保存前必须显式声明。
 export const inferGuideMode = (config) => {
   const networked = (config.services || []).filter((service) =>
     (service.networks || []).some((network) => network.name.trim())

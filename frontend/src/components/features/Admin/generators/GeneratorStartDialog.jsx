@@ -23,15 +23,13 @@ export default function GeneratorStartDialog({
         ) : (
           <div className="flex flex-col gap-2 max-h-72 overflow-y-auto">
             {challenges.map((challenge) => {
-              const id = challenge.rand_id ?? challenge.id;
+              const id = challenge.id;
               return (
                 <label
                   key={id}
                   className="flex flex-wrap items-center gap-3 px-3 py-2 rounded-md hover:bg-neutral-800 transition-colors"
                 >
-                  <span className="text-sm text-neutral-200 flex-1 min-w-0 break-words">
-                    {challenge.title ?? challenge.name}
-                  </span>
+                  <span className="text-sm text-neutral-200 flex-1 min-w-0 break-words">{challenge.name}</span>
                   <span className="text-xs text-neutral-500 font-mono break-all">{id}</span>
                   <input
                     type="number"

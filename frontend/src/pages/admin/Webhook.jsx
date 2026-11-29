@@ -23,8 +23,8 @@ export default function WebhookManagement() {
     try {
       const response = await getWebhookList({ limit: pageSize, offset: (currentPage - 1) * pageSize });
       if (response.code === 200) {
-        setWebhooks(response.data.webhooks || response.data);
-        setTotalCount(response.data.count ?? response.data.length);
+        setWebhooks(response.data.webhooks);
+        setTotalCount(response.data.count);
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.webhook.toast.fetchListFailed') });

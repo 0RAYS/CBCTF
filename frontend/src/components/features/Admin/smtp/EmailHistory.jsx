@@ -22,8 +22,8 @@ export default function EmailHistory({ target }) {
     request
       .then((response) => {
         if (active && response.code === 200) {
-          setEmails(response.data.emails || response.data);
-          setTotalCount(response.data.count ?? response.data.length);
+          setEmails(response.data.emails);
+          setTotalCount(response.data.count);
         }
       })
       .catch((error) => {

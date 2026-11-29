@@ -8,8 +8,7 @@ const MODE_STYLE = {
 };
 
 export function victimMode(victim) {
-  if (VICTIM_MODES.includes(victim?.mode)) return victim.mode;
-  return victim?.kind === 'range' ? 'range' : 'pod';
+  return VICTIM_MODES.includes(victim?.mode) ? victim.mode : 'pod';
 }
 
 export function victimModeStyle(victim) {

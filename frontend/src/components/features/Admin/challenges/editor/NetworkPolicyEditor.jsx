@@ -224,7 +224,7 @@ function PolicyCard({ title, subtitle, policy, showPeers, peerOptions, onChange,
         {advancedOpen && (
           <div className="mt-2 space-y-3 border-l border-neutral-700 pl-3">
             {['from', 'to'].map((direction) => (
-              <LegacyRules
+              <AdvancedRules
                 key={direction}
                 direction={direction}
                 rules={policy[direction]}
@@ -238,7 +238,7 @@ function PolicyCard({ title, subtitle, policy, showPeers, peerOptions, onChange,
   );
 }
 
-function LegacyRules({ direction, rules, onChange }) {
+function AdvancedRules({ direction, rules, onChange }) {
   const { t } = useTranslation();
   const updateRule = (index, change) => onChange(rules.map((rule, i) => (i === index ? { ...rule, ...change } : rule)));
   return (

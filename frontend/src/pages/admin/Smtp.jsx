@@ -25,8 +25,8 @@ export default function SmtpManagement() {
     try {
       const response = await getSmtpList({ limit: pageSize, offset: (currentPage - 1) * pageSize });
       if (response.code === 200) {
-        setSmtpConfigs(response.data.smtps || response.data);
-        setTotalCount(response.data.count ?? response.data.length);
+        setSmtpConfigs(response.data.smtps);
+        setTotalCount(response.data.count);
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.smtp.toast.fetchListFailed') });

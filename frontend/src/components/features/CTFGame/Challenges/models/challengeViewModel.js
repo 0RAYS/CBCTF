@@ -22,26 +22,24 @@ export function mapChallengeStatusToViewModel(challenge, statusData = null) {
 
   return {
     ...challenge,
-    title: challenge.title || challenge.name,
-    attachments: challenge.attachments || [],
+    title: challenge.name,
     attachment: statusData?.file ?? challenge.attachment ?? challenge.file ?? '',
-    hasInstance: challenge.hasInstance ?? challenge.type === 'pods',
-    hasAttachments: challenge.hasAttachments ?? challenge.type === 'dynamic',
+    hasInstance: challenge.type === 'pods',
+    hasAttachments: challenge.type === 'dynamic',
     instanceStatus,
     instanceRunning: instanceStatus === 'running',
     instancePending: instanceStatus === 'pending',
     instanceWaiting: instanceStatus === 'waiting',
     instanceTerminating: instanceStatus === 'terminating',
-    instanceIP: remote.target || challenge.instanceIP || [''],
+    instanceIP: remote.target || [''],
     instanceDuration,
     instanceTimeLeft: timeLeft,
-    solves: challenge.solves ?? challenge.solvers ?? 0,
+    solves: challenge.solvers ?? 0,
     isInitialized: statusData?.init ?? challenge.isInitialized ?? challenge.init,
     isSolved: statusData?.solved ?? challenge.isSolved ?? challenge.solved ?? false,
     solved: statusData?.solved ?? challenge.solved ?? challenge.isSolved ?? false,
     attempts: statusData?.attempts ?? challenge.attempts,
     maxAttempts: challenge.maxAttempts ?? challenge.attempt,
-    options: challenge.options || [],
   };
 }
 

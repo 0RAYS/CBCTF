@@ -184,7 +184,7 @@ test('image payloads support node arrays and explicit contest targets, including
     { node: 'a', images: ['a:1'] },
     { node: 'b', images: ['b:2', 'a:1'] },
   ];
-  assert.deepEqual(normalizePayload(nodes), { nodes: normalizeNodes(nodes), targetImages: ['a:1', 'b:2'], detectedAt: '' });
+  assert.deepEqual(normalizePayload({ nodes }), { nodes: normalizeNodes(nodes), targetImages: ['a:1', 'b:2'], detectedAt: '' });
   assert.deepEqual(normalizePayload({ nodes, target_images: [' c:3 ', 'c:3', 'untagged'] }).targetImages, ['c:3']);
   assert.deepEqual(normalizePayload({ nodes, target_images: [] }).targetImages, []);
   assert.deepEqual(normalizeTargetImages(undefined, nodes), ['a:1', 'b:2']);

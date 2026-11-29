@@ -411,7 +411,7 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 
 表单保存时会把形态写进 YAML 顶层的 `x-mode`。编辑器比后端更严：未知字段、`version:` 这类顶层块会先在前端被判为不支持。
 
-旧题目没有 `x-mode` 时，编辑器会按内容推断形态好把表单填出来，但保存仍会被拒绝，必须显式写 `x-mode`。
+compose 没有 `x-mode` 时，编辑器会按内容推断形态好把表单填出来，但保存仍会被拒绝，必须显式写 `x-mode`。
 
 ---
 

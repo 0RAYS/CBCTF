@@ -53,8 +53,6 @@ test('list model maps API fields and preserves challenge metadata', () => {
   assert.equal(model.isSolved, true);
   assert.equal(model.solves, 2);
   assert.equal(model.maxAttempts, 5);
-  assert.deepEqual(model.attachments, []);
-  assert.deepEqual(model.options, []);
   assert.deepEqual(model.hints, ['hint']);
   assert.deepEqual(model.tags, ['tag']);
   assert.equal(model.hidden, false);
@@ -66,15 +64,12 @@ test('list model maps API fields and preserves challenge metadata', () => {
 test('status response false, zero and empty values override previous state', () => {
   const challenge = Object.freeze({
     id: 1,
-    title: 'Title',
     name: 'Name',
-    isInitialized: true,
+    type: 'pods',
+    init: true,
     solved: true,
-    isSolved: true,
     attempts: 4,
-    attachment: 'old.zip',
-    hasInstance: false,
-    hasAttachments: false,
+    file: 'old.zip',
   });
   const status = Object.freeze({
     init: false,
@@ -88,8 +83,8 @@ test('status response false, zero and empty values override previous state', () 
   assert.equal(model.solved, false);
   assert.equal(model.attempts, 0);
   assert.equal(model.attachment, '');
-  assert.equal(model.title, 'Title');
-  assert.equal(model.hasInstance, false);
+  assert.equal(model.title, 'Name');
+  assert.equal(model.hasInstance, true);
   assert.equal(model.hasAttachments, false);
 });
 
@@ -107,9 +102,9 @@ test('incorrect flag status refresh updates attempts without dropping descriptio
   const challenge = {
     id: 1,
     description: 'Keep me',
-    attachment: 'challenge.zip',
+    file: 'challenge.zip',
     attempts: 1,
-    isSolved: false,
+    solved: false,
   };
   const model = mapChallengeStatusToViewModel(challenge, {
     attempts: 2,

@@ -22,8 +22,8 @@ export default function WebhookHistory({ target }) {
     request
       .then((response) => {
         if (active && response.code === 200) {
-          setHistories(response.data.histories || response.data);
-          setTotalCount(response.data.count ?? response.data.length);
+          setHistories(response.data.histories);
+          setTotalCount(response.data.count);
         }
       })
       .catch((error) => {

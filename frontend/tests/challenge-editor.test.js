@@ -378,8 +378,8 @@ test('declaring a peer links the other network back and removing it unlinks both
   assert.deepEqual(removed[1].peers, []);
 });
 
-test('policy normalization accepts persisted uppercase rules without mutating input', () => {
-  const policy = { service: 'web', from: [{ CIDR: '10.1.0.0/24', Except: ['10.1.0.2'] }], to: null };
+test('policy normalization reads the persisted rule shape without mutating input', () => {
+  const policy = { service: 'web', from: [{ cidr: '10.1.0.0/24', except: ['10.1.0.2'] }], to: null };
   const original = structuredClone(policy);
   assert.deepEqual(normalizeNetworkPolicy(policy), {
     service: 'web',
@@ -394,18 +394,18 @@ test('policy normalization accepts persisted uppercase rules without mutating in
   assert.equal(defaultNetworkPolicy('web').allow_internet, false);
 });
 
-test('policy resolution denies egress by default and keeps legacy CIDR semantics', () => {
+test('policy resolution denies egress by default and keeps the CIDR rule shape', () => {
   const targets = [
     { label: 'web', service: 'web' },
     { label: 'db', service: 'db' },
   ];
   const [fallback] = resolvePolicies([], targets);
   assert.equal(fallback.allow_internet, false);
-  const [legacy] = resolvePolicies([{ service: 'web', to: [{ cidr: '10.0.0.0/8' }] }], targets);
-  assert.equal(legacy.allow_internet, false);
-  assert.deepEqual(legacy.to, [{ cidr: '10.0.0.0/8', except: [] }]);
-  const [legacyInbound] = resolvePolicies([{ service: 'web', from: [{ cidr: '10.1.0.0/24' }] }], targets);
-  assert.deepEqual(legacyInbound.from, [{ cidr: '10.1.0.0/24', except: [] }]);
+  const [egress] = resolvePolicies([{ service: 'web', to: [{ cidr: '10.0.0.0/8' }] }], targets);
+  assert.equal(egress.allow_internet, false);
+  assert.deepEqual(egress.to, [{ cidr: '10.0.0.0/8', except: [] }]);
+  const [inbound] = resolvePolicies([{ service: 'web', from: [{ cidr: '10.1.0.0/24' }] }], targets);
+  assert.deepEqual(inbound.from, [{ cidr: '10.1.0.0/24', except: [] }]);
 });
 
 test('peer interconnection is symmetric and scoped to the declaring container', () => {
@@ -596,7 +596,7 @@ test('pods payload omits unchanged Compose, preserves handwritten text exactly a
     type: 'pods',
     flags: ['ignored'],
     docker_compose: yaml,
-    network_policies: [{ service: 'web', from: [{ CIDR: '10.1.0.0/24', Except: [] }], to: [] }],
+    network_policies: [{ service: 'web', from: [{ cidr: '10.1.0.0/24', except: [] }], to: [] }],
   };
   const original = [{ id: 7, value: yaml }];
   const created = buildChallengePayload(challenge, 'add', original);
@@ -636,7 +636,7 @@ test('policy payload keeps the service and the semantic fields even when Compose
         egress_cidrs: ['10.1.0.0/16'],
         peers: ['db'],
         from: [],
-        to: [{ CIDR: '0.0.0.0/0', Except: ['10.0.0.0/8'] }],
+        to: [{ cidr: '0.0.0.0/0', except: ['10.0.0.0/8'] }],
       },
       { from: null, to: null },
     ],

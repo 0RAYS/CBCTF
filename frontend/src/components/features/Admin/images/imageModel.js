@@ -40,7 +40,7 @@ export function normalizeTargetImages(data, nodes) {
 }
 
 export function normalizePayload(data) {
-  const nodes = normalizeNodes(data?.nodes ?? data);
+  const nodes = normalizeNodes(data?.nodes);
   return {
     nodes,
     targetImages: normalizeTargetImages(data?.target_images, nodes),
