@@ -205,10 +205,10 @@ export const buildGuidedComposeYaml = (config) => {
       });
     }
     if (kubeVirt) lines.push('    x-kubevirt: true');
-    const fixedFlags = (service.fixedFlags || []).filter((flag) => (flag.name || '').trim());
-    if (fixedFlags.length > 0) {
-      lines.push('    x-fixed-flags:');
-      fixedFlags.forEach((flag) => {
+    const declaredFlags = (service.declaredFlags || []).filter((flag) => (flag.name || '').trim());
+    if (declaredFlags.length > 0) {
+      lines.push('    x-flag:');
+      declaredFlags.forEach((flag) => {
         lines.push(`      - name: ${yamlQuote(flag.name.trim())}`);
         lines.push(`        value: ${yamlQuote((flag.value || '').trim())}`);
       });

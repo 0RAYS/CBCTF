@@ -1,7 +1,7 @@
 import {
   CHALLENGE_MODES,
   validationKey,
-  createGuideFixedFlag,
+  createGuideDeclaredFlag,
   createGuideGroup,
   createGuideService,
   createGuideUser,
@@ -79,7 +79,7 @@ export const parseComposeYamlToGuideConfig = (
   let currentUser = null;
   let currentGroup = null;
   let currentWriteFile = null;
-  let currentFixedFlag = null;
+  let currentDeclaredFlag = null;
   let cloudConfigList = '';
   let cloudConfigNestedList = '';
   let blockScalar = null;
@@ -122,7 +122,7 @@ export const parseComposeYamlToGuideConfig = (
       currentUser = null;
       currentGroup = null;
       currentWriteFile = null;
-      currentFixedFlag = null;
+      currentDeclaredFlag = null;
       cloudConfigList = '';
       cloudConfigNestedList = '';
       blockScalar = null;
@@ -149,7 +149,7 @@ export const parseComposeYamlToGuideConfig = (
         currentUser = null;
         currentGroup = null;
         currentWriteFile = null;
-        currentFixedFlag = null;
+        currentDeclaredFlag = null;
         cloudConfigList = '';
         cloudConfigNestedList = '';
         blockScalar = null;
@@ -168,21 +168,14 @@ export const parseComposeYamlToGuideConfig = (
         currentUser = null;
         currentGroup = null;
         currentWriteFile = null;
-        currentFixedFlag = null;
+        currentDeclaredFlag = null;
         cloudConfigList = '';
         cloudConfigNestedList = '';
         blockScalar = null;
         if (
-          [
-            'ports',
-            'environment',
-            'x-volumes',
-            'x-boot',
-            'x-cloudinit',
-            'x-fixed-flags',
-            'command',
-            'networks',
-          ].includes(pair.key) &&
+          ['ports', 'environment', 'x-volumes', 'x-boot', 'x-cloudinit', 'x-flag', 'command', 'networks'].includes(
+            pair.key
+          ) &&
           pair.value === ''
         ) {
           serviceList = pair.key;
@@ -340,26 +333,26 @@ export const parseComposeYamlToGuideConfig = (
         else if (pair?.key === 'content') currentVolume.content = pair.value;
         continue;
       }
-      if (indent === 6 && serviceList === 'x-fixed-flags' && text.startsWith('- ')) {
+      if (indent === 6 && serviceList === 'x-flag' && text.startsWith('- ')) {
         const body = text.slice(2).trim();
-        currentFixedFlag = createGuideFixedFlag();
-        service.fixedFlags.push(currentFixedFlag);
+        currentDeclaredFlag = createGuideDeclaredFlag();
+        service.declaredFlags.push(currentDeclaredFlag);
         if (body.startsWith('{')) {
           const flow = parseFlowMapping(body);
-          currentFixedFlag.name = flow.name || '';
-          currentFixedFlag.value = flow.value || '';
-          currentFixedFlag = null;
+          currentDeclaredFlag.name = flow.name || '';
+          currentDeclaredFlag.value = flow.value || '';
+          currentDeclaredFlag = null;
         } else {
           const pair = parseKeyValueLine(body);
-          if (pair?.key === 'name') currentFixedFlag.name = pair.value;
-          else if (pair?.key === 'value') currentFixedFlag.value = pair.value;
+          if (pair?.key === 'name') currentDeclaredFlag.name = pair.value;
+          else if (pair?.key === 'value') currentDeclaredFlag.value = pair.value;
         }
         continue;
       }
-      if (indent === 8 && serviceList === 'x-fixed-flags' && currentFixedFlag) {
+      if (indent === 8 && serviceList === 'x-flag' && currentDeclaredFlag) {
         const pair = parseKeyValueLine(text);
-        if (pair?.key === 'name') currentFixedFlag.name = pair.value;
-        else if (pair?.key === 'value') currentFixedFlag.value = pair.value;
+        if (pair?.key === 'name') currentDeclaredFlag.name = pair.value;
+        else if (pair?.key === 'value') currentDeclaredFlag.value = pair.value;
         continue;
       }
       if (indent === 6 && serviceList === 'ports' && text.startsWith('- ')) {

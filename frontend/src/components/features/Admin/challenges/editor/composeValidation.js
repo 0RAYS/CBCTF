@@ -16,6 +16,9 @@ export const validateRawCompose = (yaml, t) => {
   return { ...validation, config: parsed.config };
 };
 
+// 申明 flag 的取值必须与队伍无关,leet{} 与 uuid{} 会随队伍变化。
+const DYNAMIC_FLAG_TEMPLATE = /(leet|uuid)\{.*?}/;
+
 // 靶场拓扑校验，规则与后端 parseRangeTopology 一致：网关、接入网段与互通声明都必须在题目里成立。
 const validateRangeTopology = (config, t, networkNames) => {
   const errors = [];
@@ -369,31 +372,39 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
         );
       if (target) serviceVolumeTargets.add(target);
     });
-    const fixedFlagNames = new Set();
-    (service.fixedFlags || []).forEach((flag, flagIndex) => {
+    const declaredFlagNames = new Set();
+    (service.declaredFlags || []).forEach((flag, flagIndex) => {
       const flagName = (flag.name || '').trim();
       const flagValue = (flag.value || '').trim();
       if (!flagName)
         addError(
-          `service.${serviceIndex}.fixedFlags.${flagIndex}.name`,
-          t(validationKey('fixedFlagNameRequired'), {
+          `service.${serviceIndex}.declaredFlags.${flagIndex}.name`,
+          t(validationKey('declaredFlagNameRequired'), {
             label,
             index: flagIndex + 1,
           })
         );
-      if (flagName && fixedFlagNames.has(flagName))
+      if (flagName && declaredFlagNames.has(flagName))
         addError(
-          `service.${serviceIndex}.fixedFlags.${flagIndex}.name`,
-          t(validationKey('fixedFlagNameUnique'), {
+          `service.${serviceIndex}.declaredFlags.${flagIndex}.name`,
+          t(validationKey('declaredFlagNameUnique'), {
             label,
             index: flagIndex + 1,
           })
         );
-      if (flagName) fixedFlagNames.add(flagName);
+      if (flagName) declaredFlagNames.add(flagName);
       if (!flagValue)
         addError(
-          `service.${serviceIndex}.fixedFlags.${flagIndex}.value`,
-          t(validationKey('fixedFlagValueRequired'), {
+          `service.${serviceIndex}.declaredFlags.${flagIndex}.value`,
+          t(validationKey('declaredFlagValueRequired'), {
+            label,
+            index: flagIndex + 1,
+          })
+        );
+      else if (DYNAMIC_FLAG_TEMPLATE.test(flagValue))
+        addError(
+          `service.${serviceIndex}.declaredFlags.${flagIndex}.value`,
+          t(validationKey('declaredFlagValueStatic'), {
             label,
             index: flagIndex + 1,
           })

@@ -763,22 +763,35 @@ test('range ssh user is parsed and serialized', () => {
   assert.ok(yaml.includes('  ssh_user: player'));
 });
 
-test('fixed flags survive a parser and serializer round trip', () => {
+test('declared flags survive a parser and serializer round trip', () => {
   const yaml = [
     'services:',
     '  web:',
     '    image: nginx',
-    '    x-fixed-flags:',
+    '    x-flag:',
     '      - name: user.txt',
-    '        value: static{flag-in-file}',
+    '        value: flag-in-file',
   ].join('\n');
   const parsed = parseComposeYamlToGuideConfig(yaml);
   assert.equal(parsed.ok, true);
-  assert.deepEqual(parsed.config.services[0].fixedFlags, [{ name: 'user.txt', value: 'static{flag-in-file}' }]);
+  assert.deepEqual(parsed.config.services[0].declaredFlags, [{ name: 'user.txt', value: 'flag-in-file' }]);
   const built = buildGuidedComposeYaml(parsed.config);
-  assert.ok(built.includes('    x-fixed-flags:'));
+  assert.ok(built.includes('    x-flag:'));
   assert.ok(built.includes('      - name: "user.txt"'));
-  assert.ok(built.includes('        value: "static{flag-in-file}"'));
+  assert.ok(built.includes('        value: "flag-in-file"'));
+});
+
+test('declared flag values reject dynamic templates', () => {
+  const yaml = [
+    'services:',
+    '  web:',
+    '    image: nginx',
+    '    x-flag:',
+    '      - name: token',
+    '        value: leet{token}',
+  ].join('\n');
+  const errors = validateRawCompose(yaml).list;
+  assert.ok(errors.includes(errorKey('declaredFlagValueStatic')));
 });
 
 test('the range gateway takes its image from the platform', () => {

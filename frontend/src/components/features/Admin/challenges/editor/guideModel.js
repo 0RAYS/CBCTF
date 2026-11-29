@@ -25,7 +25,7 @@ export const createGuideUser = () => ({
 
 export const createGuideGroup = () => ({ name: '', members: [] });
 
-export const createGuideFixedFlag = () => ({ name: '', value: '' });
+export const createGuideDeclaredFlag = () => ({ name: '', value: '' });
 
 export const createGuideCloudConfig = () => ({
   users: [],
@@ -50,7 +50,7 @@ export const createGuideService = () => ({
   ports: [],
   environment: [],
   volumes: [],
-  fixedFlags: [],
+  declaredFlags: [],
   networks: [],
 });
 

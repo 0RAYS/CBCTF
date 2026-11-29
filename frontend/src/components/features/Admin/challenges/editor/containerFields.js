@@ -10,7 +10,7 @@ export const CONTAINER_FIELD_IDS = [
   'ports',
   'environment',
   'volumes',
-  'fixedFlags',
+  'declaredFlags',
   'networks',
   'networkDefinitions',
   'kubeVirt',

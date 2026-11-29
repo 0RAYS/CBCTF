@@ -236,30 +236,30 @@ export default function ServiceEditor({
       {!isGateway && (
         <>
           <GuideListHeader
-            title={ct('sections.fixedFlags')}
+            title={ct('sections.declaredFlags')}
             addLabel={ct('actions.add')}
-            hint="fixedFlags"
-            onAdd={() => addItem('fixedFlags', { name: '', value: '' })}
+            hint="declaredFlags"
+            onAdd={() => addItem('declaredFlags', { name: '', value: '' })}
           />
-          {service.fixedFlags.map((flag, index) => (
+          {service.declaredFlags.map((flag, index) => (
             <div key={index} className="grid grid-cols-[1fr_1fr_32px] gap-2">
               <GuideInput
                 label={ct('fields.name')}
                 value={flag.name}
                 required
-                placeholder={ct('placeholders.fixedFlagName')}
-                errors={fieldErrors(`fixedFlags.${index}.name`)}
-                onChange={(value) => updateItem('fixedFlags', index, 'name', value)}
+                placeholder={ct('placeholders.declaredFlagName')}
+                errors={fieldErrors(`declaredFlags.${index}.name`)}
+                onChange={(value) => updateItem('declaredFlags', index, 'name', value)}
               />
               <GuideInput
                 label={ct('fields.value')}
                 value={flag.value}
                 required
-                placeholder={ct('placeholders.fixedFlagValue')}
-                errors={fieldErrors(`fixedFlags.${index}.value`)}
-                onChange={(value) => updateItem('fixedFlags', index, 'value', value)}
+                placeholder={ct('placeholders.declaredFlagValue')}
+                errors={fieldErrors(`declaredFlags.${index}.value`)}
+                onChange={(value) => updateItem('declaredFlags', index, 'value', value)}
               />
-              <IconButton onClick={() => removeItem('fixedFlags', index)} />
+              <IconButton onClick={() => removeItem('declaredFlags', index)} />
             </div>
           ))}
         </>
