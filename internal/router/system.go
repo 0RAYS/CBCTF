@@ -21,6 +21,7 @@ import (
 	"CBCTF/internal/resp"
 	"CBCTF/internal/service"
 	"CBCTF/internal/sys"
+	"CBCTF/internal/version"
 )
 
 func HomePage(ctx *gin.Context) {
@@ -46,6 +47,8 @@ func SystemStatus(ctx *gin.Context) {
 	}
 
 	maps.Copy(ret, service.GetSystemStatus(db.DB.WithContext(ctx.Request.Context())))
+	ret["version"] = version.Version
+	ret["commit"] = version.Commit
 	ret["log_write_failures"] = redis.LogWriteFailures()
 	requests := middleware.TotalRequests.Load()
 	if requests == 0 {
