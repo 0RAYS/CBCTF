@@ -18,6 +18,12 @@ rules:
   - apiGroups: [""]
     resources: ["configmaps"]
     verbs: ["create", "get", "list", "watch", "delete", "deletecollection"]
+{{- with (include "cbctf.registrySecretName" .) }}
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: [{{ . | quote }}]
+    verbs: ["get"]
+{{- end }}
   - apiGroups: [""]
     resources: ["persistentvolumeclaims"]
     verbs: ["get"]

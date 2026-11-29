@@ -75,6 +75,7 @@ data:
       range:
         ready_timeout: {{ .Values.cbctf.k8s.range.ready_timeout }}
       service_account: {{ include "cbctf.runtimeServiceAccountName" . | quote }}
+      image_pull_secret: {{ include "cbctf.registrySecretName" . | quote }}
       frp:
         on: {{ .Values.cbctf.k8s.frp.on }}
         frpc: {{ .Values.cbctf.k8s.frp.frpc | quote }}
