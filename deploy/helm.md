@@ -316,6 +316,6 @@ Helm 安装后，应用启动时只检查以下资源，不自动创建命名空
 - Kubernetes API 权限：上方 RBAC 表中的所有 verbs
 
 :::warning
-命名空间或必需 RBAC 缺失会使启动失败；PVC 缺失会记录警告，随后动态附件和启用抓包的靶机可能无法启动。KubeVirt 资源不会在启动时创建，只有启动包含 `x-kubevirt: true` 的 VM 靶机时才会创建对应
+命名空间或必需 RBAC 缺失会使启动失败；PVC 缺失会记录警告，随后动态附件和启用抓包的靶机可能无法启动。KubeVirt 资源不会在启动时创建，只有启动包含 `x-isvm: true` 的 VM 靶机时才会创建对应
 `VirtualMachine`。
 :::

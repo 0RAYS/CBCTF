@@ -15,7 +15,7 @@
 | `pod`    | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
 | `vpc`    | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP                 |
 
-`pod` 形态不允许自定义网段，`vpc` 形态要求每个 service 都选网段并填 IP。`vpc` 形态下单个 service 可以再声明 `x-kubevirt: true` 变成虚拟机。
+`pod` 形态不允许自定义网段，`vpc` 形态要求每个 service 都选网段并填 IP。`vpc` 形态下单个 service 可以再声明 `x-isvm: true` 变成虚拟机。
 
 ## 基础要求
 
@@ -78,16 +78,16 @@ VPC 形态在 Compose 顶层写 `x-mode: vpc`，每个 service 都要选一个�
 
 VPC 模式下使用了同一 subnet 的容器默认互通，跨 subnet 的容器需要在「网络策略」中勾选允许互通，配置方式见[网络策略](/admin/challenges.md)。
 
-跨 subnet 的互通在容器题里由「网络策略」表达；渗透靶场改用 `x-range.routes` 声明，平台据此同时放行路由与策略，详见[渗透靶场](/guide/features/range.md)。
+跨 subnet 的互通在容器题里由「网络策略」表达；渗透靶场改用网段上的 `x-peers` 声明，平台据此同时放行路由与策略，详见[渗透靶场](/guide/features/range.md)。
 
 ## KubeVirt VM 模式
 
 KubeVirt VM 模式用于把某个 `docker-compose.yaml` service 按 KubeVirt `VirtualMachine` 创建，而不是创建普通 Kubernetes
 Pod。
 
-在 Compose 中为 service 设置 `x-kubevirt: true` 启用 VM 模式，并按下表填写：
+在 Compose 中为 service 设置 `x-isvm: true` 启用 VM 模式，并按下表填写：
 
-VM 模式只在 `x-mode: vpc` 形态下可用，写 `x-kubevirt: true` 的 service 按虚拟机创建，其余 service 仍是普通容器。
+VM 模式只在 `x-mode: vpc` 形态下可用，写 `x-isvm: true` 的 service 按虚拟机创建，其余 service 仍是普通容器。
 
 | 字段                        | 要求                                   |
 | ------------------------- | ------------------------------------ |
@@ -109,7 +109,7 @@ services:
     image: registry.example.com/challenges/vm-web:latest
     cpus: 0.5
     mem_limit: 512m
-    x-kubevirt: true
+    x-isvm: true
     x-boot:
       bootloader: efi
       secure_boot: false
@@ -186,16 +186,16 @@ Helm 的层级为 `cbctf.k8s.frp`。FRPS 服务器的配置和防火墙需允许
 
 ## 常见问题
 
-| 问题          | 排查方向                                                                      |
-| ----------- | ------------------------------------------------------------------------- |
-| 靶机启动失败      | 查看应用日志、任务日志和对应 Kubernetes Pod/Event                                       |
-| 提示权限不足      | 检查 ServiceAccount、ClusterRole、ClusterRoleBinding 是否存在                     |
-| 镜像拉取失败      | 检查镜像名、tag、架构、网络、私有仓库凭据和 `imagePullSecrets`                                |
-| Pod Pending | 检查节点资源、调度约束、PVC、镜像拉取和资源限制                                                 |
-| VM 创建失败     | 检查 KubeVirt 是否安装、`virtualmachines` RBAC、节点虚拟化能力和 containerDisk 镜像         |
-| 页面没有访问地址    | 普通 Pod 题检查暴露端口、Service、FRP 配置；VM 题不会由 `ports` 自动生成访问地址                    |
-| VPC/VM 模式失败 | 检查 Kube-OVN、Multus、KubeVirt、静态 IP 和 MAC 地址                                |
-| 靶场节点之间不通    | 检查 `x-range.routes` 是否声明了这两个网段，互通是显式声明的，见[渗透靶场](/guide/features/range.md) |
+| 问题          | 排查方向                                                                 |
+| ----------- | -------------------------------------------------------------------- |
+| 靶机启动失败      | 查看应用日志、任务日志和对应 Kubernetes Pod/Event                                  |
+| 提示权限不足      | 检查 ServiceAccount、ClusterRole、ClusterRoleBinding 是否存在                |
+| 镜像拉取失败      | 检查镜像名、tag、架构、网络、私有仓库凭据和 `imagePullSecrets`                           |
+| Pod Pending | 检查节点资源、调度约束、PVC、镜像拉取和资源限制                                            |
+| VM 创建失败     | 检查 KubeVirt 是否安装、`virtualmachines` RBAC、节点虚拟化能力和 containerDisk 镜像    |
+| 页面没有访问地址    | 普通 Pod 题检查暴露端口、Service、FRP 配置；VM 题不会由 `ports` 自动生成访问地址               |
+| VPC/VM 模式失败 | 检查 Kube-OVN、Multus、KubeVirt、静态 IP 和 MAC 地址                           |
+| 靶场节点之间不通    | 检查这两个网段是否有一侧声明了 `x-peers`，互通是显式声明的，见[渗透靶场](/guide/features/range.md) |
 
 ## 运维建议
 
