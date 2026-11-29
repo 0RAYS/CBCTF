@@ -32,6 +32,7 @@ import {
     setNetworkPeer,
 } from '@/components/features/Admin/challenges/editor/networkPeers.js';
 import { layoutTopology } from '@/components/features/Admin/challenges/editor/networkTopologyLayout.js';
+import { randomMacAddress } from '@/components/features/Admin/challenges/editor/macAddress.js';
 
 const service = (overrides = {}) => ({
   ...createGuideService(),
@@ -904,4 +905,11 @@ test('the shared pod drops the networks it cannot use', () => {
   assert.deepEqual(normalized.networks, []);
   assert.deepEqual(normalized.services[0].networks, []);
   assert.deepEqual(validateGuidedCompose(normalized).fields.mode, undefined);
+});
+
+test('the generated virtual machine MAC is a unicast address the kernel accepts', () => {
+  const mac = randomMacAddress();
+  assert.match(mac, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/);
+  assert.equal(parseInt(mac.slice(0, 2), 16) & 0x01, 0);
+  assert.notEqual(randomMacAddress(), randomMacAddress());
 });

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { IconDice5 } from '@tabler/icons-react';
 import {
   GuideBoolean,
   GuideErrors,
@@ -7,7 +8,8 @@ import {
   GuideListHeader,
   IconButton,
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
-import { selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
+import { inputBaseClass, selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
+import { randomMacAddress } from '@/components/features/Admin/challenges/editor/macAddress.js';
 import CloudInitEditor from '@/components/features/Admin/challenges/editor/CloudInitEditor.jsx';
 
 export default function ServiceEditor({ service, serviceIndex, networks, vpcMode, errors, onChange, onRemove }) {
@@ -28,6 +30,16 @@ export default function ServiceEditor({ service, serviceIndex, networks, vpcMode
       service[field].filter((_, i) => i !== index)
     );
   const fieldErrors = (path) => errors[`service.${serviceIndex}.${path}`];
+  // 虚拟机网卡必须有 MAC,作者不用自己想地址,空着的补一个随机的。
+  const enableKubeVirt = () =>
+    onChange({
+      ...service,
+      kubeVirt: true,
+      networks: (service.networks || []).map((network) => ({
+        ...network,
+        macAddress: network.macAddress?.trim() || randomMacAddress(),
+      })),
+    });
 
   return (
     <div className="border border-neutral-700 rounded-md p-3 bg-black/20 space-y-3">
@@ -75,7 +87,7 @@ export default function ServiceEditor({ service, serviceIndex, networks, vpcMode
             label={ct('fields.kubeVirt')}
             value={service.kubeVirt}
             hint="kubeVirt"
-            onChange={(value) => update('kubeVirt', value)}
+            onChange={(value) => (value ? enableKubeVirt() : update('kubeVirt', false))}
           />
         )}
         {service.kubeVirt && (
@@ -232,7 +244,9 @@ export default function ServiceEditor({ service, serviceIndex, networks, vpcMode
             addLabel={ct('actions.add')}
             hint="networks"
             disabled={networks.length === 0}
-            onAdd={() => addItem('networks', { name: '', ipv4Address: '', macAddress: '' })}
+            onAdd={() =>
+              addItem('networks', { name: '', ipv4Address: '', macAddress: service.kubeVirt ? randomMacAddress() : '' })
+            }
           />
           <GuideErrors errors={fieldErrors('networks')} />
           {service.networks.map((network, index) => (
@@ -261,14 +275,28 @@ export default function ServiceEditor({ service, serviceIndex, networks, vpcMode
                 errors={fieldErrors(`networks.${index}.ipv4Address`)}
                 onChange={(value) => updateItem('networks', index, 'ipv4Address', value)}
               />
-              <GuideInput
-                label={ct('fields.macAddress')}
-                value={network.macAddress || ''}
-                required={service.kubeVirt}
-                placeholder={ct('placeholders.macAddress')}
-                errors={fieldErrors(`networks.${index}.macAddress`)}
-                onChange={(value) => updateItem('networks', index, 'macAddress', value)}
-              />
+              <GuideField label={ct('fields.macAddress')}>
+                <div className="flex items-center gap-1">
+                  <input
+                    className={inputBaseClass}
+                    value={network.macAddress || ''}
+                    placeholder={ct('placeholders.macAddress')}
+                    onChange={(e) => updateItem('networks', index, 'macAddress', e.target.value)}
+                  />
+                  {service.kubeVirt && (
+                    <button
+                      type="button"
+                      className="shrink-0 text-neutral-500 hover:text-geek-400 transition-colors"
+                      title={ct('actions.generateMac')}
+                      aria-label={ct('actions.generateMac')}
+                      onClick={() => updateItem('networks', index, 'macAddress', randomMacAddress())}
+                    >
+                      <IconDice5 size={16} />
+                    </button>
+                  )}
+                </div>
+                <GuideErrors errors={fieldErrors(`networks.${index}.macAddress`)} />
+              </GuideField>
               <IconButton onClick={() => removeItem('networks', index)} />
             </div>
           ))}

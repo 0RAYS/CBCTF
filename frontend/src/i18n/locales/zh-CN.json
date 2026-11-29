@@ -1711,7 +1711,8 @@
           "add": "添加",
           "addService": "添加 Service",
           "addNetwork": "添加 Network",
-          "addRoute": "添加互通"
+          "addRoute": "添加互通",
+          "generateMac": "生成随机 MAC"
         },
         "fields": {
           "serviceName": "service name *",

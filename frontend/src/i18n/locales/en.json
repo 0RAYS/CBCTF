@@ -1711,7 +1711,8 @@
           "add": "Add",
           "addService": "Add Service",
           "addNetwork": "Add Network",
-          "addRoute": "Add Route"
+          "addRoute": "Add Route",
+          "generateMac": "Generate Random MAC"
         },
         "fields": {
           "serviceName": "service name *",
