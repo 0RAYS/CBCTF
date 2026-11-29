@@ -12,13 +12,6 @@ image:
 timezone: "Asia/Shanghai"
 
 imagePullSecrets: []
-# Inline registry credentials — the chart creates a docker registry Secret
-# automatically and appends it to imagePullSecrets on chart-managed
-# application/database pods and on the runtime ServiceAccount.
-imageCredentials:
-  registry: ""   # e.g. ghcr.io
-  username: ""
-  password: ""
 nameOverride: ""
 fullnameOverride: ""
 
@@ -171,6 +164,9 @@ cbctf:
         # Seconds an instance may take to become ready.
         pod: 240
         vpc: 600
+    # Secret of the release namespace holding the registry credentials. The
+    # backend reads it to resolve the images the registries serve.
+    image_pull_secret: ""
     frp:
       "on": false
       frpc: "ghcr.io/fatedier/frpc:v0.72.0"

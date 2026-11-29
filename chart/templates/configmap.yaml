@@ -77,7 +77,7 @@ data:
         timeout:
           pod: {{ .Values.cbctf.k8s.victim.timeout.pod }}
           vpc: {{ .Values.cbctf.k8s.victim.timeout.vpc }}
-      image_pull_secret: {{ include "cbctf.registrySecretName" . | quote }}
+      image_pull_secret: {{ .Values.cbctf.k8s.image_pull_secret | quote }}
       frp:
         on: {{ .Values.cbctf.k8s.frp.on }}
         frpc: {{ .Values.cbctf.k8s.frp.frpc | quote }}

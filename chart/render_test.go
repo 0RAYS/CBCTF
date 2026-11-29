@@ -327,11 +327,63 @@ func TestEmptyPolicyListsRemainLists(t *testing.T) {
 	}
 }
 
+func TestOperatorPullSecretReachesTheConfigTheRoleAndTheRuntimeWorkloads(t *testing.T) {
+	documents := render(t, "cbctf.k8s.image_pull_secret=registry-key")
+	for _, document := range documents {
+		if document["kind"] != "Secret" {
+			continue
+		}
+		name := document["metadata"].(map[string]any)["name"].(string)
+		if strings.HasPrefix(name, "ctf-cbctf") {
+			t.Fatalf("the chart created a Secret: %v", document["metadata"])
+		}
+	}
+	config := appConfig(t, documents)
+	k8s := config["k8s"].(map[string]any)
+	if k8s["image_pull_secret"] != "registry-key" {
+		t.Fatalf("the pull secret is not configured: %v", k8s["image_pull_secret"])
+	}
+	role := documentByKind(t, documents, "Role", "ctf-cbctf")
+	rules := role["rules"].([]any)
+	found := false
+	for _, rule := range rules {
+		rule := rule.(map[string]any)
+		if rule["resources"].([]any)[0] != "secrets" {
+			continue
+		}
+		names := rule["resourceNames"].([]any)
+		found = len(names) == 1 && names[0] == "registry-key"
+	}
+	if !found {
+		t.Fatalf("the Role does not grant access to the pull secret: %v", rules)
+	}
+	serviceAccount := documentByKind(t, documents, "ServiceAccount", "competition-runtime")
+	if serviceAccount["automountServiceAccountToken"] != false {
+		t.Fatal("runtime ServiceAccount mounts a token")
+	}
+	secrets, ok := serviceAccount["imagePullSecrets"].([]any)
+	if !ok || len(secrets) != 1 || secrets[0].(map[string]any)["name"] != "registry-key" {
+		t.Fatalf("runtime ServiceAccount pull secrets: %v", serviceAccount["imagePullSecrets"])
+	}
+}
+
 func TestRuntimeServiceAccountWithoutCredentials(t *testing.T) {
 	documents := render(t)
 	serviceAccount := documentByKind(t, documents, "ServiceAccount", "competition-runtime")
 	if _, ok := serviceAccount["imagePullSecrets"]; ok {
 		t.Fatal("runtime ServiceAccount has pull secrets without configured credentials")
+	}
+	config := appConfig(t, documents)
+	k8s := config["k8s"].(map[string]any)
+	if k8s["image_pull_secret"] != "" {
+		t.Fatalf("the pull secret is configured: %v", k8s["image_pull_secret"])
+	}
+	role := documentByKind(t, documents, "Role", "ctf-cbctf")
+	for _, rule := range role["rules"].([]any) {
+		rule := rule.(map[string]any)
+		if rule["resources"].([]any)[0] == "secrets" {
+			t.Fatalf("the Role grants access to secrets without a pull secret: %v", rule)
+		}
 	}
 }
 

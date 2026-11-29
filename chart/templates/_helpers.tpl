@@ -158,30 +158,25 @@ PostgreSQL service hostname
 {{- end }}
 
 {{/*
-Name of the Secret created from imageCredentials, empty when none are
-configured. Partial credentials fail the render.
-*/}}
-{{- define "cbctf.registrySecretName" -}}
-{{- $credentials := .Values.imageCredentials | default dict -}}
-{{- $registry := $credentials.registry | default "" -}}
-{{- $username := $credentials.username | default "" -}}
-{{- $password := $credentials.password | default "" -}}
-{{- if or $registry $username $password -}}
-  {{- if not (and $registry $username $password) -}}
-    {{- fail "imageCredentials requires registry, username and password" -}}
-  {{- end -}}
-  {{- printf "%s-registry" (include "cbctf.fullname" .) -}}
-{{- end -}}
-{{- end }}
-
-{{/*
-Pull secret list: the configured secrets plus the one created from
-imageCredentials.
+Pull secret list of the chart-managed Pods and of the runtime ServiceAccount.
+The operator-provided Secret carries the registry credentials, so it joins the
+list as well.
 */}}
 {{- define "cbctf.imagePullSecretList" -}}
 {{- $secrets := .Values.imagePullSecrets | default list -}}
-{{- with (include "cbctf.registrySecretName" .) -}}
-  {{- $secrets = append $secrets (dict "name" .) -}}
+{{- $operator := .Values.cbctf.k8s.image_pull_secret | default "" -}}
+{{- if $operator -}}
+  {{- $known := false -}}
+  {{- range $secrets -}}
+    {{- if kindIs "map" . -}}
+      {{- if eq (.name | default "") $operator -}}{{- $known = true -}}{{- end -}}
+    {{- else if eq (toString .) $operator -}}
+      {{- $known = true -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $known -}}
+    {{- $secrets = append $secrets (dict "name" $operator) -}}
+  {{- end -}}
 {{- end -}}
 {{- if $secrets -}}
 {{- toYaml $secrets | trim -}}

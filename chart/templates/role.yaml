@@ -18,7 +18,7 @@ rules:
   - apiGroups: [""]
     resources: ["configmaps"]
     verbs: ["create", "get", "list", "watch", "delete", "deletecollection"]
-{{- with (include "cbctf.registrySecretName" .) }}
+{{- with .Values.cbctf.k8s.image_pull_secret }}
   - apiGroups: [""]
     resources: ["secrets"]
     resourceNames: [{{ . | quote }}]
