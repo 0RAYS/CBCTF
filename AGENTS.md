@@ -29,6 +29,12 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Do not commit local runtime material: root `config.yaml`, `admin.yaml`, `docker-compose.yaml`, `build.sh`, `data/`, `logs/`, `uploads/`, and `frontend/dist/*` are gitignored.
 - Root `AGENTS.md` applies to the whole repository; subdirectory `AGENTS.md` files apply only inside their directories.
 
+## No Compatibility Or Migration Code
+
+- Never write compatibility, fallback or migration code into the project. Renamed or removed config keys, database columns, settings keys, API fields and routes stay gone; the codebase only speaks the new shape.
+- Deployments are migrated by hand: the operator updates the Helm values, the database rows and any stored data directly, and the new release then reads them as-is.
+- A change that renames or drops a setting may leave stale rows behind; clean them up in the database by hand instead of teaching the application to ignore them.
+
 ## Frontend
 
 - Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 26, ECharts 6, Monaco, and motion 12.
