@@ -55,7 +55,7 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 				}
 			}
 			xVolumes := make([]model.XVolume, 0)
-			fixedFlags := make([]model.XFixedFlag, 0)
+			declaredFlags := make([]model.XFlag, 0)
 			for _, flag := range challengeFlags {
 				if flag.Binding.PodKey != pod.Key || flag.Binding.ContainerKey != container.Key {
 					continue
@@ -71,8 +71,8 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 						Path:    flag.Binding.Target,
 						Content: flag.Value,
 					})
-				case model.FixedFlagBindingType:
-					fixedFlags = append(fixedFlags, model.XFixedFlag{
+				case model.DeclaredFlagBindingType:
+					declaredFlags = append(declaredFlags, model.XFlag{
 						Name:  flag.Binding.Target,
 						Value: flag.Value,
 					})
@@ -82,8 +82,8 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 			if len(xVolumes) > 0 {
 				extensions[model.XVolumesExtension] = xVolumes
 			}
-			if len(fixedFlags) > 0 {
-				extensions[model.XFixedFlagsExtension] = fixedFlags
+			if len(declaredFlags) > 0 {
+				extensions[model.XFlagExtension] = declaredFlags
 			}
 			if pod.Role != "" {
 				extensions[model.XRoleExtension] = pod.Role

@@ -152,6 +152,25 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 		if _, ok := service.Extensions[model.XRoleExtension]; ok && !rangeChallenge(project) {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-role requires an x-range topology", label))
 		}
+		if declared, ok := service.Extensions[model.XFlagExtension].([]model.XFlag); ok {
+			declaredNames := make(map[string]struct{})
+			for _, item := range declared {
+				flagName := strings.TrimSpace(item.Name)
+				if flagName == "" {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag name is required", label))
+				}
+				if _, ok := declaredNames[flagName]; ok {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag name %s must be unique", label, flagName))
+				}
+				declaredNames[flagName] = struct{}{}
+				if strings.TrimSpace(item.Value) == "" {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag %s value is required", label, flagName))
+				}
+				if !model.IsStaticFlagValue(item.Value) {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag %s only supports static flag", label, flagName))
+				}
+			}
+		}
 		if boot, ok := service.Extensions[model.XBootExtension].(model.XBoot); ok {
 			bootloader := strings.TrimSpace(boot.Bootloader)
 			if kubeVirt && bootloader != "" && bootloader != "bios" && bootloader != "efi" {
@@ -305,7 +324,7 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		model.XCloudInitExtension:  model.XCloudInit{},
 		model.XRangeExtension:      model.XRange{},
 		model.XRoleExtension:       "",
-		model.XFixedFlagsExtension: []model.XFixedFlag{},
+		model.XFlagExtension:       []model.XFlag{},
 		model.XModeExtension:       "",
 	})
 	if err != nil {
@@ -423,19 +442,19 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 				}
 			}
 		}
-		// 环境里自带的固定 flag,平台不注入,只按申明值判定答案。
-		if fixedFlags, ok := app.Extensions[model.XFixedFlagsExtension].([]model.XFixedFlag); ok {
-			for _, fixed := range fixedFlags {
-				if fixed.Name == "" || fixed.Value == "" {
+		// 环境里已经存在的 flag,平台不注入,只按申明值判定答案。
+		if declared, ok := app.Extensions[model.XFlagExtension].([]model.XFlag); ok {
+			for _, item := range declared {
+				if item.Name == "" || item.Value == "" {
 					continue
 				}
 				flagOptions = append(flagOptions, model.ChallengeFlag{
-					Value: fixed.Value,
+					Value: model.DeclaredFlagValue(item.Value),
 					Binding: model.FlagBinding{
 						PodKey:       podKey,
 						ContainerKey: containerKey,
-						Type:         model.FixedFlagBindingType,
-						Target:       fixed.Name,
+						Type:         model.DeclaredFlagBindingType,
+						Target:       item.Name,
 					},
 				})
 			}
@@ -748,7 +767,7 @@ func syncChallengeFlags(tx *gorm.DB, contest model.Contest, challenge model.Chal
 		if contest.ID == 0 {
 			continue
 		}
-		if ret := RerenderTeamFlagValues(tx, contest, old.ID, value); !ret.OK {
+		if ret := RerenderTeamFlagValues(tx, contest, old, value); !ret.OK {
 			return ret
 		}
 	}

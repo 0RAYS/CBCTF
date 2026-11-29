@@ -69,7 +69,7 @@ func buildVictimSpecSource(tx *gorm.DB, victim model.Victim, challenge model.Cha
 		TestMode:        !victim.TeamID.Valid,
 	}
 	for _, flag := range challenge.ChallengeFlags {
-		if !flag.Active || flag.IsFixed() {
+		if !flag.Active || flag.IsDeclared() {
 			continue
 		}
 		source.Flags = append(source.Flags, victimFlagSpec{
@@ -249,8 +249,8 @@ func buildVictimContainerSpec(template model.ChallengeContainerTemplate, flags [
 					file.Content = strings.ReplaceAll(file.Content, flag.Value, value)
 				}
 			}
-		case model.FixedFlagBindingType:
-			// 固定 flag 申明在环境里,平台不注入。
+		case model.DeclaredFlagBindingType:
+			// 申明 flag 已经在环境里,平台不注入。
 		default:
 			return model.VictimContainerSpec{}, model.FailRetVal(i18n.Model.ChallengeFlag.InvalidType, "ChallengeFlag", "type="+string(flag.Binding.Type), nil)
 		}

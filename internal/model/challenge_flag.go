@@ -28,6 +28,22 @@ func RenderFlagValue(value string) string {
 	return value
 }
 
+// 申明 flag 的取值必须与队伍无关,leet{} 与 uuid{} 会随队伍变化,不能用来申明。
+var declaredFlagDynamicTmpl = regexp.MustCompile(`(leet|uuid)\{.*?}`)
+
+// IsStaticFlagValue 判断取值是不是静态文本。
+func IsStaticFlagValue(value string) bool {
+	return !declaredFlagDynamicTmpl.MatchString(value)
+}
+
+// DeclaredFlagValue 取申明 flag 的取值,static{} 展开成花括号里的字面量,其余文本原样保留。
+func DeclaredFlagValue(value string) string {
+	if result := StaticFlagTmpl.FindAllStringSubmatch(value, 1); len(result) > 0 {
+		return result[0][1]
+	}
+	return value
+}
+
 type ScoreType uint
 
 const (
@@ -63,10 +79,10 @@ type ChallengeFlag struct {
 	BaseModel
 }
 
-// IsFixed 判断这个 flag 是申明在环境里的固定 flag。
-// 固定 flag 不由平台注入,答案就是申明值。
-func (c ChallengeFlag) IsFixed() bool {
-	return c.Binding.Type == FixedFlagBindingType
+// IsDeclared 判断这个 flag 是申明在环境里的 flag。
+// 申明 flag 不由平台注入,答案就是申明值。
+func (c ChallengeFlag) IsDeclared() bool {
+	return c.Binding.Type == DeclaredFlagBindingType
 }
 
 func (c ChallengeFlag) CalcScore(solvers int64) float64 {

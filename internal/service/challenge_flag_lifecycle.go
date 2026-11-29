@@ -37,7 +37,7 @@ func UpdateChallengeFlag(tx *gorm.DB, flag model.ChallengeFlag, form dto.UpdateC
 	if !ret.OK {
 		return ret
 	}
-	return RerenderTeamFlagValues(tx, contest, flag.ID, *form.Value)
+	return RerenderTeamFlagValues(tx, contest, flag, *form.Value)
 }
 
 // challengeContest 返回题目所属的比赛，题目不归属比赛时返回零值。
@@ -53,9 +53,9 @@ func challengeContest(tx *gorm.DB, challengeID uint) (model.Contest, model.RetVa
 }
 
 // RerenderTeamFlagValues 按新的 flag 模板重新渲染未解出队伍手里的答案，已解出的队伍保留原值。
-func RerenderTeamFlagValues(tx *gorm.DB, contest model.Contest, challengeFlagID uint, template string) model.RetVal {
+func RerenderTeamFlagValues(tx *gorm.DB, contest model.Contest, flag model.ChallengeFlag, template string) model.RetVal {
 	teamFlags, _, ret := db.InitTeamFlagRepo(tx).List(-1, -1, db.GetOptions{
-		Conditions: map[string]any{"challenge_flag_id": challengeFlagID},
+		Conditions: map[string]any{"challenge_flag_id": flag.ID},
 	})
 	if !ret.OK {
 		return ret
@@ -66,7 +66,8 @@ func RerenderTeamFlagValues(tx *gorm.DB, contest model.Contest, challengeFlagID 
 			continue
 		}
 		value := model.RenderFlagValue(template)
-		if prefix := contest.Prefix; prefix != "" {
+		// 申明 flag 的答案就是环境里已有的文本,不加比赛前缀。
+		if prefix := contest.Prefix; prefix != "" && !flag.IsDeclared() {
 			value = fmt.Sprintf("%s{%s}", prefix, value)
 		}
 		if teamFlag.Value == value {

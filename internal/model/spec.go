@@ -13,14 +13,14 @@ type FlagBindingType string
 const EnvFlagPrefix = "FLAG"
 
 const (
-	XVolumesExtension    = "x-volumes"
-	XKubeVirtExtension   = "x-kubevirt"
-	XBootExtension       = "x-boot"
-	XCloudInitExtension  = "x-cloudinit"
-	XRangeExtension      = "x-range"
-	XRoleExtension       = "x-role"
-	XFixedFlagsExtension = "x-fixed-flags"
-	XModeExtension       = "x-mode"
+	XVolumesExtension   = "x-volumes"
+	XKubeVirtExtension  = "x-kubevirt"
+	XBootExtension      = "x-boot"
+	XCloudInitExtension = "x-cloudinit"
+	XRangeExtension     = "x-range"
+	XRoleExtension      = "x-role"
+	XFlagExtension      = "x-flag"
+	XModeExtension      = "x-mode"
 )
 
 // ChallengeMode 容器题目的运行形态，由 compose 顶层的 x-mode 显式声明。
@@ -46,9 +46,9 @@ type XVolume struct {
 	Content string `yaml:"content"`
 }
 
-// XFixedFlag 申明环境里自带的一个固定 flag。
+// XFlag 申明环境里已经存在的一个 flag。
 // 平台不注入它,答案就是申明值,用于不支持注入 flag 的虚拟机等靶机。
-type XFixedFlag struct {
+type XFlag struct {
 	Name  string `yaml:"name" json:"name"`
 	Value string `yaml:"value" json:"value"`
 }
@@ -207,7 +207,7 @@ const (
 	EnvFlagBindingType           FlagBindingType = "env"
 	FileFlagBindingType          FlagBindingType = "file"
 	CloudInitFileFlagBindingType FlagBindingType = "cloudinit_file"
-	FixedFlagBindingType         FlagBindingType = "fixed"
+	DeclaredFlagBindingType      FlagBindingType = "declared"
 )
 
 type FlagBinding struct {
