@@ -40,10 +40,10 @@ func challengeMode(project *types.Project) (model.ChallengeMode, model.RetVal) {
 	}
 	mode := model.ChallengeMode(strings.TrimSpace(value))
 	switch mode {
-	case model.PodMode, model.VPCMode, model.VMMode:
+	case model.PodMode, model.VPCMode:
 		return mode, model.SuccessRetVal()
 	}
-	return "", invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s should be pod, vpc or vm", value))
+	return "", invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s should be pod or vpc", value))
 }
 
 func validateChallengeCompose(project *types.Project) model.RetVal {
@@ -144,10 +144,7 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 		kubeVirt, _ := service.Extensions[model.XKubeVirtExtension].(bool)
 		isGateway := name == gatewayKey
 		if kubeVirt && !mode.UsesVpc() {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires x-mode vpc or vm", label))
-		}
-		if mode.UsesVm() && !isGateway && !kubeVirt {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-mode vm requires x-kubevirt: true", label))
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires x-mode vpc", label))
 		}
 		if _, ok := service.Extensions[model.XRoleExtension]; ok && !rangeChallenge(project) {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-role requires an x-range topology", label))

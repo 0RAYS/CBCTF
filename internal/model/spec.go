@@ -31,15 +31,10 @@ const (
 	PodMode ChallengeMode = "pod"
 	// VPCMode 每个容器独占一个 Pod，挂在自定义网段上。
 	VPCMode ChallengeMode = "vpc"
-	// VMMode 每个节点是一台虚拟机。
-	VMMode ChallengeMode = "vm"
 )
 
 // UsesVpc 形态是否需要自定义网段。
-func (m ChallengeMode) UsesVpc() bool { return m == VPCMode || m == VMMode }
-
-// UsesVm 形态的节点是否是虚拟机。
-func (m ChallengeMode) UsesVm() bool { return m == VMMode }
+func (m ChallengeMode) UsesVpc() bool { return m == VPCMode }
 
 type XVolume struct {
 	Path    string `yaml:"path"`
