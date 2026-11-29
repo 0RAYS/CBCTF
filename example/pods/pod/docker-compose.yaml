@@ -24,7 +24,7 @@ services:
           LEVEL=hard
           SECRET=static{shared_secret}
           HINT=find the flag in /flag
-    x-kubevirt: false
+    x-isvm: false
     x-boot:
       bootloader: efi
       secure_boot: false
@@ -71,6 +71,6 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: example
       MYSQL_DATABASE: testdb
-    x-kubevirt: false
+    x-isvm: false
     x-boot:
       bootloader: bios

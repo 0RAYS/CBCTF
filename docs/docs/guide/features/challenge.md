@@ -47,14 +47,14 @@ CBCTF 支持三种题目类型，覆盖从传统静态题到复杂网络靶机�
 
 - 每队拥有独立的容器实例，互不干扰
 - 支持 Pod 网络模式（简单多容器）、VPC 网络模式（复杂网络拓扑）和 KubeVirt VM 模式
-- `docker-compose.yaml` 支持 service 级扩展字段 `x-kubevirt: true`，用于标记该 service 按 KubeVirt VM 配置处理；可配合
+- `docker-compose.yaml` 支持 service 级扩展字段 `x-isvm: true`，用于标记该 service 按 KubeVirt VM 配置处理；可配合
   `x-boot` 和 `x-cloudinit` 传递启动与 cloud-init 字段配置
 - flag 通过环境变量或文件 volume 注入容器
 - 需要 Kubernetes 集群（VPC 模式还需要 Kube-OVN + Multus，VM 模式还需要 KubeVirt）
 
 详见[动态靶机](./container)。
 
-环境本身包含复杂网络拓扑时，把容器题配置成[渗透靶场](./range)：平台给每队投放一份独立的拓扑实例，Flag 落在实例环境里，选手经平台跳板登录，实例用完即销毁。
+环境本身包含复杂网络拓扑时，把容器题配置成[渗透靶场](./range)：平台给每队投放一份独立的拓扑实例，Flag 落在实例环境里，选手从入口容器进入拓扑，实例用完即销毁。
 
 ## 题目测试模式
 

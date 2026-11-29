@@ -85,10 +85,10 @@ These guides are currently available in Chinese.
 
 Choose the network mode in the challenge's Compose configuration:
 
-| Mode    | Condition                      | Description                                                            |
+| Mode    | Declaration                    | Description                                                            |
 |---------|--------------------------------|------------------------------------------------------------------------|
-| **Pod** | No `networks` field configured | Uses the default network; containers can communicate directly          |
-| **VPC** | `networks` field is configured | Kube-OVN VPC network isolation; IP addresses must be assigned manually |
+| **Pod** | `x-mode: pod`                  | All services share one Pod; containers can communicate directly        |
+| **VPC** | `x-mode: vpc`                  | Kube-OVN VPC network isolation; one Pod per service, IP addresses must be assigned manually |
 
 ### Configuration Examples
 
@@ -99,7 +99,7 @@ version: '3'
 services:
   web:
     image: nginx:alpine
-    x-kubevirt: false
+    x-isvm: false
     ports:
       - "80:80"
 ```
@@ -115,7 +115,7 @@ services:
     # Use a bootable containerDisk image
     image: registry.example.com/challenges/vm-web:v1
     mem_limit: 512m
-    x-kubevirt: true
+    x-isvm: true
     x-boot:
       bootloader: efi
       secure_boot: false

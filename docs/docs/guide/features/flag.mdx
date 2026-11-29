@@ -105,7 +105,7 @@ x-mode: pod
 services:
   web:
     image: nginx:1.25
-    x-kubevirt: false
+    x-isvm: false
     x-volumes:
       - path: /flag
         content: uuid{}

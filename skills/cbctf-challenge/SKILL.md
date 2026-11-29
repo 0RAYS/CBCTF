@@ -13,8 +13,8 @@
 | 静态题目 | 附件 | 没有运行实例，只有附件或无附件 | Misc、Crypto 纯文件题 |
 | 动态附件 | Generator | 每队生成独立附件 ZIP，无运行实例 | Crypto、Reverse、Forensics |
 | 容器靶机（共享 Pod） | Victim | `x-mode: pod`，所有 service 合并进同一个 Pod，共享 `127.0.0.1` | Web、单机 Pwn、需要本地回环的题目 |
-| 容器靶机（VPC） | Victim | `x-mode: vpc`，每个 service 一个 Pod，挂在自定义网段上；需要完整 OS 的 service 写 `x-kubevirt: true` | 内网渗透、多机协作、网络题、需要完整 OS 的 Pwn / 二进制 |
-| 渗透靶场 | Range | 带 `x-range` 的多节点拓扑，玩家从平台跳板登录 | 攻防演练、长期在线靶机 |
+| 容器靶机（VPC） | Victim | `x-mode: vpc`，每个 service 一个 Pod，挂在自定义网段上；需要完整 OS 的 service 写 `x-isvm: true` | 内网渗透、多机协作、网络题、需要完整 OS 的 Pwn / 二进制 |
+| 渗透靶场 | Range | 带网段互通（`x-peers`）的多节点拓扑，选手从入口容器进入 | 攻防演练、长期在线靶机 |
 
 **形态由题目自己声明**，不再靠字段存在与否推断：compose 顶层必须写 `x-mode: pod | vpc`。缺失时平台直接拒绝保存并提示 `x-mode is required`。
 
@@ -30,10 +30,9 @@
 |----|------|------|
 | `x-mode` | 是 | 题目形态：`pod` / `vpc` |
 | `services` | 是 | 至少一个 service |
-| `networks` | vpc 必填 | 网段定义；pod 形态不允许（靶场题的接入网段除外） |
-| `x-range` | 靶场题必填 | 靶场调度与接入配置 |
+| `networks` | vpc 必填 | 网段定义；pod 形态不允许 |
 
-顶层只接受这四个块。写 `version:` 会被前端编辑器判为不支持的顶层字段，容器题目也不要写 `version`。
+顶层只接受这三个块。写 `version:` 会被前端编辑器判为不支持的顶层字段，容器题目也不要写 `version`。
 
 ### 2.2 service 支持的字段
 
@@ -41,10 +40,10 @@
 
 | 字段 | 说明 | 约束 |
 |------|------|------|
-| `image` | 容器镜像 | 必填（靶场跳板由平台补齐） |
+| `image` | 容器镜像 | 必填 |
 | `container_name` | 容器名 | 全题目唯一 |
 | `cpus` | CPU 配额 | 浮点数 |
-| `mem_limit` | 内存配额 | `256m`、`1g`；`x-kubevirt: true` 时必填 |
+| `mem_limit` | 内存配额 | `256m`、`1g`；`x-isvm: true` 时必填 |
 | `working_dir` | 工作目录 | 容器形态 |
 | `command` | 启动命令 | 容器形态 |
 | `environment` | 环境变量 | key 需符合 `[A-Za-z_][A-Za-z0-9_]*`；以 `FLAG` 开头的 key 是 flag 申明，见第三节 |
@@ -52,26 +51,23 @@
 | `networks` | 挂载的网段与静态 IP | vpc 形态必填 |
 | `x-volumes` | 注入文件 | `[{path, content}]`，path 为绝对路径 |
 | `x-flag` | 申明环境里已有的 flag | `[{name, value}]`，只支持静态取值，不注入环境，只用于判定 |
-| `x-kubevirt` | 该 service 是虚拟机 | `true`；只在 vpc 形态下可用 |
+| `x-isvm` | 该 service 是虚拟机 | `true`；只在 vpc 形态下可用 |
 | `x-boot` | 虚拟机引导 | `{bootloader: efi|bios, secure_boot: bool}` |
 | `x-cloudinit` | 虚拟机 cloud-init | 见 2.6 |
-| `x-role` | 靶场节点角色 | `node` / `router` / `gateway`，仅靶场题可用 |
 
 ### 2.3 三种形态的差异
 
-| | `pod` 共享 Pod | `vpc` 自定义网段 | `vm` 虚拟机 |
-|---|---|---|---|
-| Pod 数量 | 所有容器 1 个 Pod | 每个 service 1 个 Pod | 每个 service 1 台虚拟机 |
-| 网络 | 共享网络命名空间，`127.0.0.1` 互通 | Kube-OVN 网段 + Multus 静态 IP | 同 vpc，虚拟机网卡 |
-| 自定义网段 | 不允许 | 必填 | 必填 |
-| `x-kubevirt` | 不允许 | 可选（逐 service 开关） | 非跳板 service 必须为 `true` |
-| 端口 | 同 Pod 内端口号不能重复 | 各 Pod 独立 | 各虚拟机独立，端口声明不生效 |
-| 跨机访问 | 用 `127.0.0.1` | 用分配到的静态 IP | 用分配到的静态 IP |
+| | `pod` 共享 Pod | `vpc` 自定义网段 |
+|---|---|---|
+| Pod 数量 | 所有容器 1 个 Pod | 每个 service 1 个 Pod |
+| 网络 | 共享网络命名空间，`127.0.0.1` 互通 | Kube-OVN 网段 + Multus 静态 IP |
+| 自定义网段 | 不允许 | 必填 |
+| `x-isvm` | 不允许 | 可选（逐 service 开关） |
+| 端口 | 同 Pod 内端口号不能重复 | 各 Pod 独立，虚拟机的端口声明不生效 |
+| 跨机访问 | 用 `127.0.0.1` | 用分配到的静态 IP |
 
 **共享 Pod 形态下的端口唯一性**：所有容器共享一套网络，端口号在同一协议下不能重复，否则后端报
 `port %d conflicts with service %s in the shared pod`。
-
-**靶场跳板例外**：靶场题的 `x-range.gateway` service 是平台固定的跳板容器，它独占接入网段，不受形态约束（共享 Pod 形态的靶场题仍需在 `networks` 里声明接入网段）。
 
 ### 2.4 网段与地址规则
 
@@ -107,7 +103,7 @@ service 侧挂载：
 | IP 必须落在网段内 | `%s %s ipv4_address is outside subnet %s` |
 | IP 不能是网关地址 | `%s %s ipv4_address is the gateway address` |
 | IP 不能是网段地址或广播地址 | `%s %s ipv4_address is a reserved subnet address` |
-| 虚拟机必须填 MAC，MAC 全题目唯一 | `%s %s mac_address is required when x-kubevirt is true` / `must be unique` |
+| 虚拟机必须填 MAC，MAC 全题目唯一 | `%s %s mac_address is required when x-isvm is true` / `must be unique` |
 
 一个 service 可以挂多个网段（跨网段连通），但同一个网段不能在一个 service 里选两次。
 
@@ -127,11 +123,11 @@ service 侧挂载：
 - 协议只支持 `tcp`（默认）与 `udp`；`mode` 只支持 `ingress`。
 - 同一 service 内 `target` 不能重复；共享 Pod 形态下跨 service 也不能重复。
 - 虚拟机的端口不参与校验，也不对外暴露。
-- 容器题目（非靶场题）只要存在非虚拟机 service，就**至少要暴露一个端口**，否则报 `Container challenges must expose at least one port`。靶场题与全虚拟机题目没有这个要求。
+- 只要存在非虚拟机 service，就**至少要暴露一个端口**，否则报 `Container challenges must expose at least one port`。全虚拟机题目没有这个要求。
 
 ### 2.6 cloud-init 字段
 
-只有虚拟机（`x-kubevirt: true`）能写 `x-cloudinit`：
+只有虚拟机（`x-isvm: true`）能写 `x-cloudinit`：
 
 ```yaml
     x-cloudinit:
@@ -198,59 +194,31 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
 
 ## 四、渗透靶场（Range）
 
-靶场题在 compose 顶层加 `x-range`，平台按普通容器题的流程给每队投放一份独立的拓扑实例，玩家通过平台跳板登录。
+靶场题是容器题的一种形态：多网段拓扑，每队投放一份独立实例，实例用完即销毁。平台不再提供固定的跳板容器，选手从作者自己写的入口容器进入拓扑，入口容器按普通容器的端口暴露规则处理（NodePort 或 FRP）。
 
-### 4.1 x-range 字段
+### 4.1 网段互通：网段上的 x-peers
 
-| 字段 | 说明 | 默认 |
-|------|------|------|
-| `gateway` | 玩家跳板对应的 service 名 | 必填 |
-| `access_network` | 玩家接入网段名 | 省略时取网关唯一的网段 |
-| `ssh_user` | 跳板登录用户 | `ctfer` |
-| `routes` | 网段间三层互通关系 `[{from, to}]`，双向 | 无 |
-
-互通是逐跳的：接入网段只连到 `internal` 时，选手到第三个网段要经 `internal` 转发；接入网段没有和任何网段互通、而节点又不在接入网段上，平台会拒绝这份配置（`x-range access network %s must be connected by a route`）。
-
-### 4.2 节点角色（service 的 x-role）
-
-| 角色 | 含义 |
-|------|------|
-| `node` | 普通靶机节点（省略 `x-role` 时的默认值） |
-| `router` | 路由节点，配合 `routes` 打通网段 |
-| `gateway` | 玩家跳板 service，只有它可以出现在 `x-range.gateway` |
-
-跳板角色由 `x-range.gateway` 指向的 service 自动获得，写不写 `x-role: gateway` 都行；给别的 service 写 `x-role: gateway` 会报 `service %s has the gateway role but x-range gateway is %s`。
-
-`x-role` 只能出现在靶场题里，否则后端报 `%s x-role requires an x-range topology`。
-
-### 4.3 跳板是平台固定容器
-
-跳板不是普通业务容器：平台用固定镜像创建它，作者只决定**接入网段与静态地址**，镜像留空即可（平台按 `k8s.range.jumper_image` 补齐），端口也不用写（跳板的 SSH 端口固定 22）。跳板 service 上的 `ports` 会被忽略。
+互通写在网段自己身上，列出它要连的对端网段：
 
 ```yaml
 x-mode: vpc
-x-range:
-  gateway: jumper
-  access_network: access
-  ssh_user: ctfer
-  routes:
-    - from: internal
-      to: dmz
-
 services:
-  jumper:
-    # 镜像与端口都不用写：镜像由平台补上，SSH 端口固定 22
+  entry:
+    image: docker.0rays.club/cbctf/vuln-app:1.0
+    ports:
+      - mode: ingress
+        target: 8080
+        published: entry
+        protocol: tcp
     networks:
       access:
         ipv4_address: 192.168.99.254
-    x-role: gateway
 
   web:
     image: docker.0rays.club/cbctf/vuln-app:1.0
     networks:
       internal:
         ipv4_address: 10.10.0.2
-    x-role: node
 
 networks:
   access:
@@ -258,6 +226,8 @@ networks:
       config:
         - subnet: 192.168.99.0/24
           gateway: 192.168.99.1
+    x-peers:
+      - internal
   internal:
     ipam:
       config:
@@ -265,16 +235,46 @@ networks:
           gateway: 10.10.0.1
 ```
 
-玩家拿到的是跳板的 SSH 地址、登录用户与平台下发的私钥；题目环境里的 flag 与凭据按普通容器题目注入，跳板本身是干净的 SSH 容器。
+规则：
 
-靶场题的节点可以两种写法二选一：
+| 规则 | 报错 |
+|------|------|
+| 对端网段必须已定义 | `network %s x-peers references undefined network %s` |
+| 不能指向自己 | `network %s x-peers must not reference itself` |
 
-- **各自选网段**：每个节点挂自己的网段，跨网段靠 `x-range.routes` 声明互通；
-- **全部共享一个 Pod**：节点都不选网段时，平台把它们合并进同一个 Pod，容器之间走 `127.0.0.1`，选手经集群网络访问。
+互通是双向的，两侧都写时只算一条。互通是逐跳的：`access` 只连到 `internal` 时，选手到第三个网段要经 `internal` 转发；没有声明互通的网段之间一律不通。
+
+只要题目里有一个网段声明了 `x-peers`，平台就按靶场题处理这份 compose：实例是 `kind=range`，互通网段互相放行路由与策略，拓扑节点之间不按「网络策略」的 peers 放行。
+
+### 4.2 节点写法二选一
+
+- **各自选网段**：每个节点挂自己的网段，跨网段靠 `x-peers` 声明互通；
+- **全部共享一个 Pod**：节点都不选网段时，平台把它们合并进同一个 Pod，容器之间走 `127.0.0.1`，此时没有网段也没有 `x-peers`。
 
 只选一部分节点（有的选网段、有的不选）会被平台拒绝；虚拟机需要网卡，不能落在共享 Pod 里。虚拟机节点的端口不对外暴露，出题人写的端口声明会被忽略。
 
----
+### 4.3 入口容器
+
+入口容器就是普通的业务容器：
+
+- 镜像自己写，平台不补；
+- 端口自己写，平台按普通容器题的规则开 NodePort 或走 FRP；
+- 登录凭据自己写在环境里（口令、密钥），平台不生成 SSH 密钥对。
+
+```yaml
+x-mode: vpc
+services:
+  entry:
+    image: docker.0rays.club/cbctf/entry:latest
+    ports:
+      - mode: ingress
+        target: 22
+        published: ssh
+        protocol: tcp
+    networks:
+      access:
+        ipv4_address: 192.168.99.254
+```
 
 ## 五、网络策略（NetworkPolicy）
 
@@ -293,7 +293,7 @@ networks:
 
 - **出站默认全禁**：没有匹配的放行条目时容器出不去（入站不受影响）。
 - `allow_internet` 放行公网时会扣掉私网与保留网段（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`100.64.0.0/10` 等）以及本实例自己的网段；要访问私网地址得用 `egress_cidrs` 或 `to` 显式放行。
-- 容器所在网段、`x-range.routes` 声明互通的三层网段、声明过的 peers 始终互通。
+- 容器所在网段、网段上用 `x-peers` 声明互通的三层网段、声明过的 peers 始终互通。
 - `peers` 是对称的：任一侧声明就双向生效。
 - 入站默认放行集群外部的访问；填了 `from` 就只有这些来源能进。
 
@@ -307,7 +307,6 @@ networks:
 |------|------|----------|------|
 | `capture` | rustnet 抓包 sidecar，采集靶机流量供平台分析 | `k8s.capture` | 靶机 Pod 的第一个容器 |
 | `frpc` + `nginx` | FRP 暴露，TCP 走 nginx 转发 | `k8s.frp.frpc` / `k8s.frp.nginx` | 独立的 `frpc-<victimID>` Pod |
-| `ssh` (+ `capture` / `frpc` / `nginx`) | 靶场玩家跳板 | `k8s.range.jumper_image` | 独立的 `rgt-<victimID>-<hash>` Pod |
 | `generator-install` | 平台生成器运行时（init 容器） | `k8s.generator_image` | 生成器 Pod 的 init 容器 |
 
 生成器题目的**业务容器镜像**是题目字段 `generator_image`，与平台运行时的 `k8s.generator_image` 不是一回事：前者是作者自己的镜像，后者是平台注入的运行时。
@@ -319,15 +318,14 @@ k8s.capture              # 抓包 sidecar 镜像
 k8s.capture_enabled      # 是否抓包
 k8s.generator_image      # 生成器运行时镜像
 k8s.generator_pool_size  # 生成器实例池大小
-k8s.range.jumper_image   # 玩家跳板镜像
 k8s.frp.on               # 是否启用 FRP 暴露
 k8s.frp.frpc / k8s.frp.nginx
 k8s.frp.frps[]           # frps 地址、端口、token、端口区间
 ```
 
-上面的键都能在系统配置页改；`k8s.range.node_concurrency`、`k8s.range.ready_timeout` 只能在配置文件里改。
+上面的键都能在系统配置页改；`k8s.range.ready_timeout` 只能在配置文件里改。
 
-作者只负责写自己业务容器的字段；镜像、FRP、抓包、跳板都由平台按系统配置决定。
+作者只负责写自己业务容器的字段；镜像、FRP、抓包都由平台按系统配置决定。
 
 ---
 
@@ -407,12 +405,9 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | 位置 | 行为 |
 |------|------|
 | 顶部形态选择 | `pod` / `vpc` 两个按钮，切换后立即重算字段与校验 |
-| `pod` 形态 | 不显示网段选择与虚拟机开关；表单保存时只输出跳板用到的网段 |
+| `pod` 形态 | 不显示网段选择与虚拟机开关；表单保存时清空网段 |
 | `vpc` 形态 | 每个 service 可选网段、填 IP；虚拟机开关按 service 显示，勾上的 service 按 KubeVirt 虚拟机创建 |
-| 网段定义区 | 只有 vpc 形态出现 |
-| 靶场配置区 | 只有 vpc 形态出现，启用 `x-range` 后显示 `gateway`、`access_network`、`ssh_user`、路由表 |
-
-共享 Pod 形态的靶场题没有表单可用，只能在 YAML 视图里写 `x-range` 与接入网段。
+| 网段定义区 | 只有 vpc 形态出现，每个网段可填它要连通的对端网段 |
 
 表单保存时会把形态写进 YAML 顶层的 `x-mode`。编辑器比后端更严：未知字段、`version:` 这类顶层块会先在前端被判为不支持。
 
@@ -426,7 +421,7 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 
 ```
 1. 判断形态：单机同网络 → pod；多机隔离或需要完整 OS → vpc
-2. 写 compose：x-mode → services → networks（vpc 或靶场）
+2. 写 compose：x-mode → services → networks（vpc 才写）
 3. 每个 service 填 image / 资源 / 端口 / flag
 4. 按需配网络策略（默认出站全禁，需要出网就显式放行）
 5. 本地用 docker compose 起一遍，确认端口与 flag 逻辑
@@ -476,9 +471,9 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 - [ ] 共享 Pod 形态：跨 service 的端口号不重复
 - [ ] vpc 形态：每个 service 选了网段并填了 IP；IP 在网段内、不是网关、不是网段/广播地址、同一网段内不重复
 - [ ] 网段之间不重叠，gateway 在自己网段内且唯一
-- [ ] 虚拟机（`x-kubevirt: true`）填了唯一且合法的 MAC，并写了 `mem_limit`
+- [ ] 虚拟机（`x-isvm: true`）填了唯一且合法的 MAC，并写了 `mem_limit`
 - [ ] flag 模板拼写正确：`static{}` / `leet{}` / `uuid{}`；环境变量里以 `FLAG` 开头的 key 是 flag 申明
-- [ ] 靶场题：写了 `x-range`，`gateway` 指向存在的 service，接入网段已定义，网段之间有互通路由
+- [ ] 靶场题：网段之间用 `x-peers` 声明互通，对端网段都已定义，没有自环
 - [ ] 需要出网的容器显式放行了出站（默认出站全禁）
 - [ ] 生成器镜像里有可执行的 `/root/run.sh`，附件写到 `/root/mnt/attachments/{team_id}.zip`
 
@@ -491,10 +486,10 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | `x-mode is required` | compose 顶层补 `x-mode: pod\|vpc` |
 | `x-mode %s should be pod or vpc` | 形态取值非法 |
 | `x-mode %s requires custom networks` | vpc 形态要在顶层声明 `networks` |
-| `x-mode pod does not allow custom networks` | 共享 Pod 形态删掉自定义网段（靶场题的接入网段除外） |
+| `x-mode pod does not allow custom networks` | 共享 Pod 形态删掉自定义网段 |
 | `x-mode pod does not allow a service to select a network` | 共享 Pod 形态的 service 不能选网段 |
-| `%s x-kubevirt requires x-mode vpc` | 共享 Pod 形态不能有虚拟机 |
-| `%s mem_limit is required when x-kubevirt is true` | 虚拟机要写内存配额 |
+| `%s x-isvm requires x-mode vpc` | 共享 Pod 形态不能有虚拟机 |
+| `%s mem_limit is required when x-isvm is true` | 虚拟机要写内存配额 |
 | `%s bootloader should be bios or efi` | `x-boot.bootloader` 只能填 `bios` 或 `efi` |
 | `Container challenges must expose at least one port` | 至少给一个非虚拟机 service 声明端口 |
 | `%s port target is required` | 端口缺 `target` |
@@ -508,11 +503,6 @@ with zipfile.ZipFile(f"/root/mnt/attachments/{team_id}.zip", "w", zipfile.ZIP_DE
 | `%s %s ipv4_address is outside subnet %s` | IP 不在网段内 |
 | `%s %s ipv4_address is the gateway address` | IP 用了网关地址 |
 | `%s %s ipv4_address is a reserved subnet address` | IP 用了网段或广播地址 |
-| `%s %s mac_address is required when x-kubevirt is true` | 虚拟机要填 MAC |
-| `%s x-role requires an x-range topology` | `x-role` 只能出现在靶场题 |
-| `service %s has the gateway role but x-range gateway is %s` | `x-role: gateway` 只属于 `x-range.gateway` 指到的 service |
-| `x-range gateway %s is not a defined service` | `x-range.gateway` 指向的 service 不存在 |
-| `x-range gateway %s must not run as a virtual machine` | 跳板不能是虚拟机 |
-| `x-range access_network is required when the gateway has more than one network` | 跳板挂了多个网段时要显式写 `access_network` |
-| `x-range access network %s must be connected by a route` | 接入网段没有和节点所在网段互通 |
-| `x-range route %s to %s is duplicated` | 同一对网段重复声明了路由 |
+| `%s %s mac_address is required when x-isvm is true` | 虚拟机要填 MAC |
+| `network %s x-peers references undefined network %s` | `x-peers` 指到的网段没有定义 |
+| `network %s x-peers must not reference itself` | `x-peers` 不能指向自己所在的网段 |

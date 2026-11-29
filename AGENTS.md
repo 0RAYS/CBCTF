@@ -70,8 +70,8 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 
 ## CTF/Kubernetes Domain Rules
 
-- Dynamic container modes are inferred from compose YAML: no `networks` field means shared Pod network; `networks` means Kube-OVN VPC mode with static IPs; `x-kubevirt: true` enables VM-backed services.
-- Compose parsing uses `compose-go` with known extensions from `internal/model/spec.go` (`x-volumes`, `x-kubevirt`, `x-boot`, `x-cloudinit`); preserve those names in challenge YAML examples.
+- Dynamic container modes are declared by compose YAML: `x-mode: pod` means a shared Pod network, `x-mode: vpc` means Kube-OVN VPC mode with static IPs; `x-isvm: true` enables VM-backed services.
+- Compose parsing uses `compose-go` with known extensions from `internal/model/spec.go` (`x-volumes`, `x-isvm`, `x-boot`, `x-cloudinit`, `x-peers`, `x-flag`, `x-mode`); preserve those names in challenge YAML examples. `x-peers` lives on a network and lists its peer networks.
 - Dynamic attachment generators must provide `sleep` and `unzip`, run `/root/run.sh <team_id> <base64_encoded_flags>`, and write `/root/mnt/attachments/{id}.zip`.
 - Flag raw forms are `static{...}`, `leet{...}`, and `uuid{}`; leet mutation is implemented in `internal/utils/flag.go`.
 - Platform runtime depends on PostgreSQL, Valkey, Kubernetes, Kube-OVN, Multus, and optionally KubeVirt/FRP; the Helm chart in `chart/` deploys app, PostgreSQL 17, and Valkey 9 through the upstream `valkey` chart at `https://valkey.io/valkey-helm/`.

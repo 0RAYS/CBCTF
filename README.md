@@ -82,10 +82,10 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
 创建容器题时，通过 Compose 配置选择网络模式：
 
-| 模式      | 判断条件              | 说明                              |
+| 模式      | 声明方式              | 说明                              |
 |---------|-------------------|---------------------------------|
-| **Pod** | 未配置 `networks` 字段 | 使用默认网络，容器间可直接通信                 |
-| **VPC** | 配置了 `networks` 字段 | 基于 Kube-OVN 的 VPC 网络隔离，需手动指定 IP |
+| **Pod** | `x-mode: pod`     | 所有 service 合并进一个 Pod，容器间可直接通信        |
+| **VPC** | `x-mode: vpc`     | 基于 Kube-OVN 的 VPC 网络隔离，每个 service 一个 Pod，需手动指定 IP |
 
 ### 配置示例
 
@@ -96,7 +96,7 @@ version: '3'
 services:
   web:
     image: nginx:alpine
-    x-kubevirt: false
+    x-isvm: false
     ports:
       - "80:80"
 ```
@@ -112,7 +112,7 @@ services:
     # 使用可启动的 containerDisk 镜像
     image: registry.example.com/challenges/vm-web:v1
     mem_limit: 512m
-    x-kubevirt: true
+    x-isvm: true
     x-boot:
       bootloader: efi
       secure_boot: false

@@ -106,7 +106,7 @@ services:
     # 替换为自行制作的可启动 containerDisk 镜像，普通 nginx 镜像不能启动虚拟机
     image: registry.example.com/challenges/vm-web:v1
     mem_limit: 512m
-    x-kubevirt: true
+    x-isvm: true
     x-boot:
       bootloader: efi
       secure_boot: false
