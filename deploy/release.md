@@ -1,0 +1,71 @@
+> For AI agents: the complete documentation index is available at /llms.txt, the full documentation bundle is available at /llms-full.txt.
+
+# 发布与版本
+
+CBCTF 的日常推送只更新 `latest` 镜像；发布（release）会额外产出一份不可变的镜像和一个带版本号的 Chart，
+让部署方可以固定在某个确定的版本上。
+
+## 何时发布
+
+发布是一个可部署的批次，需要同时满足：
+
+- 改动已在目标集群验证通过，题目创建、靶机启动、附件生成等主流程可用；
+- 涉及的数据库改动已经由运维手工完成并验证，发布本身不携带任何迁移代码；
+- 文档已同步，破坏性改动在发布说明中写明；
+- Chart 变更已经 bump 版本号。
+
+日常修复不必发布，`latest` 镜像已经包含它们。只有需要给部署方一个可固定、可回滚的版本时才发布。
+
+## 版本号规则
+
+版本号遵循语义化版本 `0.MINOR.PATCH`，`0` 表示项目尚未承诺稳定的公开 API，破坏性改动允许出现在 `MINOR` 递增中。
+
+| 改动类型                    | 版本变化                 |
+| ----------------------- | -------------------- |
+| 新功能                     | `MINOR` 递增           |
+| 缺陷修复                    | `PATCH` 递增           |
+| 重构且行为不变                 | `PATCH` 递增           |
+| 文档、测试、构建改动              | `PATCH` 递增           |
+| 删除或改名了配置项、数据库列、设置键、接口字段 | `MINOR` 递增，并在发布说明中列出 |
+
+版本号在 `chart/Chart.yaml` 中同时写两处：`version` 是 Chart 版本，`appVersion` 是应用镜像标签，必须一起改。
+
+## 发布产物
+
+一次发布包含：
+
+| 产物                 | 位置                                 |
+| ------------------ | ---------------------------------- |
+| 不可变镜像              | `ghcr.io/0rays/cbctf:v<版本号>`       |
+| Chart 包            | Helm 仓库 `https://cbctf.0rays.club` |
+| Git 标签与 Release 说明 | `cbctf-<版本号>`                      |
+
+Chart 默认使用 `appVersion` 作为镜像标签，因此发布后部署方拿到的 Chart 会固定在对应的镜像上，
+不再跟随 `latest` 漂移。生成器镜像 `ghcr.io/0rays/cbctf-generator` 独立发布，仍使用 `latest`，不受平台版本约束。
+
+## 发布流程
+
+1. 在 `chart/Chart.yaml` 中 bump `version` 与 `appVersion`，例如 `0.1.0` 与 `v0.1.0`；
+2. 提交并推送到 `main`，提交信息使用 `chore(release): <版本号>`；
+3. 流水线构建并推送 `v<版本号>` 镜像，随后发布 Chart；
+4. 确认 Helm 仓库中出现新版本后再通知部署方。
+
+Chart 版本号必须变化：Chart 发布流水线会跳过已发布的版本，版本号没变就不会产出任何东西。
+
+## 升级与回滚
+
+升级时指定版本，Chart 会拉取对应的不可变镜像：
+
+```bash
+helm repo update
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.1.0 --wait --timeout 10m
+```
+
+回滚到上一个版本：
+
+```bash
+helm history cbctf -n cbctf
+helm rollback cbctf <修订号> -n cbctf --wait --timeout 10m
+```
+
+Chart 升级不会执行任何数据库迁移。回滚只切换镜像和 Chart，涉及数据库列或设置键的改动需要运维手工处理。
