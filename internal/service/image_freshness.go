@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	"CBCTF/internal/k8s"
 	"CBCTF/internal/log"
@@ -18,6 +20,13 @@ const (
 	ImageFreshnessOutdated = "outdated"
 	ImageFreshnessUnknown  = "unknown"
 )
+
+// imageDigestTTL keeps the digests a registry serves for an image.
+const imageDigestTTL = 30 * time.Minute
+
+// imageDigestFailureTTL keeps a failed registry lookup short, so an
+// unreachable registry does not slow down every page load.
+const imageDigestFailureTTL = 5 * time.Minute
 
 // ImageFreshness reports for every node and image whether the node holds the
 // image the registry currently serves. A tag can point to a new image without
@@ -82,8 +91,11 @@ func remoteDigests(ctx context.Context, images []string) map[string][]string {
 
 // remoteImageDigests returns the digests of an image, cached for a while.
 func remoteImageDigests(ctx context.Context, image string, auth map[string]registry.Credentials) ([]string, error) {
-	cached, err := redis.LoadImageDigests(ctx, image)
-	if err == nil && len(cached) > 0 {
+	cached, found, err := redis.LoadImageDigests(ctx, image)
+	if err == nil && found {
+		if len(cached) == 0 {
+			return nil, fmt.Errorf("the registry of %s was unreachable", image)
+		}
 		return cached, nil
 	}
 	host, err := registry.Host(image)
@@ -92,9 +104,13 @@ func remoteImageDigests(ctx context.Context, image string, auth map[string]regis
 	}
 	digests, err := registry.Digests(ctx, image, auth[host])
 	if err != nil {
+		// 仓库不可达时短暂记住这次失败, 免得每次打开页面都等一次超时。
+		if saveErr := redis.SaveImageDigests(ctx, image, nil, imageDigestFailureTTL); saveErr != nil {
+			log.Logger.Warningf("Failed to cache the unreachable registry of %s: %v", image, saveErr)
+		}
 		return nil, err
 	}
-	if err := redis.SaveImageDigests(ctx, image, digests); err != nil {
+	if err := redis.SaveImageDigests(ctx, image, digests, imageDigestTTL); err != nil {
 		log.Logger.Warningf("Failed to cache the remote digest of %s: %v", image, err)
 	}
 	return digests, nil

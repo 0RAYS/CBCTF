@@ -36,7 +36,7 @@ var acceptTypes = strings.Join([]string{
 }, ", ")
 
 // httpClient talks to the registries.
-var httpClient = &http.Client{Timeout: 20 * time.Second}
+var httpClient = &http.Client{Timeout: 10 * time.Second}
 
 // Host returns the host the manifest API of an image lives on.
 func Host(image string) (string, error) {

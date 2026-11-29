@@ -116,35 +116,34 @@ func mergeNodeDetection(cached model.NodeImageDetection, node model.NodeImageDet
 	return merged
 }
 
-// imageDigestTTL keeps the digests a registry serves for an image for a while.
-const imageDigestTTL = 30 * time.Minute
-
 // imageDigestKeyTmpl addresses the digests of one image in its registry.
 const imageDigestKeyTmpl = "images:remote:%s"
 
-// LoadImageDigests returns the digests the registry served for an image.
-func LoadImageDigests(ctx context.Context, image string) ([]string, error) {
+// LoadImageDigests returns the digests the registry served for an image. The
+// second return value tells whether the cache knows the image at all, an empty
+// list means the registry was unreachable when the cache was written.
+func LoadImageDigests(ctx context.Context, image string) ([]string, bool, error) {
 	data, err := RDB.Get(ctx, fmt.Sprintf(imageDigestKeyTmpl, image)).Bytes()
 	if errors.Is(err, redis.Nil) {
-		return nil, nil
+		return nil, false, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	var digests []string
 	if err := json.Unmarshal(data, &digests); err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return digests, nil
+	return digests, true, nil
 }
 
 // SaveImageDigests stores the digests the registry serves for an image.
-func SaveImageDigests(ctx context.Context, image string, digests []string) error {
+func SaveImageDigests(ctx context.Context, image string, digests []string, ttl time.Duration) error {
 	data, err := json.Marshal(digests)
 	if err != nil {
 		return err
 	}
-	return RDB.Set(ctx, fmt.Sprintf(imageDigestKeyTmpl, image), data, imageDigestTTL).Err()
+	return RDB.Set(ctx, fmt.Sprintf(imageDigestKeyTmpl, image), data, ttl).Err()
 }
 
 // nodeImageStates maps every image of one node to its detected state.
