@@ -55,7 +55,7 @@
 | `x-boot` | 虚拟机引导 | `{bootloader: efi|bios, secure_boot: bool}` |
 | `x-cloudinit` | 虚拟机 cloud-init | 见 2.6 |
 
-### 2.3 三种形态的差异
+### 2.3 两种形态的差异
 
 | | `pod` 共享 Pod | `vpc` 自定义网段 |
 |---|---|---|
@@ -305,25 +305,25 @@ services:
 
 | 容器 | 作用 | 镜像来自 | 位置 |
 |------|------|----------|------|
-| `capture` | rustnet 抓包 sidecar，采集靶机流量供平台分析 | `k8s.capture` | 靶机 Pod 的第一个容器 |
+| `capture` | rustnet 抓包 sidecar，采集靶机流量供平台分析 | `k8s.capture.image` | 靶机 Pod 的第一个容器 |
 | `frpc` + `nginx` | FRP 暴露，TCP 走 nginx 转发 | `k8s.frp.frpc` / `k8s.frp.nginx` | 独立的 `frpc-<victimID>` Pod |
-| `generator-install` | 平台生成器运行时（init 容器） | `k8s.generator_image` | 生成器 Pod 的 init 容器 |
+| `generator-install` | 平台生成器运行时（init 容器） | `k8s.generator.image` | 生成器 Pod 的 init 容器 |
 
-生成器题目的**业务容器镜像**是题目字段 `generator_image`，与平台运行时的 `k8s.generator_image` 不是一回事：前者是作者自己的镜像，后者是平台注入的运行时。
+生成器题目的**业务容器镜像**是题目字段 `generator_image`，与平台运行时的 `k8s.generator.image` 不是一回事：前者是作者自己的镜像，后者是平台注入的运行时。
 
 相关系统配置项既在配置文件里给默认值，也能在系统配置页改；**运行时以系统配置页（数据库 settings）为准**，改 configmap 不生效。
 
 ```
-k8s.capture              # 抓包 sidecar 镜像
-k8s.capture_enabled      # 是否抓包
-k8s.generator_image      # 生成器运行时镜像
-k8s.generator_pool_size  # 生成器实例池大小
-k8s.frp.on               # 是否启用 FRP 暴露
+k8s.capture.image          # 抓包 sidecar 镜像
+k8s.capture.enabled        # 是否抓包
+k8s.generator.image        # 生成器运行时镜像
+k8s.generator.pool_size    # 生成器实例池大小
+k8s.victim.timeout.pod     # Pod 形态靶机就绪时限,秒
+k8s.victim.timeout.vpc     # VPC 与靶场形态靶机就绪时限,秒
+k8s.frp.on                 # 是否启用 FRP 暴露
 k8s.frp.frpc / k8s.frp.nginx
-k8s.frp.frps[]           # frps 地址、端口、token、端口区间
+k8s.frp.frps[]             # frps 地址、端口、token、端口区间
 ```
-
-上面的键都能在系统配置页改；`k8s.range.ready_timeout` 只能在配置文件里改。
 
 作者只负责写自己业务容器的字段；镜像、FRP、抓包都由平台按系统配置决定。
 
@@ -335,7 +335,7 @@ k8s.frp.frps[]           # frps 地址、端口、token、端口区间
 
 平台为每道生成器题目创建一个常驻 Pod，并往作者的镜像里注入生成器运行时：
 
-- init 容器把 `k8s.generator_image` 里的 `/app/generator` 安装到 Pod 的 `/generator/generator`；
+- init 容器把 `k8s.generator.image` 里的 `/app/generator` 安装到 Pod 的 `/generator/generator`；
 - 业务容器以 `/generator/generator` 为命令启动（平台会覆盖镜像自己的 CMD/ENTRYPOINT），工作目录 `/root`，环境变量 `CBCTF_GENERATOR_TOKEN`，就绪探针 `GET /ready`（8080 端口）；
 - `/root/mnt` 挂 NFS（挂的是 `challenges/{id}` 子目录），`/root/mnt/attachments` 是单独的 emptyDir 输出目录。
 
