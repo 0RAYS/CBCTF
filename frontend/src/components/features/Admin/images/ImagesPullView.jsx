@@ -7,7 +7,7 @@ import ImagePullSummary from '@/components/features/Admin/images/ImagePullSummar
 import ImageTargetSelection from '@/components/features/Admin/images/ImageTargetSelection';
 import ManualImagePull from '@/components/features/Admin/images/ManualImagePull';
 import NodeImageInventory from '@/components/features/Admin/images/NodeImageInventory';
-import { formatDetectionTime } from '@/components/features/Admin/images/imageModel';
+import { coverageCounts, formatDetectionTime } from '@/components/features/Admin/images/imageModel';
 
 export default function ImagesPullView({ scope, loading, onRefresh, ...props }) {
   const { t, i18n } = useTranslation();
@@ -56,6 +56,7 @@ export default function ImagesPullView({ scope, loading, onRefresh, ...props }) 
         nodeCount={props.nodes.length}
         targetCount={props.targetImages.length}
         imageCount={props.allImages.length}
+        coverage={coverageCounts(props.nodes, props.targetImages)}
         pullPolicy={props.pullPolicy}
         onPullPolicyChange={props.onPullPolicyChange}
       />

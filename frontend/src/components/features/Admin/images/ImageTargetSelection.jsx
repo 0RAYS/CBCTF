@@ -1,7 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { IconCheck, IconDownload, IconSearch } from '@tabler/icons-react';
 import { Button, Card, Chip, EmptyState, Input } from '@/components/common';
-import { buildTargetKey, imageState, selectableTargetKeys } from '@/components/features/Admin/images/imageModel';
+import {
+  buildTargetKey,
+  imageCoverage,
+  IMAGE_COVERAGE_COLORS,
+  imageState,
+  selectableTargetKeys,
+} from '@/components/features/Admin/images/imageModel';
 
 export default function ImageTargetSelection({
   scopeKey,
@@ -67,7 +73,15 @@ export default function ImageTargetSelection({
           <div className="max-h-130 overflow-y-auto pr-1 space-y-2">
             {filteredTargetImages.map((imageName) => (
               <div key={imageName} className="rounded-md border border-neutral-300/20 bg-black/20 p-3">
-                <div className="break-all text-sm font-mono text-neutral-50 mb-3">{imageName}</div>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="break-all text-sm font-mono text-neutral-50">{imageName}</span>
+                  <Chip
+                    label={t(`admin.contests.imagesPull.coverage.${imageCoverage(nodes, imageName)}`)}
+                    variant="tag"
+                    size="sm"
+                    colorClass={IMAGE_COVERAGE_COLORS[imageCoverage(nodes, imageName)]}
+                  />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {nodes.map((node) => {
                     const state = imageState(node, imageName);

@@ -85,11 +85,41 @@ export const IMAGE_STATE_PRESENT = 'present';
 export const IMAGE_STATE_MISSING = 'missing';
 export const IMAGE_STATE_UNVERIFIED = 'unverified';
 
+export const IMAGE_COVERAGE_PRESENT = 'present';
+export const IMAGE_COVERAGE_MISSING = 'missing';
+export const IMAGE_COVERAGE_UPDATABLE = 'updatable';
+
+export const IMAGE_COVERAGE_COLORS = {
+  [IMAGE_COVERAGE_MISSING]: 'border-red-400/30 text-red-300',
+  [IMAGE_COVERAGE_UPDATABLE]: 'border-amber-400/30 text-amber-300',
+  [IMAGE_COVERAGE_PRESENT]: 'border-green-400/30 text-green-300',
+};
+
 // A node holds an image only when the last detection proved it; the rest is proven absent or unverified.
 export function imageState(node, image) {
   if (node.images.includes(image)) return IMAGE_STATE_PRESENT;
   if (node.missing.includes(image)) return IMAGE_STATE_MISSING;
   return IMAGE_STATE_UNVERIFIED;
+}
+
+// Coverage of a required image: a node that cannot prove it holds the image counts as missing,
+// and an image every node holds but the registry serves a newer digest for counts as updatable.
+export function imageCoverage(nodes, image) {
+  if (nodes.some((node) => imageState(node, image) !== IMAGE_STATE_PRESENT)) return IMAGE_COVERAGE_MISSING;
+  if (nodes.some((node) => node.freshness[image] === IMAGE_FRESHNESS_OUTDATED)) return IMAGE_COVERAGE_UPDATABLE;
+  return IMAGE_COVERAGE_PRESENT;
+}
+
+export function coverageCounts(nodes, images) {
+  const counts = {
+    [IMAGE_COVERAGE_MISSING]: 0,
+    [IMAGE_COVERAGE_PRESENT]: 0,
+    [IMAGE_COVERAGE_UPDATABLE]: 0,
+  };
+  images.forEach((image) => {
+    counts[imageCoverage(nodes, image)] += 1;
+  });
+  return counts;
 }
 
 export function unconfirmedTargetKeys(nodes, images) {

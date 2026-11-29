@@ -623,7 +623,8 @@
           "nodesLabel": "Schedulable Nodes",
           "unionLabel": "Contest Images",
           "totalLabel": "Present Required Images",
-          "total": "{{count}} images total"
+          "total": "{{count}} images total",
+          "coverageLabel": "Coverage"
         },
         "selection": {
           "title": "Contest Image Status",
@@ -646,6 +647,11 @@
           "latest": "Latest",
           "outdated": "Outdated",
           "unknown": "Unknown"
+        },
+        "coverage": {
+          "missing": "Missing",
+          "present": "Present",
+          "updatable": "Updatable"
         },
         "node": {
           "presentTitle": "Present contest images",

@@ -1,12 +1,21 @@
 import { useTranslation } from 'react-i18next';
 import { IconServer, IconStack2 } from '@tabler/icons-react';
-import { Card } from '@/components/common';
+import { Card, Chip } from '@/components/common';
+import {
+  IMAGE_COVERAGE_COLORS,
+  IMAGE_COVERAGE_MISSING,
+  IMAGE_COVERAGE_PRESENT,
+  IMAGE_COVERAGE_UPDATABLE,
+} from '@/components/features/Admin/images/imageModel';
+
+const COVERAGE_STATES = [IMAGE_COVERAGE_MISSING, IMAGE_COVERAGE_PRESENT, IMAGE_COVERAGE_UPDATABLE];
 
 export default function ImagePullSummary({
   scopeKey,
   nodeCount,
   targetCount,
   imageCount,
+  coverage,
   pullPolicy,
   onPullPolicyChange,
 }) {
@@ -46,6 +55,20 @@ export default function ImagePullSummary({
             </div>
             <div className="text-2xl text-neutral-50 font-mono">{imageCount}</div>
           </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-mono text-neutral-500">
+            {t('admin.contests.imagesPull.summary.coverageLabel')}
+          </span>
+          {COVERAGE_STATES.map((state) => (
+            <Chip
+              key={state}
+              label={`${t(`admin.contests.imagesPull.coverage.${state}`)} ${coverage[state]}`}
+              variant="tag"
+              size="sm"
+              colorClass={IMAGE_COVERAGE_COLORS[state]}
+            />
+          ))}
         </div>
       </Card>
       <Card variant="default" padding="md" animate>

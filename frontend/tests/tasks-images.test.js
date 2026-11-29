@@ -17,8 +17,13 @@ import {
     buildTargetKey,
     buildTargets,
     completedImageTargetKeys,
+    coverageCounts,
     formatDetectionTime,
     hasImageTag,
+    imageCoverage,
+    IMAGE_COVERAGE_MISSING,
+    IMAGE_COVERAGE_PRESENT,
+    IMAGE_COVERAGE_UPDATABLE,
     imageState,
     normalizeNodes,
     normalizePayload,
@@ -275,4 +280,19 @@ test('every node is selected by default and only explicit deselections are kept'
   assert.deepEqual(selectedNodeNames(nodes, deselected), ['b']);
   assert.deepEqual(selectedNodeNames([...nodes, { node: 'c' }], deselected), ['b', 'c']);
   assert.deepEqual(selectedNodeNames(nodes, toggleDeselectedNode(deselected, 'a')), ['a', 'b']);
+});
+
+test('the required image coverage separates missing, updatable and present images', () => {
+  const nodes = normalizeNodes([
+    { node: 'node-a', images: ['app:v1', 'old:v1'], missing: [], freshness: { 'app:v1': 'latest', 'old:v1': 'outdated' } },
+    { node: 'node-b', images: ['app:v1', 'old:v1'], missing: [], freshness: { 'app:v1': 'latest', 'old:v1': 'outdated' } },
+    { node: 'node-c', images: ['old:v1'], missing: ['app:v1'], freshness: { 'old:v1': 'outdated' } },
+  ]);
+  assert.equal(imageCoverage(nodes, 'old:v1'), IMAGE_COVERAGE_UPDATABLE);
+  assert.equal(imageCoverage(nodes, 'app:v1'), IMAGE_COVERAGE_MISSING);
+  assert.deepEqual(coverageCounts(nodes, ['old:v1', 'app:v1', 'gone:v1']), {
+    [IMAGE_COVERAGE_MISSING]: 2,
+    [IMAGE_COVERAGE_PRESENT]: 0,
+    [IMAGE_COVERAGE_UPDATABLE]: 1,
+  });
 });

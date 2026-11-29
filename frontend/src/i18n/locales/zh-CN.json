@@ -623,7 +623,8 @@
           "nodesLabel": "可调度节点",
           "unionLabel": "比赛镜像",
           "totalLabel": "已存在的所需镜像",
-          "total": "共 {{count}} 个镜像"
+          "total": "共 {{count}} 个镜像",
+          "coverageLabel": "覆盖情况"
         },
         "selection": {
           "title": "比赛镜像状态",
@@ -646,6 +647,11 @@
           "latest": "最新",
           "outdated": "有更新",
           "unknown": "未知"
+        },
+        "coverage": {
+          "missing": "缺失",
+          "present": "已存在",
+          "updatable": "可更新"
         },
         "node": {
           "presentTitle": "已存在的比赛镜像",
