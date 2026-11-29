@@ -9,6 +9,16 @@ function normalizeImageList(images) {
   return Array.from(new Set(images.map((image) => String(image || '').trim()).filter(hasImageTag))).sort();
 }
 
+export const IMAGE_FRESHNESS_LATEST = 'latest';
+export const IMAGE_FRESHNESS_OUTDATED = 'outdated';
+export const IMAGE_FRESHNESS_UNKNOWN = 'unknown';
+
+export function normalizeFreshness(data) {
+  if (!data || typeof data !== 'object') return {};
+  const states = [IMAGE_FRESHNESS_LATEST, IMAGE_FRESHNESS_OUTDATED, IMAGE_FRESHNESS_UNKNOWN];
+  return Object.fromEntries(Object.entries(data).filter(([, state]) => states.includes(state)));
+}
+
 export function normalizeNodes(data) {
   if (!Array.isArray(data)) return [];
   return data
@@ -16,6 +26,7 @@ export function normalizeNodes(data) {
       node: item?.node || '',
       images: normalizeImageList(item?.images),
       missing: normalizeImageList(item?.missing),
+      freshness: normalizeFreshness(item?.freshness),
     }))
     .filter((item) => item.node)
     .sort((a, b) => a.node.localeCompare(b.node));

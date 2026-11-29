@@ -642,6 +642,11 @@
           "placeholder": "registry.example.com/team/image:tag\nbusybox:latest",
           "count": "{{count}} images entered"
         },
+        "freshness": {
+          "latest": "Latest",
+          "outdated": "Outdated",
+          "unknown": "Unknown"
+        },
         "node": {
           "presentTitle": "Present contest images",
           "noPresent": "No contest image is present on this node",

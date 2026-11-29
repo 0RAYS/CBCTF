@@ -157,11 +157,18 @@ test('node normalization trims, filters, deduplicates, and sorts without changin
     { node: 'a', images: null },
   ];
   assert.deepEqual(normalizeNodes(input), [
-    { node: 'a', images: [], missing: [] },
-    { node: 'z', images: ['a:1', 'b:2'], missing: [] },
+    { node: 'a', images: [], missing: [], freshness: {} },
+    { node: 'z', images: ['a:1', 'b:2'], missing: [], freshness: {} },
   ]);
   assert.equal(input[0].images[0], ' b:2 ');
   assert.deepEqual(normalizeNodes({}), []);
+});
+
+test('node freshness keeps the states the platform reports and drops the rest', () => {
+  const nodes = normalizeNodes([
+    { node: 'worker-a', images: ['nginx:latest'], freshness: { 'nginx:latest': 'outdated', 'php:latest': 'weird' } },
+  ]);
+  assert.deepEqual(nodes[0].freshness, { 'nginx:latest': 'outdated' });
 });
 
 test('canonical and digest image inventory from warmup is retained and does not appear missing', () => {

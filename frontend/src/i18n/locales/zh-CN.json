@@ -642,6 +642,11 @@
           "placeholder": "registry.example.com/team/image:tag\nbusybox:latest",
           "count": "已输入 {{count}} 个镜像"
         },
+        "freshness": {
+          "latest": "最新",
+          "outdated": "有更新",
+          "unknown": "未知"
+        },
         "node": {
           "presentTitle": "已存在的比赛镜像",
           "noPresent": "该节点暂无已存在的比赛镜像",

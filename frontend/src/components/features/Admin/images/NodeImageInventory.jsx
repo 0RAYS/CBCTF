@@ -1,9 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { IconServer } from '@tabler/icons-react';
 import { Card, Chip, EmptyState } from '@/components/common';
-import { imageState } from '@/components/features/Admin/images/imageModel';
+import {
+  IMAGE_FRESHNESS_LATEST,
+  IMAGE_FRESHNESS_OUTDATED,
+  imageState,
+} from '@/components/features/Admin/images/imageModel';
 
-function ImageList({ images, emptyText }) {
+const freshnessColors = {
+  [IMAGE_FRESHNESS_LATEST]: 'border-emerald-500/40 text-emerald-300',
+  [IMAGE_FRESHNESS_OUTDATED]: 'border-amber-500/40 text-amber-300',
+};
+
+function ImageList({ images, emptyText, freshness }) {
+  const { t } = useTranslation();
   if (images.length === 0) {
     return <div className="text-sm font-mono text-neutral-500">{emptyText}</div>;
   }
@@ -15,6 +25,14 @@ function ImageList({ images, emptyText }) {
           className="flex items-center gap-2 rounded-md border border-neutral-300/20 bg-black/30 px-3 py-2"
         >
           <span className="break-all text-xs font-mono text-neutral-200">{imageName}</span>
+          {freshness?.[imageName] && (
+            <Chip
+              label={t(`admin.contests.imagesPull.freshness.${freshness[imageName]}`)}
+              variant="tag"
+              size="sm"
+              colorClass={freshnessColors[freshness[imageName]]}
+            />
+          )}
         </div>
       ))}
     </div>
@@ -64,7 +82,11 @@ export default function NodeImageInventory({ scopeKey, nodes, imageCount, filter
                     <div className="text-xs font-mono text-neutral-500 mb-2">
                       {t('admin.contests.imagesPull.node.presentTitle')}
                     </div>
-                    <ImageList images={presentImages} emptyText={t('admin.contests.imagesPull.node.noPresent')} />
+                    <ImageList
+                      images={presentImages}
+                      emptyText={t('admin.contests.imagesPull.node.noPresent')}
+                      freshness={node.freshness}
+                    />
                   </div>
                   <div className="pt-3 border-t border-neutral-300/10">
                     <div className="text-xs font-mono text-neutral-500 mb-2">{t(`${scopeKey}.node.missingTitle`)}</div>
