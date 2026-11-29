@@ -449,3 +449,27 @@ func TestApplicationWaitsForDependencies(t *testing.T) {
 		}
 	}
 }
+
+// A release pins the application image to its own version, so the rendered
+// image must carry the chart appVersion instead of the moving latest tag.
+func TestApplicationImageUsesTheChartAppVersion(t *testing.T) {
+	raw, err := os.ReadFile("Chart.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var chart struct {
+		AppVersion string `yaml:"appVersion"`
+	}
+	if err := yaml.Unmarshal(raw, &chart); err != nil {
+		t.Fatal(err)
+	}
+	if chart.AppVersion == "" || chart.AppVersion == "latest" {
+		t.Fatalf("the chart appVersion does not pin a release: %q", chart.AppVersion)
+	}
+	documents := render(t)
+	containers := appDeployment(t, documents)["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["containers"].([]any)
+	image := containers[0].(map[string]any)["image"].(string)
+	if !strings.HasSuffix(image, ":"+chart.AppVersion) {
+		t.Fatalf("the application image %q does not use the chart appVersion %q", image, chart.AppVersion)
+	}
+}

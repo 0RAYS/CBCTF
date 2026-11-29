@@ -6,7 +6,8 @@
 image:
   repository: ghcr.io/0rays/cbctf
   pullPolicy: Always
-  tag: "latest"
+  # Empty means the chart appVersion, so a release pins the image to its own version.
+  tag: ""
 
 # Timezone for all containers (e.g. "Asia/Shanghai", "UTC"). Leave empty for container default.
 timezone: "Asia/Shanghai"

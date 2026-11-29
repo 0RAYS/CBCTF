@@ -2,8 +2,8 @@ apiVersion: v2
 name: cbctf
 description: A Kubernetes-native CTF competition platform
 type: application
-version: 0.0.51
-appVersion: "latest"
+version: 0.1.0
+appVersion: "v0.1.0"
 keywords:
   - ctf
   - cybersecurity
