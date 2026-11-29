@@ -67,7 +67,8 @@ type Config struct {
 			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
 		} `mapstructure:"log" json:"log"`
 		JWT struct {
-			Secret string `mapstructure:"secret" json:"secret"`
+			// Secret 由 settings 表提供，配置文件不再声明这一项。
+			Secret string `mapstructure:"-" json:"secret"`
 		} `mapstructure:"jwt" json:"jwt"`
 		PProf struct {
 			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`

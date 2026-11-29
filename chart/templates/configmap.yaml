@@ -37,8 +37,6 @@ data:
       origins: {{ toYaml .Values.cbctf.gin.origins | nindent 8 }}
       log:
         whitelist: {{ toYaml .Values.cbctf.gin.log.whitelist | nindent 10 }}
-      jwt:
-        secret: {{ .Values.cbctf.gin.jwt.secret | quote }}
       metrics:
         whitelist: {{ toYaml .Values.cbctf.gin.metrics.whitelist | nindent 10 }}
       pprof:
