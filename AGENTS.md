@@ -86,3 +86,13 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 
 - GitHub Actions publish `ghcr.io/0rays/cbctf:latest` on `main` pushes that touch backend/frontend build paths; docs and chart releases are separate `main` workflows scoped to `docs/**` and `chart/**`.
 - `chart/Chart.yaml` is the chart version source of truth; update it with chart changes.
+
+## Release
+
+- A release is a deployable batch: the change is verified on a cluster, hand-run database changes are documented, and the docs are updated. Daily fixes ship with `latest` and need no release.
+- Versions are `0.MINOR.PATCH`; a feature bumps `MINOR`, a fix, refactor, docs or test change bumps `PATCH`. Removing or renaming a config key, database column, setting key or API field bumps `MINOR` and is called out in the release notes.
+- `chart/Chart.yaml` carries both numbers: `version` for the chart and `appVersion` for the image tag. A release commit bumps both, for example `0.1.0` and `v0.1.0`.
+- A release produces the immutable image `ghcr.io/0rays/cbctf:v<version>` and the chart package `cbctf-<version>`; the chart release workflow skips versions that already exist, so the version must change.
+- The chart release waits until the release image exists in the registry and refuses to publish a chart version that was already released; the image workflow only adds the version tag when the chart version changed.
+- `chart/values.yaml` leaves `image.tag` empty so the chart renders the `appVersion` tag; the generator image is released independently and stays on `latest`.
+- The backend reports `version` and `commit` in `/admin/system/status` and in `cbctf_build_info`; the admin system page shows them.

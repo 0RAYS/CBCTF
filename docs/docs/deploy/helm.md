@@ -39,7 +39,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-本文与仓库 Chart `0.0.41` 对应。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；新配置能力需要匹配版本的后端镜像。
+本文与仓库 Chart `0.1.0` 对应。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；新配置能力需要匹配版本的后端镜像。
 
 运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](./settings)。
 :::
@@ -54,14 +54,16 @@ helm upgrade --install cbctf ./chart -n cbctf --create-namespace -f values.yaml 
 ```
 
 未解析依赖时 `helm template` 和 `helm install` 都会报缺少依赖，`chart` 的渲染测试会跳过并提示该命令。
-Chart 发布流水线会自动执行 `helm dependency update`，从 Helm 仓库安装时无需处理。
+Chart 发布流水线会自动执行 `helm dependency build`，从 Helm 仓库安装时无需处理。
 
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.1.0
 helm uninstall cbctf -n cbctf
 ```
+
+Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变镜像；具体版本与回滚方式见[发布与版本](./release)。
 
 共享 PVC、PostgreSQL PVC 和 Valkey PVC 默认带有保留策略，卸载不会删除其中数据，确认备份后再手动清理。
 
@@ -70,7 +72,7 @@ helm uninstall cbctf -n cbctf
 | 配置项                         | 说明                          | 示例                    |
 |-----------------------------|-----------------------------|-----------------------|
 | `image.repository`          | 应用镜像仓库                      | `ghcr.io/0rays/cbctf` |
-| `image.tag`                 | 应用镜像标签                      | `latest`              |
+| `image.tag`                 | 应用镜像标签，留空则用 Chart 的 `appVersion` | `v0.1.0`     |
 | `imagePullSecrets`          | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
 | `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据 | `regcred`             |
 | `timezone`                  | 容器时区                        | `Asia/Shanghai`       |

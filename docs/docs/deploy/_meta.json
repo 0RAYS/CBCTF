@@ -1,6 +1,7 @@
 [
   "cluster",
   "helm",
+  "release",
   "settings",
   "workloads",
   "separation",
