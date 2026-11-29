@@ -31,9 +31,8 @@ const (
 
 // 靶机实例的运行形态。pod 实例共享一个 Pod 网络,vpc 实例独占 Kube-OVN 子网。
 const (
-	VictimModePod   = "pod"
-	VictimModeVPC   = "vpc"
-	VictimModeRange = "range"
+	VictimModePod = "pod"
+	VictimModeVPC = "vpc"
 )
 
 // Victim 靶机实例
@@ -63,11 +62,8 @@ func (v Victim) IsRange() bool {
 	return v.Kind == VictimKindRange
 }
 
-// Mode 返回实例的运行形态。靶场实例只有一种形态,普通实例按是否分配了 VPC 子网区分。
+// Mode 返回实例的运行形态。实例独占 Kube-OVN 子网时是 vpc,其余共享一个 Pod 网络。
 func (v Victim) Mode() string {
-	if v.IsRange() {
-		return VictimModeRange
-	}
 	if len(v.Spec.NetworkPlan.Subnets) > 0 {
 		return VictimModeVPC
 	}
