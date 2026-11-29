@@ -5,19 +5,19 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 ## Commands
 
 - Frontend build must run before local Go release builds: `cd frontend && pnpm install && pnpm build` creates `frontend/dist/`, which `frontend/dist.go` embeds.
-- Backend release build requires Go 1.26.x plus CGO/libpcap: `CGO_ENABLED=1 go build -ldflags="-s -w" -trimpath -o CBCTF .`.
-- Docker performs both build stages with Node 24, Go 1.26, `build-base`, and `libpcap-dev`: `docker build -t cbctf .`.
-- Frontend uses pnpm 11.8.0: `cd frontend && pnpm dev`, `pnpm lint` (`eslint . --fix`), `pnpm build`.
+- Backend release build requires Go 1.27.x plus CGO/libpcap: `CGO_ENABLED=1 go build -ldflags="-s -w" -trimpath -o CBCTF .`.
+- Docker performs both build stages with Node 24, Go 1.27, `build-base`, and `libpcap-dev`: `docker build -t cbctf .`.
+- Frontend uses pnpm 12.23.0: `cd frontend && pnpm dev`, `pnpm lint` (`eslint . --fix`), `pnpm build`.
 - Docs use pnpm, not npm: `cd docs && pnpm install && pnpm build`; use `DOCS_BASE=/CBCTF/ pnpm build` for GitHub Project Pages-style subpaths.
-- The Helm chart depends on the upstream `valkey` chart (`https://valkey.io/valkey-helm/`). `chart/Chart.lock` is committed but `chart/charts/` is not, so run `helm dependency build chart/` before `helm template`, `helm install`, or `go test ./chart/...`; those tests skip with that instruction when the dependency is absent. The chart release workflow runs `helm dependency update` itself.
-- No committed test suite is present, and root `.gitignore` ignores `*_test.go`; adding Go tests requires changing ignore rules. Use focused `go test ./...`, `pnpm lint`, and builds only when relevant.
+- The Helm chart depends on the upstream `valkey` chart (`https://valkey.io/valkey-helm/`). `chart/Chart.lock` is committed but `chart/charts/` is not, so run `helm dependency build chart/` before `helm template`, `helm install`, or `go test ./chart/...`; those tests skip with that instruction when the dependency is absent. The chart release workflow runs `helm dependency build` itself.
+- Go tests are committed next to the code they cover (`chart/render_test.go`, `internal/**/*_test.go`); the frontend suite runs with `cd frontend && pnpm test`. Use focused `go test ./...`, `pnpm lint`, and builds only when relevant.
 
 ## Backend
 
 - Entry flow is `main.go` -> `cmd.Cmd()` -> `preInit()` -> `run()` in `cmd/run.go`.
 - Startup is intentionally two-phase: config/log/db from file first, then DB-backed system settings reload log/db before Redis, Kubernetes clients, email, webhook, Asynq tasks, cron, and Gin router start.
 - Routes are registered centrally in `internal/router/router.go`; per-domain router files call service packages, which use GORM models in `internal/model`.
-- DB init in `internal/db/db.go` auto-runs `AutoMigrate`, sets join tables, ensures `pg_trgm`, then seeds settings, branding, permissions, roles, groups, cron jobs, admin, and default OAuth providers.
+- DB init in `internal/db/db.go` auto-runs `AutoMigrate`, sets join tables, ensures `pg_trgm`, applies the pending migrations, then seeds settings, branding, permissions, roles, groups, cron jobs, admin, and default OAuth providers.
 - Asynq workers live in `internal/task`; queue names/concurrency come from `asynq.queues` config.
 - Kubernetes code assumes either in-cluster config or `k8s.config` kubeconfig, then initializes Kubernetes, Multus NetworkAttachmentDefinition, Kube-OVN, and KubeVirt clients.
 
@@ -29,11 +29,14 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Do not commit local runtime material: root `config.yaml`, `admin.yaml`, `docker-compose.yaml`, `build.sh`, `data/`, `logs/`, `uploads/`, and `frontend/dist/*` are gitignored.
 - Root `AGENTS.md` applies to the whole repository; subdirectory `AGENTS.md` files apply only inside their directories.
 
-## No Compatibility Or Migration Code
+## Data Compatibility And Migration
 
-- Never write compatibility, fallback or migration code into the project. Renamed or removed config keys, database columns, settings keys, API fields and routes stay gone; the codebase only speaks the new shape.
-- Deployments are migrated by hand: the operator updates the Helm values, the database rows and any stored data directly, and the new release then reads them as-is.
-- A change that renames or drops a setting may leave stale rows behind; clean them up in the database by hand instead of teaching the application to ignore them.
+- Every change considers the data of the deployments that run an older release. A renamed or removed config key, database column, settings key, API field or route needs a migration; the codebase itself only speaks the new shape.
+- Migrations live in `internal/migration`, one entry per release that introduces the change. They run at startup in version order, each one once, and the applied versions are recorded in the `cbctf_migrations` table.
+- A migration has to be idempotent, because a fresh database runs it as well, and it has to clean up what the new release does not use: dropped columns, tables, indexes, settings keys and stored rows.
+- After an upgrade the database looks like the one of a fresh deployment of the same release: no leftover columns, no obsolete settings, no stale indexes. The platform removes the obsolete settings itself, everything else belongs to a migration.
+- The version of a migration is the release it ships with. A release never carries a version lower than the highest migration version, otherwise the migration waits for a release that never comes.
+- Only forward: there is no downgrade and no data rollback. A deployment that runs a release older than its database is repaired by hand.
 
 ## Frontend
 
@@ -89,10 +92,11 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 
 ## Release
 
-- A release is a deployable batch: the change is verified on a cluster, hand-run database changes are documented, and the docs are updated. Daily fixes ship with `latest` and need no release.
+- A release is a deployable batch: the change is verified on a cluster, the migrations it needs are written and tested, and the docs are updated. Daily fixes ship with `latest` and need no release.
 - Versions are `0.MINOR.PATCH`; a feature bumps `MINOR`, a fix, refactor, docs or test change bumps `PATCH`. Removing or renaming a config key, database column, setting key or API field bumps `MINOR` and is called out in the release notes.
-- `chart/Chart.yaml` carries both numbers: `version` for the chart and `appVersion` for the image tag. A release commit bumps both, for example `0.1.0` and `v0.1.0`.
+- `chart/Chart.yaml` carries both numbers: `version` for the chart and `appVersion` for the image tag. A release commit bumps both, for example `0.2.0` and `v0.2.0`.
 - A release produces the immutable image `ghcr.io/0rays/cbctf:v<version>` and the chart package `cbctf-<version>`; the chart release workflow skips versions that already exist, so the version must change.
-- The chart release waits until the release image exists in the registry and refuses to publish a chart version that was already released; the image workflow only adds the version tag when the chart version changed.
-- `chart/values.yaml` leaves `image.tag` empty so the chart renders the `appVersion` tag; the generator image is released independently and stays on `latest`.
+- The chart release waits until the release image exists in the registry and refuses to publish a chart version that was already released; the image workflow only adds the version tag when the chart version differs from the released one, and never overwrites a published version tag.
+- The generator image is published with the same version tag on every release, but the chart keeps it on `latest`.
+- `chart/values.yaml` leaves `image.tag` empty so the chart renders the `appVersion` tag.
 - The backend reports `version` and `commit` in `/admin/system/status` and in `cbctf_build_info`; the admin system page shows them.
