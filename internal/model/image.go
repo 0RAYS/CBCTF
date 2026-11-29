@@ -6,11 +6,13 @@ import "time"
 // Present holds the images the node holds.
 // Absent holds the images the node does not hold.
 // Unverified holds the images the probe did not answer for.
+// Digests holds the digest the node holds an image by.
 type NodeImageDetection struct {
-	Node       string   `json:"node"`
-	Present    []string `json:"present"`
-	Absent     []string `json:"absent"`
-	Unverified []string `json:"unverified"`
+	Node       string            `json:"node"`
+	Present    []string          `json:"present"`
+	Absent     []string          `json:"absent"`
+	Unverified []string          `json:"unverified"`
+	Digests    map[string]string `json:"digests,omitempty"`
 }
 
 // ImageDetection is the detection result of the common cache. Every run

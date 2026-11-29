@@ -17,7 +17,7 @@ import (
 // formatNodeImages reports the cached detection result per node, limited to
 // the target images. The node list stays live, so a node that joined after
 // the detection is still selectable.
-func formatNodeImages(nodes []string, detection *model.ImageDetection, targetImages []string) []gin.H {
+func formatNodeImages(nodes []string, detection *model.ImageDetection, targetImages []string, freshness map[string]map[string]string) []gin.H {
 	targetSet := make(map[string]struct{}, len(targetImages))
 	for _, image := range targetImages {
 		targetSet[image] = struct{}{}
@@ -51,6 +51,8 @@ func formatNodeImages(nodes []string, detection *model.ImageDetection, targetIma
 			// images holds the images the node holds, missing the ones it lacks.
 			"images":  current,
 			"missing": missing,
+			// freshness tells whether the node holds the image the registry serves.
+			"freshness": freshness[node],
 		})
 	}
 	sort.Slice(data, func(i, j int) bool { return data[i]["node"].(string) < data[j]["node"].(string) })
@@ -77,8 +79,9 @@ func GetImages(ctx *gin.Context) {
 		return
 	}
 	detection := service.LoadImageDetection(ctx.Request.Context())
+	freshness := service.ImageFreshness(ctx.Request.Context(), detection, targetImages)
 	resp.JSON(ctx, model.SuccessRetVal(gin.H{
-		"nodes":         formatNodeImages(nodes, detection, targetImages),
+		"nodes":         formatNodeImages(nodes, detection, targetImages, freshness),
 		"target_images": targetImages,
 		"detected_at":   detectedAt(detection),
 	}))
@@ -97,8 +100,9 @@ func GetContestImage(ctx *gin.Context) {
 		return
 	}
 	detection := service.LoadImageDetection(ctx.Request.Context())
+	freshness := service.ImageFreshness(ctx.Request.Context(), detection, targetImages)
 	resp.JSON(ctx, model.SuccessRetVal(gin.H{
-		"nodes":         formatNodeImages(nodes, detection, targetImages),
+		"nodes":         formatNodeImages(nodes, detection, targetImages, freshness),
 		"target_images": targetImages,
 		"detected_at":   detectedAt(detection),
 	}))

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -79,6 +80,13 @@ func mergeImageDetection(cached *model.ImageDetection, detection model.ImageDete
 // run that could not answer for an image leaves the known state alone.
 func mergeNodeDetection(cached model.NodeImageDetection, node model.NodeImageDetection) model.NodeImageDetection {
 	states := nodeImageStates(cached)
+	digests := make(map[string]string, len(cached.Digests)+len(node.Digests))
+	for image, digest := range cached.Digests {
+		digests[image] = digest
+	}
+	for image, digest := range node.Digests {
+		digests[image] = digest
+	}
 	for image, state := range nodeImageStates(node) {
 		// A probe that never answered proves nothing, so a known state stays.
 		if state == imageStateUnverified {
@@ -102,7 +110,41 @@ func mergeNodeDetection(cached model.NodeImageDetection, node model.NodeImageDet
 	slices.Sort(merged.Present)
 	slices.Sort(merged.Absent)
 	slices.Sort(merged.Unverified)
+	if len(digests) > 0 {
+		merged.Digests = digests
+	}
 	return merged
+}
+
+// imageDigestTTL keeps the digests a registry serves for an image for a while.
+const imageDigestTTL = 30 * time.Minute
+
+// imageDigestKeyTmpl addresses the digests of one image in its registry.
+const imageDigestKeyTmpl = "images:remote:%s"
+
+// LoadImageDigests returns the digests the registry served for an image.
+func LoadImageDigests(ctx context.Context, image string) ([]string, error) {
+	data, err := RDB.Get(ctx, fmt.Sprintf(imageDigestKeyTmpl, image)).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var digests []string
+	if err := json.Unmarshal(data, &digests); err != nil {
+		return nil, err
+	}
+	return digests, nil
+}
+
+// SaveImageDigests stores the digests the registry serves for an image.
+func SaveImageDigests(ctx context.Context, image string, digests []string) error {
+	data, err := json.Marshal(digests)
+	if err != nil {
+		return err
+	}
+	return RDB.Set(ctx, fmt.Sprintf(imageDigestKeyTmpl, image), data, imageDigestTTL).Err()
 }
 
 // nodeImageStates maps every image of one node to its detected state.

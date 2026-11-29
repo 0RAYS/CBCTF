@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"maps"
+	"strings"
 	"sync"
 
 	corev1 "k8s.io/api/core/v1"
@@ -18,13 +19,20 @@ type pullTarget struct {
 // pullResult 记录一次拉取观测的结果。
 // absent marks an image the node does not hold, which only
 // imagePullPolicy: Never can prove.
-// pullResult 记录一次拉取观测的结果。
-// absent marks an image the node does not hold, which only
-// imagePullPolicy: Never can prove.
+// digest marks the digest the node holds the image by.
 type pullResult struct {
 	pulled bool
 	absent bool
+	digest string
 	reason string
+}
+
+// imageDigest 返回镜像 ID 里的摘要, 例如 docker-pullable://ghcr.io/x@sha256:abc。
+func imageDigest(imageID string) string {
+	if index := strings.LastIndex(imageID, "@"); index >= 0 {
+		return imageID[index+1:]
+	}
+	return ""
 }
 
 // pullResults keeps observed outcomes until the task consumes them, even if
@@ -49,7 +57,7 @@ func (p *pullResults) observe(obj any) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, status := range pod.Status.ContainerStatuses {
-		result := pullResult{pulled: status.ImageID != ""}
+		result := pullResult{pulled: status.ImageID != "", digest: imageDigest(status.ImageID)}
 		if !result.pulled {
 			waiting := status.State.Waiting
 			if waiting == nil {

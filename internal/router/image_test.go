@@ -19,11 +19,12 @@ func TestNodeImagesReportTheLastDetectionPerNode(t *testing.T) {
 		},
 	}
 	targets := []string{"app:v1", "nginx:latest", "db:v1"}
+	freshness := map[string]map[string]string{"worker-a": {"nginx:latest": "latest"}}
 	want := []gin.H{
-		{"node": "worker-a", "images": []string{"app:v1", "nginx:latest"}, "missing": []string{"db:v1"}},
-		{"node": "worker-b", "images": []string{}, "missing": []string{}},
+		{"node": "worker-a", "images": []string{"app:v1", "nginx:latest"}, "missing": []string{"db:v1"}, "freshness": freshness["worker-a"]},
+		{"node": "worker-b", "images": []string{}, "missing": []string{}, "freshness": map[string]string(nil)},
 	}
-	if got := formatNodeImages([]string{"worker-a", "worker-b"}, detection, targets); !reflect.DeepEqual(got, want) {
+	if got := formatNodeImages([]string{"worker-a", "worker-b"}, detection, targets, freshness); !reflect.DeepEqual(got, want) {
 		t.Fatalf("node inventory = %v, want %v", got, want)
 	}
 }
@@ -31,8 +32,8 @@ func TestNodeImagesReportTheLastDetectionPerNode(t *testing.T) {
 // Without a detection the platform must not claim that an image is missing.
 func TestNodeImagesWithoutDetectionReportNothing(t *testing.T) {
 	targets := []string{"app:v1"}
-	want := []gin.H{{"node": "worker-a", "images": []string{}, "missing": []string{}}}
-	if got := formatNodeImages([]string{"worker-a"}, nil, targets); !reflect.DeepEqual(got, want) {
+	want := []gin.H{{"node": "worker-a", "images": []string{}, "missing": []string{}, "freshness": map[string]string(nil)}}
+	if got := formatNodeImages([]string{"worker-a"}, nil, targets, nil); !reflect.DeepEqual(got, want) {
 		t.Fatalf("node inventory = %v, want %v", got, want)
 	}
 }
@@ -44,10 +45,10 @@ func TestNodeImagesKeepNodesWithoutADetection(t *testing.T) {
 		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}},
 	}
 	want := []gin.H{
-		{"node": "worker-a", "images": []string{"app:v1"}, "missing": []string{}},
-		{"node": "worker-b", "images": []string{}, "missing": []string{}},
+		{"node": "worker-a", "images": []string{"app:v1"}, "missing": []string{}, "freshness": map[string]string(nil)},
+		{"node": "worker-b", "images": []string{}, "missing": []string{}, "freshness": map[string]string(nil)},
 	}
-	if got := formatNodeImages([]string{"worker-a", "worker-b"}, detection, []string{"app:v1"}); !reflect.DeepEqual(got, want) {
+	if got := formatNodeImages([]string{"worker-a", "worker-b"}, detection, []string{"app:v1"}, nil); !reflect.DeepEqual(got, want) {
 		t.Fatalf("node inventory = %v, want %v", got, want)
 	}
 }

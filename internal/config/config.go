@@ -84,6 +84,7 @@ type Config struct {
 		GeneratorImage    string `mapstructure:"generator_image" json:"generator_image"`
 		GeneratorPoolSize int    `mapstructure:"generator_pool_size" json:"generator_pool_size"`
 		ServiceAccount    string `mapstructure:"service_account" json:"service_account"`
+		ImagePullSecret   string `mapstructure:"image_pull_secret" json:"image_pull_secret"`
 		Range             struct {
 			ReadyTimeout int `mapstructure:"ready_timeout" json:"ready_timeout"`
 		} `mapstructure:"range" json:"range"`

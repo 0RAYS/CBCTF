@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -103,7 +104,7 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 		}
 	}
 	if len(pending) == 0 {
-		return buildDetections(detections, probes, present, absent, nil), nil
+		return buildDetections(detections, probes, present, absent, nil, nodes), nil
 	}
 
 	batch := utils.RandHexStr(16)
@@ -179,11 +180,27 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 		case <-observed.changed:
 		}
 	}
-	return buildDetections(detections, probes, present, absent, results()), nil
+	return buildDetections(detections, probes, present, absent, results(), nodes), nil
 }
 
 // buildDetections merges the three sources into one result per node.
-func buildDetections(detections []model.NodeImageDetection, probes []string, present map[string]map[string]struct{}, absent map[string]map[string]struct{}, answers map[pullTarget]pullResult) []model.NodeImageDetection {
+func buildDetections(detections []model.NodeImageDetection, probes []string, present map[string]map[string]struct{}, absent map[string]map[string]struct{}, answers map[pullTarget]pullResult, nodes []*corev1.Node) []model.NodeImageDetection {
+	reported := nodeDigests(nodes)
+	for i := range detections {
+		node := detections[i].Node
+		digests := make(map[string]string, len(reported[node]))
+		for image, digest := range reported[node] {
+			digests[image] = digest
+		}
+		for _, image := range probes {
+			if result, ok := answers[pullTarget{node: node, image: image}]; ok && result.digest != "" {
+				digests[image] = result.digest
+			}
+		}
+		if len(digests) > 0 {
+			detections[i].Digests = digests
+		}
+	}
 	for i := range detections {
 		node := detections[i].Node
 		for _, image := range probes {
@@ -207,6 +224,43 @@ func buildDetections(detections []model.NodeImageDetection, probes []string, pre
 		}
 	}
 	return detections
+}
+
+// nodeDigests 返回节点报告的镜像摘要。
+// kubelet 只报告最大的若干个镜像, 其余镜像的摘要由探测补齐。
+func nodeDigests(nodes []*corev1.Node) map[string]map[string]string {
+	digests := make(map[string]map[string]string, len(nodes))
+	for _, node := range nodes {
+		images := make(map[string]string)
+		for _, entry := range node.Status.Images {
+			digest := ""
+			tags := make([]string, 0, len(entry.Names))
+			for _, name := range entry.Names {
+				if index := strings.LastIndex(name, "@"); index > 0 {
+					digest = name[index+1:]
+					continue
+				}
+				if imageHasTag(name) {
+					tags = append(tags, name)
+				}
+			}
+			if digest == "" {
+				continue
+			}
+			for _, tag := range tags {
+				images[NormalizeImage(tag)] = digest
+			}
+		}
+		if len(images) > 0 {
+			digests[node.Name] = images
+		}
+	}
+	return digests
+}
+
+// imageHasTag 判断镜像名是否带 tag, 端口号不算 tag。
+func imageHasTag(name string) bool {
+	return strings.LastIndex(name, ":") > strings.LastIndex(name, "/")
 }
 
 // podImagesByNode collects the images the kubelet already resolved on every
