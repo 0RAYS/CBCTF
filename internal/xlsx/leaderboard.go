@@ -1,4 +1,4 @@
-package utils
+package xlsx
 
 import (
 	"fmt"

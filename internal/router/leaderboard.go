@@ -1,7 +1,6 @@
 package router
 
 import (
-	"CBCTF/internal/utils"
 	"net/http"
 	"strconv"
 
@@ -15,6 +14,7 @@ import (
 	"CBCTF/internal/model"
 	"CBCTF/internal/resp"
 	"CBCTF/internal/service"
+	"CBCTF/internal/xlsx"
 )
 
 // showHiddenTeams 隐藏队伍是否出现在排行榜中。管理员始终可以看到全部队伍。
@@ -103,7 +103,7 @@ func ExportLeaderboard(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	file, err := utils.LeaderboardWorkbook(data)
+	file, err := xlsx.LeaderboardWorkbook(data)
 	if err != nil {
 		log.Logger.Warningf("Failed to build leaderboard workbook: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "Leaderboard", contest.Name, err))
