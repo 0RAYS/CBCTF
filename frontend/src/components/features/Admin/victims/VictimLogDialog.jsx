@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { AnsiLog, Modal } from '@/components/common';
-import PodDiagnostics from '@/components/features/Admin/workloads/PodDiagnostics';
 import useVictimLogSession from '@/components/features/Admin/victims/useVictimLogSession';
 
 export default function VictimLogDialog({ victim, onClose, loadPods, loadLogs, translationKey }) {
@@ -21,7 +20,6 @@ export default function VictimLogDialog({ victim, onClose, loadPods, loadLogs, t
       className="!max-w-[95vw]"
       bodyClassName="p-4 flex flex-col gap-3 max-h-[90vh] overflow-y-auto"
     >
-      <PodDiagnostics {...log} />
       {log.podsLoading ? (
         <div className="flex justify-center py-12 text-neutral-400 text-sm">{t('common.loading')}</div>
       ) : log.pods.length === 0 ? (
@@ -88,6 +86,7 @@ export default function VictimLogDialog({ victim, onClose, loadPods, loadLogs, t
             className="flex-1"
             scrollToBottom
           />
+          <p className="text-xs text-neutral-500">{t('admin.workloads.logLimit')}</p>
         </>
       )}
     </Modal>

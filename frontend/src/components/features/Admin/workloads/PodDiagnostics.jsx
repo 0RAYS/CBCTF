@@ -71,7 +71,6 @@ export default function PodDiagnostics({ pods = [], refreshing, statusError, upd
           </ul>
         </div>
       ))}
-      <p className="text-xs text-neutral-500">{text('logLimit')}</p>
     </section>
   );
 }

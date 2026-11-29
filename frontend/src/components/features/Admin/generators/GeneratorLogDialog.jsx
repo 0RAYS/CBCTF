@@ -47,6 +47,7 @@ export default function GeneratorLogDialog({ api, generator, onClose, text, t })
         className="flex-1"
         scrollToBottom
       />
+      <p className="text-xs text-neutral-500">{t('admin.workloads.logLimit')}</p>
     </Modal>
   );
 }

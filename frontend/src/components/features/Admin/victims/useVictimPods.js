@@ -1,0 +1,83 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from '@/utils/toast';
+
+// 靶机 Pod 状态轮询,详情弹窗与日志弹窗共用。
+export default function useVictimPods({ victim, loadPods, translationKey }) {
+  const { t } = useTranslation();
+  const [pods, setPods] = useState([]);
+  const [podsLoading, setPodsLoading] = useState(true);
+  const [podsVictimId, setPodsVictimId] = useState(null);
+  const [statusError, setStatusError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const refreshStatus = useRef(() => {});
+  const victimId = victim?.id;
+  const fetchPods = useEffectEvent((signal) => loadPods(victim.id, signal));
+  const reportError = useEffectEvent((key) => toast.danger({ description: t(`${translationKey}.logs.${key}`) }));
+
+  useEffect(() => {
+    let active = true;
+    let timer;
+    let inFlight = false;
+    let first = true;
+    const controller = new AbortController();
+    setPods([]);
+    setPodsLoading(!!victimId);
+    setPodsVictimId(null);
+    setStatusError(false);
+    setUpdatedAt(null);
+    setRefreshing(false);
+    refreshStatus.current = () => {};
+    if (!victimId) return;
+    const poll = async () => {
+      if (!active || inFlight) return;
+      clearTimeout(timer);
+      inFlight = true;
+      setRefreshing(true);
+      try {
+        const response = await fetchPods(controller.signal);
+        if (!active) return;
+        if (response?.code !== 200) throw new Error(response?.msg);
+        const available = response.data?.pods ?? [];
+        // 只认带 container_statuses 的新契约,旧结构按失败处理。
+        if (!available.every((pod) => Array.isArray(pod.container_statuses))) throw new Error('invalid pod payload');
+        setPods(available);
+        setPodsVictimId(victimId);
+        setStatusError(false);
+        setUpdatedAt(new Date().toLocaleTimeString());
+      } catch {
+        if (active) {
+          setStatusError(true);
+          if (first) reportError('fetchPodsFailed');
+        }
+      } finally {
+        inFlight = false;
+        if (active) {
+          first = false;
+          setPodsLoading(false);
+          setRefreshing(false);
+          timer = setTimeout(poll, 5000);
+        }
+      }
+    };
+    refreshStatus.current = poll;
+    poll();
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(timer);
+      refreshStatus.current = () => {};
+    };
+  }, [victimId]);
+
+  return {
+    pods,
+    podsLoading,
+    podsVictimId,
+    statusError,
+    refreshing,
+    updatedAt,
+    refreshStatus: () => refreshStatus.current(),
+  };
+}

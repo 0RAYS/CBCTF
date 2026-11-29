@@ -8,7 +8,7 @@ const helperURL = new URL('./helpers/pollingHookHarness.js', import.meta.url).hr
 const requestURL = new URL('./helpers/logRequestHarness.js', import.meta.url).href;
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (/\/(useGeneratorLogs|useVictimLogSession)\.js$/.test(context.parentURL ?? '')) {
+    if (/\/(useGeneratorLogs|useVictimLogSession|useVictimPods)\.js$/.test(context.parentURL ?? '')) {
       if (['react', 'react-i18next', '@/utils/toast'].includes(specifier)) {
         return { url: helperURL, shortCircuit: true };
       }

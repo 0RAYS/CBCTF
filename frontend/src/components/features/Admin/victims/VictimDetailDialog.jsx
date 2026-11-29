@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common';
+import PodDiagnostics from '@/components/features/Admin/workloads/PodDiagnostics';
 import VictimAddressList from '@/components/features/Admin/victims/VictimAddressList';
 import VictimStatusBadge from '@/components/features/Admin/victims/VictimStatusBadge';
 import { victimMode, victimModeStyle } from '@/components/features/Admin/victims/victimMode';
+import useVictimPods from '@/components/features/Admin/victims/useVictimPods';
 
-/** 靶机详情对话框,展示单个靶机实例的归属、形态、状态与访问地址。 */
-export default function VictimDetailDialog({ victim, onClose, translationKey = 'admin.victims' }) {
+/** 靶机详情对话框,展示单个靶机实例的归属、形态、状态、访问地址与 Kubernetes 资源状态。 */
+export default function VictimDetailDialog({ victim, onClose, loadPods, translationKey = 'admin.victims' }) {
   const { t, i18n } = useTranslation();
+  const status = useVictimPods({ victim, loadPods, translationKey });
   if (!victim) return null;
 
   const mode = victimMode(victim);
@@ -54,6 +57,8 @@ export default function VictimDetailDialog({ victim, onClose, translationKey = '
           <div className="p-1 text-neutral-400 text-xs">{t(`${translationKey}.detail.address`)}</div>
           <VictimAddressList addresses={victim.remote || []} translationKey={translationKey} />
         </div>
+
+        <PodDiagnostics {...status} />
       </div>
     </Modal>
   );

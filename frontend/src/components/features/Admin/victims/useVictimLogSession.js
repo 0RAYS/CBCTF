@@ -1,31 +1,37 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/utils/toast';
+import useVictimPods from '@/components/features/Admin/victims/useVictimPods';
 
 export default function useVictimLogSession({ victim, loadPods, loadLogs, translationKey }) {
   const { t } = useTranslation();
-  const [pods, setPods] = useState([]);
-  const [podsLoading, setPodsLoading] = useState(true);
-  const [podsVictimId, setPodsVictimId] = useState(null);
+  const status = useVictimPods({ victim, loadPods, translationKey });
+  const { pods, podsLoading, podsVictimId, statusError, refreshing, updatedAt, refreshStatus } = status;
   const [podName, setPodName] = useState('');
   const [containerName, setContainerName] = useState('');
   const [logRevision, setLogRevision] = useState(0);
   const [lines, setLines] = useState(1000);
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
-  const [statusError, setStatusError] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [updatedAt, setUpdatedAt] = useState(null);
-  const refreshStatus = useRef(() => {});
-  const request = useRef(0);
   const previousSelection = useRef('');
+  const request = useRef(0);
   const victimId = victim?.id;
-  const fetchPods = useEffectEvent((signal) => loadPods(victim.id, signal));
   const fetchLogs = useEffectEvent(() => loadLogs(victim.id, podName, containerName, lines));
   const reportError = useEffectEvent((key) => toast.danger({ description: t(`${translationKey}.logs.${key}`) }));
 
-  const applyPods = useEffectEvent((available) => {
-    const selected = available.find((pod) => pod.name === podName) ?? available[0];
+  useEffect(() => {
+    setPodName('');
+    setContainerName('');
+    setLines(1000);
+    setContent('');
+    setLoading(false);
+    previousSelection.current = '';
+  }, [victimId]);
+
+  // Pod 列表变化时对齐选择,选中的 Pod 或容器消失时清掉旧日志。
+  useEffect(() => {
+    if (!victimId || podsVictimId !== victimId) return;
+    const selected = pods.find((pod) => pod.name === podName) ?? pods[0];
     const nextPod = selected?.name ?? '';
     const nextContainer = selected?.container_statuses.some((container) => container.name === containerName)
       ? containerName
@@ -34,68 +40,9 @@ export default function useVictimLogSession({ victim, loadPods, loadLogs, transl
       setContent('');
       setLoading(false);
     }
-    setPods(available);
-    setPodsVictimId(victimId);
     setPodName(nextPod);
     setContainerName(nextContainer);
-  });
-
-  useEffect(() => {
-    let active = true;
-    let timer;
-    let inFlight = false;
-    let first = true;
-    const controller = new AbortController();
-    setPods([]);
-    setPodsLoading(!!victimId);
-    setPodsVictimId(null);
-    setPodName('');
-    setContainerName('');
-    setLines(1000);
-    setContent('');
-    setLoading(false);
-    setStatusError(false);
-    setUpdatedAt(null);
-    setRefreshing(false);
-    previousSelection.current = '';
-    refreshStatus.current = () => {};
-    if (!victimId) return;
-    const poll = async () => {
-      if (!active || inFlight) return;
-      clearTimeout(timer);
-      inFlight = true;
-      setRefreshing(true);
-      try {
-        const response = await fetchPods(controller.signal);
-        if (!active) return;
-        if (response?.code !== 200) throw new Error(response?.msg);
-        applyPods(response.data?.pods ?? []);
-        setStatusError(false);
-        setUpdatedAt(new Date().toLocaleTimeString());
-      } catch {
-        if (active) {
-          setStatusError(true);
-          if (first) reportError('fetchPodsFailed');
-        }
-      } finally {
-        inFlight = false;
-        if (active) {
-          first = false;
-          setPodsLoading(false);
-          setRefreshing(false);
-          timer = setTimeout(poll, 5000);
-        }
-      }
-    };
-    refreshStatus.current = poll;
-    poll();
-    return () => {
-      active = false;
-      controller.abort();
-      clearTimeout(timer);
-      refreshStatus.current = () => {};
-    };
-  }, [victimId]);
+  }, [pods, podsVictimId, victimId, podName, containerName]);
 
   useEffect(() => {
     if (!victimId || podsVictimId !== victimId || !podName || !containerName) return;
@@ -127,7 +74,7 @@ export default function useVictimLogSession({ victim, loadPods, loadLogs, transl
     statusError,
     refreshing,
     updatedAt,
-    refreshStatus: () => refreshStatus.current(),
+    refreshStatus,
     podName,
     containerName,
     lines,

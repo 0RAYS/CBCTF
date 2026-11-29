@@ -132,7 +132,12 @@ export default function VictimInventory({ scope, renderQuickActions }) {
         loadLogs={scope.loadLogs}
         translationKey={translationKey}
       />
-      <VictimDetailDialog victim={detailVictim} onClose={() => setDetailVictim(null)} translationKey={translationKey} />
+      <VictimDetailDialog
+        victim={detailVictim}
+        onClose={() => setDetailVictim(null)}
+        loadPods={scope.loadPods}
+        translationKey={translationKey}
+      />
     </div>
   );
 }
