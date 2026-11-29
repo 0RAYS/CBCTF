@@ -85,23 +85,16 @@ func (c *CheatRepo) Create(cheat model.Cheat) (model.Cheat, bool, model.RetVal) 
 	mu.(*sync.Mutex).Lock()
 	defer mu.(*sync.Mutex).Unlock()
 
-	// The legacy hash recognises records created before detections carried evidence,
-	// so a rescan upgrades them in place instead of duplicating them.
 	var existing model.Cheat
-	for _, hash := range []string{cheat.Hash, cheat.LegacyHash} {
-		if hash == "" {
-			continue
-		}
-		res := c.DB.Where("hash = ?", hash).First(&existing)
-		if res.Error == nil {
-			return existing, false, model.SuccessRetVal()
-		} else if !errors.Is(res.Error, gorm.ErrRecordNotFound) {
-			log.Logger.Warningf("Failed to query Cheat by hash: %s (target=%s)", res.Error, target)
-			return model.Cheat{}, false, model.FailRetVal(i18n.Model.Cheat.CreateError, "Cheat", target, res.Error)
-		}
+	res := c.DB.Where("hash = ?", cheat.Hash).First(&existing)
+	if res.Error == nil {
+		return existing, false, model.SuccessRetVal()
+	} else if !errors.Is(res.Error, gorm.ErrRecordNotFound) {
+		log.Logger.Warningf("Failed to query Cheat by hash: %s (target=%s)", res.Error, target)
+		return model.Cheat{}, false, model.FailRetVal(i18n.Model.Cheat.CreateError, "Cheat", target, res.Error)
 	}
 
-	res := c.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&cheat)
+	res = c.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&cheat)
 	if res.Error != nil {
 		log.Logger.Warningf("Failed to create Cheat: %s (target=%s)", res.Error, target)
 		return model.Cheat{}, false, model.FailRetVal(i18n.Model.Cheat.CreateError, "Cheat", target, res.Error)

@@ -23,7 +23,6 @@ import (
 // needs instead of scanning the whole history.
 const (
 	logKeyPrefix = "logs:"
-	legacyLogKey = "logs"
 	// logBucketLimit caps the entries kept per level.
 	logBucketLimit = 5000
 )

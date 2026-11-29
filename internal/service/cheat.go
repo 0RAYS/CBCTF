@@ -196,7 +196,6 @@ func CheckWebReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 			Evidence:   evidence,
 			DedupKey:   ip,
 		}
-		cheat.LegacyHash = model.LegacyCheatHash(contest.ID, cheat.Model, cheat.ReasonType, cheat.IP, cheat.Comment)
 		if !recordCheat(batch, ip, cheatRepo, cheat, contest.ID, model.ReasonTypeSameWebIPType) {
 			return batch.Result(tx.Statement.Context)
 		}
@@ -266,7 +265,6 @@ func CheckVictimReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 			Evidence:   evidence,
 			DedupKey:   ip,
 		}
-		cheat.LegacyHash = model.LegacyCheatHash(contest.ID, cheat.Model, cheat.ReasonType, cheat.IP, cheat.Comment)
 		if !recordCheat(batch, ip, cheatRepo, cheat, contest.ID, model.ReasonTypeSameVictimIPType) {
 			return batch.Result(tx.Statement.Context)
 		}
@@ -353,7 +351,6 @@ func CheckWrongFlag(tx *gorm.DB, contest model.Contest) model.RetVal {
 			Evidence:   evidence,
 			DedupKey:   key,
 		}
-		cheat.LegacyHash = model.LegacyCheatHash(contest.ID, cheat.Model, cheat.ReasonType, cheat.IP, cheat.Comment)
 		if !recordCheat(batch, key, cheatRepo, cheat, contest.ID, model.ReasonTypeWrongFlagType) {
 			return batch.Result(tx.Statement.Context)
 		}
