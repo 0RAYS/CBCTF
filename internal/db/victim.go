@@ -26,7 +26,6 @@ type UpdateVictimOptions struct {
 	Status           *string
 	Kind             *string
 	TeamID           *sql.Null[uint]
-	AccessKey        *string
 }
 
 func (u UpdateVictimOptions) Convert2Map() map[string]any {
@@ -57,9 +56,6 @@ func (u UpdateVictimOptions) Convert2Map() map[string]any {
 	}
 	if u.TeamID != nil {
 		options["team_id"] = *u.TeamID
-	}
-	if u.AccessKey != nil {
-		options["access_key"] = *u.AccessKey
 	}
 	return options
 }

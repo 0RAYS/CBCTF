@@ -85,9 +85,7 @@ type Config struct {
 		GeneratorPoolSize int    `mapstructure:"generator_pool_size" json:"generator_pool_size"`
 		ServiceAccount    string `mapstructure:"service_account" json:"service_account"`
 		Range             struct {
-			NodeConcurrency int    `mapstructure:"node_concurrency" json:"node_concurrency"`
-			ReadyTimeout    int    `mapstructure:"ready_timeout" json:"ready_timeout"`
-			JumperImage     string `mapstructure:"jumper_image" json:"jumper_image"`
+			ReadyTimeout int `mapstructure:"ready_timeout" json:"ready_timeout"`
 		} `mapstructure:"range" json:"range"`
 		Frp struct {
 			On         bool         `mapstructure:"on" json:"on"`

@@ -14,11 +14,10 @@ const EnvFlagPrefix = "FLAG"
 
 const (
 	XVolumesExtension   = "x-volumes"
-	XKubeVirtExtension  = "x-kubevirt"
+	XKubeVirtExtension  = "x-isvm"
 	XBootExtension      = "x-boot"
 	XCloudInitExtension = "x-cloudinit"
-	XRangeExtension     = "x-range"
-	XRoleExtension      = "x-role"
+	XPeersExtension     = "x-peers"
 	XFlagExtension      = "x-flag"
 	XModeExtension      = "x-mode"
 )
@@ -58,33 +57,6 @@ type XCloudInit struct {
 	Groups            []CloudInitGroup     `yaml:"groups,omitempty" json:"groups"`
 	WriteFiles        []CloudInitWriteFile `yaml:"write_files,omitempty" json:"write_files"`
 	SSHAuthorizedKeys []string             `yaml:"ssh_authorized_keys,omitempty" json:"ssh_authorized_keys"`
-}
-
-// XRange compose 顶层的靶场声明。
-type XRange struct {
-	Gateway       string        `yaml:"gateway,omitempty" json:"gateway,omitempty"`
-	AccessNetwork string        `yaml:"access_network,omitempty" json:"access_network,omitempty"`
-	SSHUser       string        `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
-	Routes        []XRangeRoute `yaml:"routes,omitempty" json:"routes,omitempty"`
-}
-
-type XRangeRoute struct {
-	From string `yaml:"from" json:"from"`
-	To   string `yaml:"to" json:"to"`
-}
-
-// RangeConfig 转换 compose 声明的靶场配置。
-func (x XRange) RangeConfig() RangeConfig {
-	config := RangeConfig{
-		GatewayKey:    x.Gateway,
-		AccessNetwork: x.AccessNetwork,
-		SSHUser:       x.SSHUser,
-		Routes:        make([]RouteLink, 0, len(x.Routes)),
-	}
-	for _, route := range x.Routes {
-		config.Routes = append(config.Routes, RouteLink{From: route.From, To: route.To})
-	}
-	return config
 }
 
 type CloudInitConfig struct {
@@ -232,14 +204,13 @@ type ChallengeContainerTemplate struct {
 type ChallengePodTemplate struct {
 	Key          string                       `json:"key"`
 	Name         string                       `json:"name"`
-	Role         string                       `json:"role"`
 	ServicePorts Exposes                      `json:"service_ports"`
 	Networks     Networks                     `json:"networks"`
 	Containers   []ChallengeContainerTemplate `json:"containers"`
 }
 
 type ChallengeTemplate struct {
-	Mode ChallengeMode           `json:"mode"`
+	Mode ChallengeMode          `json:"mode"`
 	Pods []ChallengePodTemplate `json:"pods"`
 }
 
@@ -276,7 +247,7 @@ type VictimSpec struct {
 	NetworkPlan     VPC             `json:"network_plan"`
 	NetworkPolicies NetworkPolicies `json:"network_policies"`
 	FrpEnabled      bool            `json:"frp_enabled"`
-	Routes          []RouteLink     `json:"routes"`
+	Peers           []PeerLink      `json:"peers"`
 	// SharedPod 表示所有容器合并在同一个 Pod 里,策略按整块 Pod 汇总。
 	SharedPod bool `json:"shared_pod"`
 }
@@ -307,7 +278,6 @@ func (t ChallengeTemplate) DeepCopy() ChallengeTemplate {
 		pods = append(pods, ChallengePodTemplate{
 			Key:          pod.Key,
 			Name:         pod.Name,
-			Role:         pod.Role,
 			ServicePorts: pod.ServicePorts.DeepCopy(),
 			Networks:     pod.Networks.DeepCopy(),
 			Containers:   copyChallengeContainers(pod.Containers),

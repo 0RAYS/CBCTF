@@ -73,9 +73,7 @@ data:
       generator_image: {{ .Values.cbctf.k8s.generator_image | quote }}
       generator_pool_size: {{ .Values.cbctf.k8s.generator_pool_size }}
       range:
-        node_concurrency: {{ .Values.cbctf.k8s.range.node_concurrency }}
         ready_timeout: {{ .Values.cbctf.k8s.range.ready_timeout }}
-        jumper_image: {{ .Values.cbctf.k8s.range.jumper_image | quote }}
       service_account: {{ include "cbctf.runtimeServiceAccountName" . | quote }}
       frp:
         on: {{ .Values.cbctf.k8s.frp.on }}

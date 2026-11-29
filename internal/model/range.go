@@ -1,87 +1,14 @@
 package model
 
-// 靶场节点角色。
-const (
-	RangeNodeRole    = "node"
-	RangeRouterRole  = "router"
-	RangeGatewayRole = "gateway"
-)
-
-// DefaultRangeJumperUser 是跳板未申明登录用户时的默认用户。
-const DefaultRangeJumperUser = "ctfer"
-
-// RangeConfig 靶场题目的接入配置。
+// RangeConfig 靶场题目的网段互通配置。
 type RangeConfig struct {
-	GatewayKey    string      `json:"gateway"`
-	AccessNetwork string      `json:"access_network"`
-	SSHUser       string      `json:"ssh_user"`
-	Routes        []RouteLink `json:"routes"`
+	Peers []PeerLink `json:"peers"`
 }
 
-// AccessUser 返回玩家跳板的登录用户:题目申明优先,否则用默认用户。
-func (c *RangeConfig) AccessUser() string {
-	if c != nil && c.SSHUser != "" {
-		return c.SSHUser
-	}
-	return DefaultRangeJumperUser
-}
-
-// RouteLink 声明两个网段之间三层互通,平台据此互相放行对方网段。
-type RouteLink struct {
+// PeerLink 声明两个网段之间三层互通,平台据此互相放行对方网段。
+type PeerLink struct {
 	From string `json:"from"`
 	To   string `json:"to"`
-}
-
-// RangeAccess 是队伍登录跳板用的凭据。
-// 公钥进跳板容器,私钥由平台保存并下发给队伍。
-type RangeAccess struct {
-	User      string
-	PublicKey string
-}
-
-// RangeGateway 玩家网关的声明,来自出题人的 compose。
-// 网关不属于实例拓扑,平台在实例就绪后单独创建它,选手只拿到它的地址。
-// 网关本身是平台固定的跳板容器,出题人只决定接入网段、静态地址与暴露端口。
-type RangeGateway struct {
-	Service string
-	Name    string
-	Network NetworkAttachment
-	Subnet  NetworkDefinition
-}
-
-// GatewayOf 返回靶场题的玩家网关声明。
-func GatewayOf(template ChallengeTemplate, accessNetwork string) (RangeGateway, bool) {
-	for _, pod := range template.Pods {
-		if pod.Role != RangeGatewayRole {
-			continue
-		}
-		gateway := RangeGateway{
-			Service: pod.Key,
-			Name:    pod.Name,
-			Subnet:  NetworkDefinition{Name: accessNetwork},
-		}
-		for _, network := range pod.Networks {
-			if network.Definition.Name == accessNetwork {
-				gateway.Network = network.Attachment
-				gateway.Subnet = network.Definition
-			}
-		}
-		return gateway, true
-	}
-	return RangeGateway{}, false
-}
-
-// XRange 转换回 compose 声明,保证题目 YAML 往返不丢字段。
-func (c RangeConfig) XRange() XRange {
-	xRange := XRange{
-		Gateway:       c.GatewayKey,
-		AccessNetwork: c.AccessNetwork,
-		SSHUser:       c.SSHUser,
-	}
-	for _, route := range c.Routes {
-		xRange.Routes = append(xRange.Routes, XRangeRoute{From: route.From, To: route.To})
-	}
-	return xRange
 }
 
 // DeepCopy 返回靶场配置的副本。
@@ -90,20 +17,6 @@ func (c *RangeConfig) DeepCopy() *RangeConfig {
 		return nil
 	}
 	copied := *c
-	copied.Routes = append([]RouteLink(nil), c.Routes...)
+	copied.Peers = append([]PeerLink(nil), c.Peers...)
 	return &copied
-}
-
-// RoutedNetworks 返回与给定网段互通的网段名,互通关系是双向的。
-func (c RangeConfig) RoutedNetworks(network string) []string {
-	result := make([]string, 0)
-	for _, route := range c.Routes {
-		switch network {
-		case route.From:
-			result = append(result, route.To)
-		case route.To:
-			result = append(result, route.From)
-		}
-	}
-	return result
 }

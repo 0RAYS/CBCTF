@@ -75,7 +75,7 @@ func syncFrpsPortLocksTask() model.RetVal {
 	}
 	for _, victim := range victims {
 		for _, endpoint := range victim.ExposedEndpoints {
-			// 靶场跳板的暴露端点里也有 NodePort,只有 frps 上的端口才占锁。
+			// 暴露端点里也有 NodePort,只有 frps 上的端口才占锁。
 			if !frpsHosts[endpoint.IP] {
 				continue
 			}

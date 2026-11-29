@@ -21,12 +21,10 @@ const (
 	VictimPodTag    = "victim"
 	GeneratorPodTag = "generator"
 	FrpcPodTag      = "frpc"
-	JumperPodTag    = "jumper"
 
 	CaptureContainerName = "capture"
 	NginxContainerName   = "nginx"
 	FrpcContainerName    = "frpc"
-	JumperContainerName  = "ssh"
 	nfsVolumeName        = "shared-data"
 	frpcConfigVolume     = "frpc-volume"
 	nginxConfigVolume    = "nginx-volume"

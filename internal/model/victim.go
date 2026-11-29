@@ -23,7 +23,7 @@ const (
 	StoppedVictimStatus     = StoppedStatus
 )
 
-// 靶机实例的种类。range 实例带靶场拓扑,玩家只从网关进入。
+// 靶机实例的种类。range 实例带靶场拓扑,网段之间按 x-peers 互通。
 const (
 	VictimKindTarget = "target"
 	VictimKindRange  = "range"
@@ -38,24 +38,23 @@ const (
 
 // Victim 靶机实例
 type Victim struct {
-	Start            time.Time         `gorm:"default:null" json:"start"`
-	Status           string            `gorm:"index" json:"status"`
-	Kind             string            `gorm:"index;default:'target'" json:"kind"`
-	Resources        VictimResources   `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
-	Pods             []Pod             `gorm:"constraint:OnDelete:CASCADE;" json:"-"`
-	Endpoints        Endpoints         `gorm:"default:null;type:jsonb" json:"-"`
-	ExposedEndpoints Endpoints         `gorm:"default:null;type:jsonb" json:"-"`
-	Spec             VictimSpec        `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
-	Team             Team              `json:"-"`
-	Contest          Contest           `json:"-"`
-	User             User              `json:"-"`
-	Challenge        Challenge         `json:"-"`
-	ContestID        sql.Null[uint]    `gorm:"index" json:"contest_id"`
-	TeamID           sql.Null[uint]    `gorm:"index" json:"team_id"`
-	ChallengeID      uint              `gorm:"index" json:"challenge_id"`
-	UserID           sql.Null[uint]    `gorm:"index" json:"user_id"`
-	Duration         time.Duration     `json:"duration"`
-	AccessKey        string            `gorm:"type:text" json:"-"`
+	Start            time.Time       `gorm:"default:null" json:"start"`
+	Status           string          `gorm:"index" json:"status"`
+	Kind             string          `gorm:"index;default:'target'" json:"kind"`
+	Resources        VictimResources `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
+	Pods             []Pod           `gorm:"constraint:OnDelete:CASCADE;" json:"-"`
+	Endpoints        Endpoints       `gorm:"default:null;type:jsonb" json:"-"`
+	ExposedEndpoints Endpoints       `gorm:"default:null;type:jsonb" json:"-"`
+	Spec             VictimSpec      `gorm:"serializer:json;type:jsonb;default:'{}'" json:"-"`
+	Team             Team            `json:"-"`
+	Contest          Contest         `json:"-"`
+	User             User            `json:"-"`
+	Challenge        Challenge       `json:"-"`
+	ContestID        sql.Null[uint]  `gorm:"index" json:"contest_id"`
+	TeamID           sql.Null[uint]  `gorm:"index" json:"team_id"`
+	ChallengeID      uint            `gorm:"index" json:"challenge_id"`
+	UserID           sql.Null[uint]  `gorm:"index" json:"user_id"`
+	Duration         time.Duration   `json:"duration"`
 	BaseModel
 }
 
@@ -131,23 +130,6 @@ func (v Victim) RemoteAddr() []string {
 			addr = fmt.Sprintf("%s: %s", endpoint.Name, addr)
 		}
 		data = append(data, addr)
-	}
-	// 共享 Pod 的靶场节点没有各自的地址,选手看到的是节点 Pod 在接入网段上的地址。
-	if v.IsRange() && v.Spec.SharedPod {
-		for _, pod := range v.Spec.Pods {
-			for _, network := range pod.Networks {
-				if network.Attachment.IP == "" {
-					continue
-				}
-				if len(pod.ServicePorts) == 0 {
-					data = append(data, fmt.Sprintf("tcp://%s", network.Attachment.IP))
-					continue
-				}
-				for _, port := range pod.ServicePorts {
-					data = append(data, fmt.Sprintf("%s://%s:%d", strings.ToLower(port.Protocol), network.Attachment.IP, port.Port))
-				}
-			}
-		}
 	}
 	return data
 }

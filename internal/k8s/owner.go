@@ -59,7 +59,7 @@ func createVictimRoot(ctx context.Context, victim model.Victim, kind string) (co
 }
 
 // withVictimRootOwner 把 ctx 绑到实例的资源树上。
-// 租约期创建的资源(如玩家网关)挂在实例的根对象下,实例销毁时一并回收。
+// 租约期创建的资源挂在实例的根对象下,实例销毁时一并回收。
 func withVictimRootOwner(ctx context.Context, victim model.Victim, kind string) (context.Context, model.RetVal) {
 	name := victimRootName(victim.ID, kind)
 	root, ret := GetConfigMap(ctx, name)

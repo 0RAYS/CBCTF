@@ -14,7 +14,6 @@ import (
 	"github.com/compose-spec/compose-go/v2/types"
 	"gorm.io/gorm"
 
-	"CBCTF/internal/config"
 	"CBCTF/internal/db"
 	"CBCTF/internal/dto"
 	"CBCTF/internal/i18n"
@@ -106,7 +105,7 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 	if mode.UsesVpc() && len(networkCIDRs) == 0 {
 		return invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s requires custom networks", mode))
 	}
-	if mode == model.PodMode && len(networkCIDRs) > 0 && !rangeChallenge(project) {
+	if mode == model.PodMode && len(networkCIDRs) > 0 {
 		return invalidComposeYamlRetVal("x-mode pod does not allow custom networks")
 	}
 
@@ -117,7 +116,6 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 	assignedIPs := make(map[string]map[string]struct{})
 	assignedMACs := make(map[string]struct{})
 	sharedPodPorts := make(map[string]string)
-	gatewayKey := rangeGatewayKey(project)
 
 	for _, service := range project.Services {
 		name := strings.TrimSpace(service.Name)
@@ -142,12 +140,8 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			return model.FailRetVal(i18n.Model.Challenge.EmptyImage, "Challenge", "service="+label, nil)
 		}
 		kubeVirt, _ := service.Extensions[model.XKubeVirtExtension].(bool)
-		isGateway := name == gatewayKey
 		if kubeVirt && !mode.UsesVpc() {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-kubevirt requires x-mode vpc", label))
-		}
-		if _, ok := service.Extensions[model.XRoleExtension]; ok && !rangeChallenge(project) {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-role requires an x-range topology", label))
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-isvm requires x-mode vpc", label))
 		}
 		if declared, ok := service.Extensions[model.XFlagExtension].([]model.XFlag); ok {
 			declaredNames := make(map[string]struct{})
@@ -175,7 +169,7 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 			}
 		}
 		if kubeVirt && service.MemLimit == 0 {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s mem_limit is required when x-kubevirt is true", label))
+			return invalidComposeYamlRetVal(fmt.Sprintf("%s mem_limit is required when x-isvm is true", label))
 		}
 		if !kubeVirt {
 			nonKubeVirtServiceCount++
@@ -196,7 +190,7 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 					return invalidComposeYamlRetVal(fmt.Sprintf("%s port protocol should be tcp or udp", label))
 				}
 				// 共享 Pod 的容器共用一套网络,端口不能重复。
-				if mode == model.PodMode && !isGateway {
+				if mode == model.PodMode {
 					key := fmt.Sprintf("%d/%s", port.Target, strings.ToLower(protocol))
 					if other, ok := sharedPodPorts[key]; ok {
 						return invalidComposeYamlRetVal(fmt.Sprintf("%s port %d conflicts with service %s in the shared pod", label, port.Target, other))
@@ -233,7 +227,7 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 		if mode.UsesVpc() && !serviceSelectsNetwork(service) {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s choose a network and fill in IP after configuring custom networks", label))
 		}
-		if mode == model.PodMode && !isGateway && serviceSelectsNetwork(service) {
+		if mode == model.PodMode && serviceSelectsNetwork(service) {
 			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-mode pod does not allow a service to select a network", label))
 		}
 		serviceNetworkNames := make(map[string]struct{})
@@ -283,7 +277,7 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 
 			macAddress := strings.TrimSpace(network.MacAddress)
 			if kubeVirt && macAddress == "" {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is required when x-kubevirt is true", label, name))
+				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is required when x-isvm is true", label, name))
 			}
 			if macAddress != "" {
 				if _, err := net.ParseMAC(macAddress); err != nil {
@@ -297,8 +291,8 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 		}
 	}
 
-	// 靶场题的网络节点可以没有对外端口,选手只通过玩家网关接入。
-	if nonKubeVirtServiceCount > 0 && openPortCount == 0 && !rangeChallenge(project) {
+	// 容器题与靶场题都要有对外端口,选手才进得去;虚拟机节点不发布端口。
+	if openPortCount == 0 && (nonKubeVirtServiceCount > 0 || rangeChallenge(project)) {
 		return invalidComposeYamlRetVal("Container challenges must expose at least one port")
 	}
 	return model.SuccessRetVal()
@@ -311,18 +305,14 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		log.Logger.Warningf("Failed to parse DockerCompose: %v", err)
 		return model.ChallengeTemplate{}, nil, nil, model.FailRetVal(i18n.Common.UnknownError, "ChallengeTemplate", "", err)
 	}
-	if err := fillPlatformContainerImages(raw); err != nil {
-		return model.ChallengeTemplate{}, nil, nil, model.FailRetVal(i18n.Model.Challenge.EmptyImage, "Challenge", "gateway", err)
-	}
 	project, err := utils.LoadComposeProject(raw, prefix, map[string]any{
-		model.XVolumesExtension:    []model.XVolume{},
-		model.XKubeVirtExtension:   false,
-		model.XBootExtension:       model.XBoot{},
-		model.XCloudInitExtension:  model.XCloudInit{},
-		model.XRangeExtension:      model.XRange{},
-		model.XRoleExtension:       "",
-		model.XFlagExtension:       []model.XFlag{},
-		model.XModeExtension:       "",
+		model.XVolumesExtension:   []model.XVolume{},
+		model.XKubeVirtExtension:  false,
+		model.XBootExtension:      model.XBoot{},
+		model.XCloudInitExtension: model.XCloudInit{},
+		model.XPeersExtension:     []string{},
+		model.XFlagExtension:      []model.XFlag{},
+		model.XModeExtension:      "",
 	})
 	if err != nil {
 		log.Logger.Warningf("Failed to load DockerCompose: %v", err)
@@ -378,7 +368,7 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 				seenPorts = append(seenPorts, target)
 			}
 		}
-		networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions, mode == model.PodMode && rangeRole(rangeConfig, app) != model.RangeGatewayRole)
+		networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions, mode == model.PodMode)
 		if !ret.OK {
 			return model.ChallengeTemplate{}, nil, nil, ret
 		}
@@ -392,10 +382,6 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 			Command:     app.Command,
 			Environment: environment,
 			Exposes:     append(model.Exposes(nil), ports...),
-		}
-		if rangeRole(rangeConfig, app) == model.RangeGatewayRole {
-			// 玩家网关是平台固定的跳板容器,镜像由平台决定。
-			containerTemplate.Image = config.Env.K8S.Range.JumperImage
 		}
 		if boot, ok := app.Extensions[model.XBootExtension].(model.XBoot); ok {
 			containerTemplate.Bootloader = boot.Bootloader
@@ -459,7 +445,6 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		template.Pods = append(template.Pods, model.ChallengePodTemplate{
 			Key:          podKey,
 			Name:         name,
-			Role:         rangeRole(rangeConfig, app),
 			ServicePorts: append(model.Exposes(nil), ports...),
 			Networks:     networks,
 			Containers:   []model.ChallengeContainerTemplate{containerTemplate},

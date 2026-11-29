@@ -79,12 +79,8 @@ k8s:
   generator_image: ghcr.io/0rays/cbctf-generator:latest
   generator_pool_size: 2
   range:
-    # 单个靶场实例同时创建的节点数上限
-    node_concurrency: 8
     # 靶场实例的就绪超时,秒
     ready_timeout: 600
-    # 玩家跳板的镜像,登录用户在题目里用 x-range.ssh_user 申明
-    jumper_image: ghcr.io/0rays/cbctf-jumper:latest
   # ServiceAccount of the runtime workloads, empty uses the namespace default one
   service_account: ""
   frp:

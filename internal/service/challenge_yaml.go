@@ -7,13 +7,27 @@ import (
 	"CBCTF/internal/model"
 )
 
+// peeredNetworks 返回网段申明互通的对端网段。
+func peeredNetworks(rangeConfig *model.RangeConfig, network string) []string {
+	if rangeConfig == nil {
+		return nil
+	}
+	peers := make([]string, 0)
+	for _, link := range rangeConfig.Peers {
+		switch network {
+		case link.From:
+			peers = append(peers, link.To)
+		case link.To:
+			peers = append(peers, link.From)
+		}
+	}
+	return peers
+}
+
 func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.ChallengeFlag, rangeConfig *model.RangeConfig) string {
 	cfg := types.Project{
 		Services: make(types.Services),
 		Networks: make(types.Networks),
-	}
-	if rangeConfig != nil {
-		cfg.Extensions = types.Extensions{model.XRangeExtension: rangeConfig.XRange()}
 	}
 	if template.Mode != "" {
 		if cfg.Extensions == nil {
@@ -32,10 +46,6 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 				MemLimit:   types.UnitBytes(container.Memory),
 				WorkingDir: container.WorkingDir,
 				Command:    types.ShellCommand(container.Command),
-			}
-			if pod.Role == model.RangeGatewayRole {
-				// 玩家网关是平台固定的跳板容器,镜像由平台决定,题目 YAML 里不写镜像。
-				service.Image = ""
 			}
 			if len(container.Exposes) > 0 {
 				service.Ports = make([]types.ServicePortConfig, 0, len(container.Exposes))
@@ -85,9 +95,6 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 			if len(declaredFlags) > 0 {
 				extensions[model.XFlagExtension] = declaredFlags
 			}
-			if pod.Role != "" {
-				extensions[model.XRoleExtension] = pod.Role
-			}
 			if container.KubeVirt {
 				extensions[model.XKubeVirtExtension] = true
 			}
@@ -122,7 +129,7 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 		}
 	}
 	for name, network := range networks {
-		cfg.Networks[name] = types.NetworkConfig{
+		config := types.NetworkConfig{
 			Ipam: types.IPAMConfig{
 				Config: []*types.IPAMPool{
 					{
@@ -132,6 +139,10 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 				},
 			},
 		}
+		if peers := peeredNetworks(rangeConfig, name); len(peers) > 0 {
+			config.Extensions = types.Extensions{model.XPeersExtension: peers}
+		}
+		cfg.Networks[name] = config
 	}
 	res, err := cfg.MarshalYAML()
 	if err != nil {

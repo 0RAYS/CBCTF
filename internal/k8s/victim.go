@@ -24,12 +24,12 @@ import (
 
 func VictimLabels(victim model.Victim, tags ...map[string]string) map[string]string {
 	labels := map[string]string{
-		"cbctf.io/namespace":   globalNamespace,
-		"victim_id":            strconv.Itoa(int(victim.ID)),
-		"user_id":              strconv.Itoa(int(victim.UserID.V)),
-		"team_id":              strconv.Itoa(int(victim.TeamID.V)),
-		"contest_id":           strconv.Itoa(int(victim.ContestID.V)),
-		"challenge_id": strconv.Itoa(int(victim.ChallengeID)),
+		"cbctf.io/namespace": globalNamespace,
+		"victim_id":          strconv.Itoa(int(victim.ID)),
+		"user_id":            strconv.Itoa(int(victim.UserID.V)),
+		"team_id":            strconv.Itoa(int(victim.TeamID.V)),
+		"contest_id":         strconv.Itoa(int(victim.ContestID.V)),
+		"challenge_id":       strconv.Itoa(int(victim.ChallengeID)),
 	}
 	if len(tags) > 0 {
 		maps.Copy(labels, tags[0])
@@ -118,7 +118,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 					CIDR:         network.Definition.CIDR,
 					Subnet:       subnetMap[network.Definition.Name].Name,
 					NetAttachDef: netAttachDefMap[network.Definition.Name].Name,
-					Routes:       rangeRoutes(victim, network.Definition.Name),
+					Routes:       peerRoutes(victim, network.Definition.Name),
 					GuestAddress: pod.Spec.Containers[0].KubeVirt,
 				})
 			}
@@ -237,8 +237,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 			victim.Resources.UIDs[pod.Name] = string(p.UID)
 			endpointsMutex.Unlock()
 
-			// 靶场实例的拓扑节点不对外暴露,选手只通过玩家网关接入。
-			if len(pod.Spec.ServicePorts) > 0 && !victim.IsRange() {
+			if len(pod.Spec.ServicePorts) > 0 {
 				serviceName := victimResourceName("svc", victim.ID, pod.Spec.Key)
 				service, ret := CreateService(ctx, CreateServiceOptions{
 					ClusterIP: victim.Spec.FrpEnabled,
@@ -300,7 +299,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 }
 
 // vpcSubnetCIDRs 返回实例 VPC 的全部网段。
-// 玩家接入网段只有网关一个节点，也在网段规划里，同样算 VPC 内部。
+// 拓扑里的网段也在网段规划里，同样算 VPC 内部。
 func vpcSubnetCIDRs(victim model.Victim) []string {
 	cidrs := make([]string, 0)
 	appendCIDR := func(cidr string) {
@@ -356,7 +355,7 @@ func createVictimNetworkResources(
 
 	if victim.Spec.SharedPod {
 		// 共享 Pod 网络下所有容器共用一个 Pod，出站策略取所有条目的并集。
-		// 所在网段始终放行，否则跳板与同网段的容器互相不可达。
+		// 所在网段始终放行，否则同网段的容器互相不可达。
 		subnetCIDRs := make([]string, 0)
 		for _, podSpec := range victim.Spec.Pods {
 			for _, network := range podSpec.Networks {
@@ -392,12 +391,12 @@ func createVictimNetworkResources(
 			// 声明为三层互通的网段同样放行，否则路由建立起来也走不通。
 			routedCIDRs := make([]string, 0)
 			for _, network := range podSpec.Networks {
-				for _, route := range victim.Spec.Routes {
-					peer := route.From
+				for _, link := range victim.Spec.Peers {
+					peer := link.From
 					switch network.Definition.Name {
-					case route.From:
-						peer = route.To
-					case route.To:
+					case link.From:
+						peer = link.To
+					case link.To:
 					default:
 						continue
 					}

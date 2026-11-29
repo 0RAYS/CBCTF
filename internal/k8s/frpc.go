@@ -226,23 +226,6 @@ func frpsPortRange(frps config.FrpsConfig) []int32 {
 	return portRange
 }
 
-// frpsPeerCIDRs 解析 frps 服务器地址,跳板的出站策略要放行它。
-func frpsPeerCIDRs(host string) []string {
-	if ip := net.ParseIP(host); ip != nil {
-		return []string{ip.String() + "/32"}
-	}
-	addrs, err := net.LookupIP(host)
-	if err != nil {
-		log.Logger.Warningf("Failed to resolve FRPS host %s: %v", host, err)
-		return nil
-	}
-	cidrs := make([]string, 0, len(addrs))
-	for _, addr := range addrs {
-		cidrs = append(cidrs, addr.String()+"/32")
-	}
-	return cidrs
-}
-
 func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetVal) {
 	podName := fmt.Sprintf("frpc-%d", victim.ID)
 	sidecars, ret := buildFrpSidecars(podName, victim.Endpoints)
