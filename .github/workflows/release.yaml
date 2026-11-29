@@ -1,0 +1,220 @@
+name: Release
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      # The chart version is the only source of truth of a release.
+      - 'chart/Chart.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  packages: write
+
+# The release owns this group. It must not share a group with the docs
+# deployment: GitHub cancels the waiting request of a group when a higher
+# priority one arrives, so a shared group ended the release with "Canceling
+# since a higher priority waiting request for pages exists".
+concurrency:
+  group: "release-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  # The version check runs first, so a push that does not release anything
+  # ends here without building an image or touching the chart repository.
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      previous: ${{ steps.version.outputs.previous }}
+      publish: ${{ steps.version.outputs.publish }}
+      notes: ${{ steps.version.outputs.notes }}
+      repo: ${{ steps.version.outputs.repo }}
+    steps:
+      - uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Check the release version
+        id: version
+        run: |
+          repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
+          app=$(sed -n 's/^appVersion: *//p' chart/Chart.yaml | tr -d ' "')
+          if [ -z "$version" ]; then
+            echo "::error::chart/Chart.yaml has no version"
+            exit 1
+          fi
+          if [ "$app" != "v$version" ]; then
+            echo "::error::the chart appVersion $app must be v$version"
+            exit 1
+          fi
+          # The version before this one, the range of the release notes.
+          previous=$(git tag -l 'cbctf-*' | sed 's/^cbctf-//' | grep -v "^$version\$" | sort -V | tail -1)
+          if git tag -l "cbctf-$version" | grep -q .; then
+            if ! git diff --quiet "cbctf-$version" -- chart/; then
+              echo "::error::the chart changed but its version is still $version, bump it in chart/Chart.yaml"
+              exit 1
+            fi
+            # The release exists, only its notes are refreshed. The image of a
+            # published release is immutable and is never built again.
+            echo "::notice::the release cbctf-$version is published, refreshing its notes"
+            echo "publish=false" >> $GITHUB_OUTPUT
+          else
+            released=$(printf '%s\n' "$previous" | sort -V | tail -1)
+            if [ -n "$released" ] && [ "$(printf '%s\n%s\n' "$released" "$version" | sort -V | tail -1)" != "$version" ]; then
+              echo "::error::the version $version is not newer than the released $released"
+              exit 1
+            fi
+            echo "releasing cbctf $version, the previous release is ${previous:-none}"
+            echo "publish=true" >> $GITHUB_OUTPUT
+          fi
+          echo "notes=true" >> $GITHUB_OUTPUT
+          echo "version=$version" >> $GITHUB_OUTPUT
+          echo "previous=$previous" >> $GITHUB_OUTPUT
+          echo "repo=$repo" >> $GITHUB_OUTPUT
+
+  # The release image carries the version of the release, so it is built here
+  # instead of in the daily build. The tag is immutable: a published release
+  # image is never replaced.
+  images:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.2.0
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the release image
+        uses: docker/build-push-action@v7.3.0
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ needs.verify.outputs.repo }}:v${{ needs.verify.outputs.version }}
+          build-args: |
+            VERSION=${{ needs.verify.outputs.version }}
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The generator image is published with the version of the release as
+      # well, the chart keeps pointing at its latest tag.
+      - name: Build and push the release generator image
+        uses: docker/build-push-action@v7.3.0
+        with:
+          context: .
+          file: generator/Dockerfile
+          push: true
+          tags: ghcr.io/${{ needs.verify.outputs.repo }}-generator:v${{ needs.verify.outputs.version }}
+          build-args: |
+            VERSION=${{ needs.verify.outputs.version }}
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha,scope=generator
+          cache-to: type=gha,scope=generator,mode=max
+
+  release:
+    needs: [verify, images]
+    # The release follows the image it points at. A published release refreshes
+    # its notes without an image, so the skipped image build does not stop it.
+    if: ${{ always() && needs.verify.outputs.notes == 'true' && (needs.verify.outputs.publish != 'true' || needs.images.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5.0.1
+
+      # chart-releaser resolves dependencies through Helm's downloader, which
+      # only knows repositories registered in the local config, so the valkey
+      # repo has to be added before it runs. `build` reads Chart.lock rather
+      # than resolving afresh, which fails loudly if the lock has drifted from
+      # Chart.yaml instead of silently rewriting it at release time.
+      - name: Resolve chart dependencies
+        run: |
+          helm repo add valkey https://valkey.io/valkey-helm/
+          helm repo update
+          helm dependency build chart/
+
+      # The chart index and the documentation site share the gh-pages branch.
+      # Publishing the index from a branch state that predates the documentation
+      # deployment would drop the new site, so the release waits for a running
+      # documentation deployment to finish.
+      - name: Wait for the documentation deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for _ in $(seq 1 30); do
+            running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Deploy Docs" --branch "$GITHUB_REF_NAME" --limit 10 --json status --jq '[.[] | select(.status == "in_progress" or .status == "queued")] | length' 2>/dev/null || true)
+            if [ -z "${running:-0}" ] || [ "${running:-0}" -eq 0 ]; then
+              exit 0
+            fi
+            echo "waiting for the documentation deployment ($running running)"
+            sleep 10
+          done
+          echo "the documentation deployment is still running, publishing anyway"
+
+      # chart-releaser creates the tag of the release and the GitHub release
+      # that points at it.
+      - name: Run chart-releaser
+        uses: helm/chart-releaser-action@v1.7.0
+        with:
+          charts_dir: .
+          skip_existing: true
+        env:
+          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Package the chart
+        run: helm package chart/ --destination assets/
+
+      # The notes are the changelog of the version: the commits between the
+      # previous release tag and this one, grouped by their type.
+      - name: Build the release notes
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          PREVIOUS: ${{ needs.verify.outputs.previous }}
+          REPO: ${{ needs.verify.outputs.repo }}
+        run: |
+          git fetch --tags --force --quiet
+          previous=""
+          if [ -n "$PREVIOUS" ]; then
+            previous="cbctf-$PREVIOUS"
+          fi
+          python3 .github/scripts/release_notes.py \
+            --version "$VERSION" \
+            --current "cbctf-$VERSION" \
+            --previous "$previous" \
+            --repository "$GITHUB_REPOSITORY" \
+            --image "ghcr.io/$REPO:v$VERSION" \
+            --output notes.md
+
+      - name: Publish the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          gh release edit "cbctf-$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "cbctf $VERSION" \
+            --notes-file notes.md
+          gh release upload "cbctf-$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber \
+            "assets/cbctf-$VERSION.tgz"
