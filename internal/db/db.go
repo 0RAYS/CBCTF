@@ -12,7 +12,9 @@ import (
 	"CBCTF/internal/config"
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
+	"CBCTF/internal/migration"
 	"CBCTF/internal/model"
+	"CBCTF/internal/version"
 )
 
 var (
@@ -117,6 +119,9 @@ func Init() {
 	err = DB.SetupJoinTable(&model.Role{}, "Permissions", &model.RolePermission{})
 	if err != nil {
 		log.Logger.Fatalf("Failed to setup join table: %s", err)
+	}
+	if err = migration.Apply(DB, version.Version); err != nil {
+		log.Logger.Fatalf("Failed to apply the data migrations: %s", err)
 	}
 	log.Logger.Info("Connected to database")
 

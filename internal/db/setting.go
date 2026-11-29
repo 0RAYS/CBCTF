@@ -84,7 +84,25 @@ func absentSettingValue(value any) bool {
 }
 
 func (s *SettingRepo) InitSettings() model.RetVal {
-	for _, setting := range []model.Setting{
+	defaults := defaultSettings()
+	for _, setting := range defaults {
+		if _, ret := s.Create(model.Setting{
+			Key:   setting.Key,
+			Value: setting.Value,
+		}); !ret.OK && ret.Msg != i18n.Model.DuplicateKeyValue {
+			return ret
+		}
+	}
+	if err := s.removeObsoleteSettings(defaults); err != nil {
+		log.Logger.Warningf("Failed to remove the obsolete settings: %s", err)
+	}
+	return s.ReadSettings()
+}
+
+// defaultSettings lists the settings the running release knows, with the
+// values a fresh deployment starts from.
+func defaultSettings() []model.Setting {
+	return []model.Setting{
 		{Key: model.HostSettingKey, Value: model.SettingValue{V: config.Env.Host}},
 
 		{Key: model.AsyncQLogLevelSettingKey, Value: model.SettingValue{V: config.Env.AsyncQ.Log.Level}},
@@ -126,15 +144,17 @@ func (s *SettingRepo) InitSettings() model.RetVal {
 		{Key: model.WebhookWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Webhook.Whitelist}},
 		{Key: model.RegistrationEnabledSettingKey, Value: model.SettingValue{V: config.Env.Registration.Enabled}},
 		{Key: model.RegistrationDefaultGroupSettingKey, Value: model.SettingValue{V: config.Env.Registration.DefaultGroup}},
-	} {
-		if _, ret := s.Create(model.Setting{
-			Key:   setting.Key,
-			Value: setting.Value,
-		}); !ret.OK && ret.Msg != i18n.Model.DuplicateKeyValue {
-			return ret
-		}
 	}
-	return s.ReadSettings()
+}
+
+// removeObsoleteSettings drops the settings of the older releases, so an
+// upgraded database carries the same configuration as a fresh one.
+func (s *SettingRepo) removeObsoleteSettings(defaults []model.Setting) error {
+	keys := make([]string, 0, len(defaults))
+	for _, setting := range defaults {
+		keys = append(keys, setting.Key)
+	}
+	return s.DB.Unscoped().Where("key NOT IN ?", keys).Delete(&model.Setting{}).Error
 }
 
 func (s *SettingRepo) ReadSettings() model.RetVal {
