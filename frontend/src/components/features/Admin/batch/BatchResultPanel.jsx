@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common';
-import { batchRows, batchTone } from '@/components/features/Admin/batch/batchModel.js';
+import { batchRows, batchTone, batchErrorKeys } from '@/components/features/Admin/batch/batchModel.js';
 
 const PAGE_SIZE = 20;
 
@@ -47,7 +47,7 @@ export default function BatchResultPanel({ result, error, queued = false }) {
               </span>
               {item.code ? (
                 <div className="mt-1 break-all text-red-300">
-                  {t(`admin.batch.errors.${item.code}`, { defaultValue: item.code })}
+                  {t(batchErrorKeys(item.code), { defaultValue: item.code })}
                 </div>
               ) : null}
               {item.details ? <div>{t('admin.batch.summary', item.details)}</div> : null}

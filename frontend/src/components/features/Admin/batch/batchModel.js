@@ -46,6 +46,17 @@ export function batchRows(batch, parents = []) {
   });
 }
 
+// Batch item codes are backend message keys. Per-object codes fall back to the
+// family wording, so a new object needs no new locale entry.
+export function batchErrorKeys(code) {
+  const parts = String(code || '').split('.');
+  const operation = parts.pop();
+  const exact = `admin.batch.errors.${code}`;
+  if (parts.length < 2 || !operation) return [exact];
+  const generic = `admin.batch.errors.${parts[0]}.${operation}`;
+  return generic === exact ? [exact] : [exact, generic];
+}
+
 export function remainingVictimChallenges(ids, batch) {
   const teamsPerChallenge = batch.requested / ids.length;
   if (!Number.isInteger(teamsPerChallenge) || teamsPerChallenge <= 0) return ids;

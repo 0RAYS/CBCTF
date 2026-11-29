@@ -71,3 +71,13 @@ test('unknown request outcome stays visible as an accessible error', async () =>
   assert.match(html, /role="alert"/);
   assert.match(html, /Refresh before retrying/);
 });
+
+test('per-object backend codes fall back to the family wording', async () => {
+  const html = await render('en', { result: { ...result, items: [
+    { id: 'node-c', phase: 'create', status: 'failed', code: 'model.victim.createError' },
+    { id: 'node-d', phase: 'create', status: 'failed', code: 'model.solver.whatever' },
+  ] } });
+  assert.match(html, /Creation failed/);
+  assert.doesNotMatch(html, /model\.victim\.createError/);
+  assert.match(html, /model\.solver\.whatever/);
+});
