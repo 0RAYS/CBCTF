@@ -47,6 +47,7 @@ func deleteAssociationByField(name, field string, ids []uint, errKey string, run
 }
 
 // deleteAssociationIDs removes the join table rows of the given ids.
+// field 会拼进 WHERE 条件,必须写关联表里的真实列名。
 func deleteAssociationIDs[M any](tx *gorm.DB, name, field string, ids []uint, errKey string) model.RetVal {
 	return deleteAssociationByField(name, field, ids, errKey, func() *gorm.DB {
 		return tx.Where(field+" IN ?", ids).Delete(new(M))
@@ -64,11 +65,11 @@ func DeleteUserFromTeam(tx *gorm.DB, user model.User, team model.Team) model.Ret
 }
 
 func DeleteUserTeamByUserID(tx *gorm.DB, userIDL ...uint) model.RetVal {
-	return deleteAssociationIDs[model.UserTeam](tx, "UserTeam", "user", userIDL, i18n.Model.UserTeam.DeleteError)
+	return deleteAssociationIDs[model.UserTeam](tx, "UserTeam", "user_id", userIDL, i18n.Model.UserTeam.DeleteError)
 }
 
 func DeleteUserTeamByTeamID(tx *gorm.DB, teamIDL ...uint) model.RetVal {
-	return deleteAssociationIDs[model.UserTeam](tx, "UserTeam", "team", teamIDL, i18n.Model.UserTeam.DeleteError)
+	return deleteAssociationIDs[model.UserTeam](tx, "UserTeam", "team_id", teamIDL, i18n.Model.UserTeam.DeleteError)
 }
 
 func AppendUserToContest(tx *gorm.DB, user model.User, contest model.Contest) model.RetVal {
@@ -82,7 +83,7 @@ func DeleteUserFromContest(tx *gorm.DB, user model.User, contest model.Contest) 
 }
 
 func DeleteUserContestByUserID(tx *gorm.DB, userIDL ...uint) model.RetVal {
-	return deleteAssociationIDs[model.UserContest](tx, "UserContest", "user", userIDL, i18n.Model.UserContest.DeleteError)
+	return deleteAssociationIDs[model.UserContest](tx, "UserContest", "user_id", userIDL, i18n.Model.UserContest.DeleteError)
 }
 
 // DeleteUserContestByTeamID 按队伍删除参赛关系，队伍与比赛的关系由队伍自身决定。
@@ -110,11 +111,11 @@ func DeleteUserFromGroup(tx *gorm.DB, user model.User, group model.Group) model.
 }
 
 func DeleteUserGroupByUserID(tx *gorm.DB, userIDL ...uint) model.RetVal {
-	return deleteAssociationIDs[model.UserGroup](tx, "UserGroup", "user", userIDL, i18n.Model.UserGroup.DeleteError)
+	return deleteAssociationIDs[model.UserGroup](tx, "UserGroup", "user_id", userIDL, i18n.Model.UserGroup.DeleteError)
 }
 
 func DeleteUserGroupByGroupID(tx *gorm.DB, groupIDL ...uint) model.RetVal {
-	return deleteAssociationIDs[model.UserGroup](tx, "UserGroup", "group", groupIDL, i18n.Model.UserGroup.DeleteError)
+	return deleteAssociationIDs[model.UserGroup](tx, "UserGroup", "group_id", groupIDL, i18n.Model.UserGroup.DeleteError)
 }
 
 func AssignPermissionToRole(tx *gorm.DB, permission model.Permission, role model.Role) model.RetVal {
@@ -128,5 +129,5 @@ func RevokePermissionFromRole(tx *gorm.DB, permission model.Permission, role mod
 }
 
 func DeleteRolePermissionByRoleID(tx *gorm.DB, roleIDL ...uint) model.RetVal {
-	return deleteAssociationIDs[model.RolePermission](tx, "RolePermission", "role", roleIDL, i18n.Model.RolePermission.DeleteError)
+	return deleteAssociationIDs[model.RolePermission](tx, "RolePermission", "role_id", roleIDL, i18n.Model.RolePermission.DeleteError)
 }
