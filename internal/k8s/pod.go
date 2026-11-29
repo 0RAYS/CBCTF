@@ -26,6 +26,7 @@ type Network struct {
 	IPv4         string
 	MAC          string
 	CIDR         string
+	Gateway      string
 	Subnet       string
 	NetAttachDef string
 	Routes       []model.Route
@@ -55,6 +56,14 @@ func ovnAnnotations(networks []Network) map[string]string {
 			continue
 		}
 		annotations[prefix+"ip_address"] = network.IPv4
+		// cidr 与 gateway 必须跟着 ip_address 一起下发:Kube-OVN 的 CNI 直接按 Pod
+		// 注解算掩码,只给 ip_address 会让它读到空 cidr 并 panic。
+		if network.CIDR != "" {
+			annotations[prefix+"cidr"] = network.CIDR
+		}
+		if network.Gateway != "" {
+			annotations[prefix+"gateway"] = network.Gateway
+		}
 		if len(network.Routes) > 0 {
 			if data, err := json.Marshal(network.Routes); err == nil {
 				annotations[prefix+"routes"] = string(data)
