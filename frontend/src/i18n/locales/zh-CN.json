@@ -2469,6 +2469,9 @@
         "restartSuccess": "系统重启成功",
         "restartFailed": "系统重启失败"
       },
+      "version": {
+        "label": "版本"
+      },
       "update": {
         "title": "更新配置确认",
         "prompt": "即将更新系统配置, 是否继续？",

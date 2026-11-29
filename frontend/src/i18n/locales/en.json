@@ -2469,6 +2469,9 @@
         "restartSuccess": "System restarted successfully",
         "restartFailed": "Failed to restart system"
       },
+      "version": {
+        "label": "Version"
+      },
       "update": {
         "title": "Confirm Update",
         "prompt": "You are about to update system configuration. Continue?",
