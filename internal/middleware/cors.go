@@ -1,25 +1,16 @@
 package middleware
 
 import (
-	"net/url"
-	"strings"
-
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
 	"CBCTF/internal/config"
+	"CBCTF/internal/utils"
 )
 
 // Cors 只放行配置里列出的来源。
 func Cors() gin.HandlerFunc {
-	var origins []string
-	for _, origin := range config.Env.Gin.Origins {
-		u, err := url.Parse(origin)
-		if err != nil {
-			continue
-		}
-		origins = append(origins, strings.Trim(u.String(), "/"))
-	}
+	origins := utils.NormalizeOrigins(config.Env.Gin.Origins)
 	conf := cors.Config{
 		AllowOrigins: origins,
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},

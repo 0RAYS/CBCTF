@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -30,7 +29,9 @@ func authCookiePolicy(ctx *gin.Context) (bool, http.SameSite) {
 	sameSite := http.SameSiteLaxMode
 	origin := ctx.GetHeader("Origin")
 	publicURL, err := url.Parse(config.Env.Host)
-	if err == nil && origin != "" && origin != publicURL.Scheme+"://"+publicURL.Host && slices.Contains(config.Env.Gin.Origins, origin) {
+	if err == nil && origin != "" &&
+		utils.NormalizeOrigin(origin) != utils.NormalizeOrigin(publicURL.Scheme+"://"+publicURL.Host) &&
+		slices.Contains(utils.NormalizeOrigins(config.Env.Gin.Origins), utils.NormalizeOrigin(origin)) {
 		sameSite = http.SameSiteNoneMode
 	}
 	return secure || sameSite == http.SameSiteNoneMode, sameSite
@@ -42,7 +43,7 @@ func setAuthCookie(ctx *gin.Context, token string) {
 	http.SetCookie(ctx.Writer, &http.Cookie{
 		Name:     middleware.TokenCookieName,
 		Value:    token,
-		MaxAge:   int(time.Hour.Seconds()),
+		MaxAge:   int(utils.TokenTTL.Seconds()),
 		Path:     "/",
 		Secure:   secure,
 		HttpOnly: true,
