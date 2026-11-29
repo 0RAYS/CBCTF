@@ -26,6 +26,11 @@ import {
     resolvePolicies,
 } from '@/components/features/Admin/challenges/editor/networkPolicy.js';
 import { buildNetworkTopology } from '@/components/features/Admin/challenges/editor/networkTopology.js';
+import {
+    peerOptions,
+    removeNetworkPeer,
+    setNetworkPeer,
+} from '@/components/features/Admin/challenges/editor/networkPeers.js';
 import { layoutTopology } from '@/components/features/Admin/challenges/editor/networkTopologyLayout.js';
 
 const service = (overrides = {}) => ({
@@ -333,6 +338,44 @@ test('network definition and selection errors retain their original paths', () =
   assert.deepEqual(validateGuidedCompose(config).fields['network.0.gateway'], [errorKey('gatewayOutOfSubnet')]);
   config.services[0].networks = [];
   assert.deepEqual(validateGuidedCompose(config).fields['service.0.networks'], [errorKey('serviceNetworkRequired')]);
+});
+
+test('peer selection rejects duplicated peers and networks that take part in nothing', () => {
+  const config = {
+    mode: 'vpc',
+    modeExplicit: true,
+    services: [
+      service({ name: 'web', networks: [{ name: 'lan', ipv4Address: '10.1.0.2', macAddress: '' }] }),
+      service({ name: 'db', networks: [{ name: 'dmz', ipv4Address: '10.2.0.2', macAddress: '' }] }),
+    ],
+    networks: [
+      { name: 'lan', subnet: '10.1.0.0/24', gateway: '10.1.0.1', peers: ['dmz', 'dmz'] },
+      { name: 'dmz', subnet: '10.2.0.0/24', gateway: '10.2.0.1', peers: [] },
+      { name: 'spare', subnet: '10.3.0.0/24', gateway: '10.3.0.1', peers: [] },
+    ],
+  };
+  let fields = validateGuidedCompose(config).fields;
+  assert.deepEqual(fields['network.0.peers'], [errorKey('peerNetworkDuplicate')]);
+  assert.deepEqual(fields['network.2.name'], [errorKey('networkUnused')]);
+  config.services.push(service({ name: 'spare', networks: [{ name: 'spare', ipv4Address: '10.3.0.2', macAddress: '' }] }));
+  fields = validateGuidedCompose(config).fields;
+  assert.deepEqual(fields['network.2.peers'], [errorKey('networkNotConnected')]);
+});
+
+test('declaring a peer links the other network back and removing it unlinks both sides', () => {
+  const networks = [
+    { name: 'lan', peers: [] },
+    { name: 'dmz', peers: [] },
+  ];
+  const linked = setNetworkPeer(networks, 0, 0, 'dmz');
+  assert.deepEqual(linked[0].peers, ['dmz']);
+  assert.deepEqual(linked[1].peers, ['lan']);
+  assert.deepEqual(peerOptions(linked, 0, 0), ['dmz']);
+  assert.deepEqual(peerOptions(linked, 0, 1), []);
+  assert.deepEqual(peerOptions(linked, 1, 0), ['lan']);
+  const removed = removeNetworkPeer(linked, 0, 0);
+  assert.deepEqual(removed[0].peers, []);
+  assert.deepEqual(removed[1].peers, []);
 });
 
 test('policy normalization accepts persisted uppercase rules without mutating input', () => {

@@ -1,11 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { createGuideNetwork } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import {
+  GuideErrors,
   GuideInput,
   GuideListHeader,
-  GuideStringList,
   IconButton,
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
+import { selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
+import {
+  peerOptions as peerOptionsOf,
+  removeNetworkPeer,
+  setNetworkPeer,
+} from '@/components/features/Admin/challenges/editor/networkPeers.js';
 
 export default function NetworkDefinitionsEditor({ config, errors, onChange }) {
   const { t } = useTranslation();
@@ -15,6 +21,12 @@ export default function NetworkDefinitionsEditor({ config, errors, onChange }) {
       ...config,
       networks: config.networks.map((network, i) => (i === index ? { ...network, [field]: value } : network)),
     });
+  // 对端网段只能从已定义的网段里选, 不能选自己, 同一个网段里不能重复。
+  const peerOptions = (index, peerIndex) => peerOptionsOf(config.networks, index, peerIndex);
+  const setPeers = (index, peerIndex, value) =>
+    onChange({ ...config, networks: setNetworkPeer(config.networks, index, peerIndex, value) });
+  const removePeer = (index, peerIndex) =>
+    onChange({ ...config, networks: removeNetworkPeer(config.networks, index, peerIndex) });
   const remove = (index) => {
     const removedName = config.networks[index]?.name;
     onChange({
@@ -52,15 +64,30 @@ export default function NetworkDefinitionsEditor({ config, errors, onChange }) {
             })}
             <IconButton onClick={() => remove(index)} />
           </div>
-          <GuideStringList
-            label={ct('fields.peers')}
+          <GuideListHeader
+            title={ct('fields.peers')}
             hint="peers"
-            placeholder={ct('placeholders.peerTo')}
             addLabel={ct('actions.add')}
-            values={network.peers || []}
-            errors={errors[`network.${index}.peers`]}
-            onChange={(values) => update(index, 'peers', values)}
+            onAdd={() => update(index, 'peers', [...(network.peers || []), ''])}
           />
+          {(network.peers || []).map((peer, peerIndex) => (
+            <div key={peerIndex} className="grid grid-cols-[1fr_32px] gap-2">
+              <select
+                className={selectClass}
+                value={peer}
+                onChange={(event) => setPeers(index, peerIndex, event.target.value)}
+              >
+                <option value="">{ct('placeholders.peerTo')}</option>
+                {peerOptions(index, peerIndex).map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <IconButton onClick={() => removePeer(index, peerIndex)} />
+            </div>
+          ))}
+          <GuideErrors errors={errors[`network.${index}.peers`]} />
         </div>
       ))}
     </>

@@ -27,6 +27,7 @@ const validateNetworkPeers = (config, t, networkNames) => {
   };
   (config.networks || []).forEach((network, networkIndex) => {
     const name = (network.name || '').trim();
+    const seen = new Set();
     (network.peers || []).forEach((peer) => {
       const target = String(peer || '').trim();
       if (!target) {
@@ -42,8 +43,59 @@ const validateNetworkPeers = (config, t, networkNames) => {
           `network.${networkIndex}.peers`,
           t(validationKey('peerNetworkUndefined'), { label: name, network: target })
         );
+        return;
       }
+      if (seen.has(target)) {
+        addError(
+          `network.${networkIndex}.peers`,
+          t(validationKey('peerNetworkDuplicate'), { label: name, network: target })
+        );
+        return;
+      }
+      seen.add(target);
     });
+  });
+  return { errors, fields };
+};
+
+// 网段使用校验：网段要么有容器加入，要么被别的网段声明互通，否则它不参与任何拓扑。
+const validateNetworkUsage = (config, t) => {
+  const errors = [];
+  const fields = {};
+  const addError = (path, message) => {
+    errors.push(message);
+    fields[path] = [...(fields[path] || []), message];
+  };
+  const mode = config.mode || MODE_POD;
+  if (mode === MODE_POD) return { errors, fields };
+  const networks = (config.networks || []).filter((network) => (network.name || '').trim());
+  if (networks.length === 0) return { errors, fields };
+  const joined = new Set();
+  (config.services || []).forEach((service) => {
+    (service.networks || []).forEach((network) => joined.add((network.name || '').trim()));
+  });
+  const referenced = new Set();
+  const declared = new Set();
+  networks.forEach((network) => {
+    (network.peers || []).forEach((peer) => {
+      const target = (peer || '').trim();
+      if (!target) return;
+      referenced.add(target);
+      declared.add(network.name.trim());
+    });
+  });
+  const rangeTopology = declared.size > 0;
+  config.networks.forEach((network, index) => {
+    const name = (network.name || '').trim();
+    if (!name) return;
+    const connected = declared.has(name) || referenced.has(name);
+    if (!joined.has(name) && !connected) {
+      addError(`network.${index}.name`, t(validationKey('networkUnused'), { label: name }));
+      return;
+    }
+    if (rangeTopology && !connected) {
+      addError(`network.${index}.peers`, t(validationKey('networkNotConnected'), { label: name }));
+    }
   });
   return { errors, fields };
 };
@@ -309,6 +361,11 @@ export const validateGuidedCompose = (config, t = (key) => key) => {
   const peerValidation = validateNetworkPeers(config, t, networkNames);
   peerValidation.errors.forEach((message) => errors.push(message));
   Object.entries(peerValidation.fields).forEach(([path, messages]) => {
+    fields[path] = [...(fields[path] || []), ...messages];
+  });
+  const usageValidation = validateNetworkUsage(config, t);
+  usageValidation.errors.forEach((message) => errors.push(message));
+  Object.entries(usageValidation.fields).forEach(([path, messages]) => {
     fields[path] = [...(fields[path] || []), ...messages];
   });
   return { list: errors, fields };
