@@ -58,25 +58,6 @@ func createVictimRoot(ctx context.Context, victim model.Victim, kind string) (co
 	}), ret
 }
 
-// withVictimRootOwner 把 ctx 绑到实例的资源树上。
-// 租约期创建的资源挂在实例的根对象下,实例销毁时一并回收。
-func withVictimRootOwner(ctx context.Context, victim model.Victim, kind string) (context.Context, model.RetVal) {
-	name := victimRootName(victim.ID, kind)
-	root, ret := GetConfigMap(ctx, name)
-	if !ret.OK {
-		return ctx, ret
-	}
-	if root == nil {
-		return ctx, model.FailRetVal(i18n.K8S.GetError, "ConfigMap", name, errMissingConfigMap)
-	}
-	return withResourceOwner(ctx, metav1.OwnerReference{
-		APIVersion: "v1",
-		Kind:       "ConfigMap",
-		Name:       root.Name,
-		UID:        root.UID,
-	}), model.SuccessRetVal()
-}
-
 // VictimIdentityLabels 返回实例资源的稳定身份标签。
 // 租约会改写队伍与用户,归属校验只比对不会变的部分。
 func VictimIdentityLabels(victim model.Victim, tags ...map[string]string) map[string]string {

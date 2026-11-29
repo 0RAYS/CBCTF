@@ -31,6 +31,9 @@ func TestCreateNetworkPolicyAllowsInternetAndPeers(t *testing.T) {
 	if !ret.OK {
 		t.Fatal(ret)
 	}
+	if created == nil {
+		t.Fatal("NetworkPolicy is nil")
+	}
 	spec := created.Spec
 	if len(spec.PolicyTypes) != 2 {
 		t.Fatalf("unexpected policy types: %v", spec.PolicyTypes)
@@ -83,6 +86,9 @@ func TestCreateNetworkPolicyDeniesEgressWithoutRules(t *testing.T) {
 	if !ret.OK {
 		t.Fatal(ret)
 	}
+	if created == nil {
+		t.Fatal("NetworkPolicy is nil")
+	}
 	spec := created.Spec
 	if len(spec.Egress) != 0 {
 		t.Fatalf("egress must be empty: %+v", spec.Egress)
@@ -110,6 +116,9 @@ func TestCreateNetworkPolicyKeepsSubnetConnectivity(t *testing.T) {
 	})
 	if !ret.OK {
 		t.Fatal(ret)
+	}
+	if created == nil {
+		t.Fatal("NetworkPolicy is nil")
 	}
 	spec := created.Spec
 	if len(spec.Egress) != 1 || spec.Egress[0].To[0].IPBlock.CIDR != "10.1.0.0/24" {
@@ -160,6 +169,9 @@ func TestCreateNetworkPolicyExcludesVPCSubnetsFromExternalTraffic(t *testing.T) 
 	})
 	if !ret.OK {
 		t.Fatal(ret)
+	}
+	if created == nil {
+		t.Fatal("NetworkPolicy is nil")
 	}
 	spec := created.Spec
 	internet := spec.Egress[0].To[len(spec.Egress[0].To)-1].IPBlock
