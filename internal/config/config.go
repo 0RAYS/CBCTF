@@ -77,17 +77,22 @@ type Config struct {
 		} `mapstructure:"metrics" json:"metrics"`
 	} `mapstructure:"gin" json:"gin"`
 	K8S struct {
-		Namespace         string `mapstructure:"namespace" json:"namespace"`
-		SharedVolumeClaim string `mapstructure:"shared_volume_claim" json:"shared_volume_claim"`
-		CaptureImage      string `mapstructure:"capture" json:"capture"`
-		CaptureEnabled    bool   `mapstructure:"capture_enabled" json:"capture_enabled"`
-		GeneratorImage    string `mapstructure:"generator_image" json:"generator_image"`
-		GeneratorPoolSize int    `mapstructure:"generator_pool_size" json:"generator_pool_size"`
-		ServiceAccount    string `mapstructure:"service_account" json:"service_account"`
-		ImagePullSecret   string `mapstructure:"image_pull_secret" json:"image_pull_secret"`
-		Range             struct {
-			ReadyTimeout int `mapstructure:"ready_timeout" json:"ready_timeout"`
-		} `mapstructure:"range" json:"range"`
+		Namespace       string `mapstructure:"namespace" json:"namespace"`
+		ImagePullSecret string `mapstructure:"image_pull_secret" json:"image_pull_secret"`
+		Capture         struct {
+			Image   string `mapstructure:"image" json:"image"`
+			Enabled bool   `mapstructure:"enabled" json:"enabled"`
+		} `mapstructure:"capture" json:"capture"`
+		Generator struct {
+			Image    string `mapstructure:"image" json:"image"`
+			PoolSize int    `mapstructure:"pool_size" json:"pool_size"`
+		} `mapstructure:"generator" json:"generator"`
+		Victim struct {
+			Timeout struct {
+				Pod int `mapstructure:"pod" json:"pod"`
+				VPC int `mapstructure:"vpc" json:"vpc"`
+			} `mapstructure:"timeout" json:"timeout"`
+		} `mapstructure:"victim" json:"victim"`
 		Frp struct {
 			On         bool         `mapstructure:"on" json:"on"`
 			FrpcImage  string       `mapstructure:"frpc" json:"frpc"`

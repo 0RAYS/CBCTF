@@ -70,7 +70,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 	}
 	labels := VictimLabels(victim, map[string]string{RoleLabel: VictimPodTag})
 	victim.Resources.UIDs = make(map[string]string)
-	if config.Env.K8S.CaptureEnabled {
+	if config.Env.K8S.Capture.Enabled {
 		// The capture sidecar writes into the traffic directory, which has to
 		// exist and belong to the capture user before the pods are created.
 		if err := prepareCaptureTrafficDir(victim); err != nil {
@@ -153,7 +153,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 			capture := captureContainer(victim, fmt.Sprintf("pod-%s.pcap", pod.Name))
 			var containers []corev1.Container
 			var volumes []corev1.Volume
-			if config.Env.K8S.CaptureEnabled {
+			if config.Env.K8S.Capture.Enabled {
 				containers = append(containers, capture)
 				volumes = append(volumes, corev1.Volume{
 					Name: nfsVolumeName,

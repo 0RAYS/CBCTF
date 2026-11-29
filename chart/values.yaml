@@ -158,16 +158,19 @@ cbctf:
       slow_threshold: 500ms
 
   k8s:
-    capture: "ghcr.io/domcyrus/rustnet:latest"
-    capture_enabled: true
-    generator_image: "ghcr.io/0rays/cbctf-generator:latest"
-    generator_pool_size: 2
-    range:
-      # Seconds a range instance may take to become ready.
-      ready_timeout: 600
-    # ServiceAccount of the runtime workloads, it carries the pull secrets of
-    # the private registries. Empty uses {fullname}-runtime.
-    service_account: ""
+    capture:
+      # Docker image of the capture sidecar.
+      image: "ghcr.io/domcyrus/rustnet:latest"
+      enabled: true
+    generator:
+      # Docker image of the attachment generators.
+      image: "ghcr.io/0rays/cbctf-generator:latest"
+      pool_size: 2
+    victim:
+      timeout:
+        # Seconds an instance may take to become ready.
+        pod: 240
+        vpc: 600
     frp:
       "on": false
       frpc: "ghcr.io/fatedier/frpc:v0.72.0"
@@ -182,7 +185,15 @@ cbctf:
         - "10.0.0.0/8"
         - "192.168.0.0/16"
         - "172.16.0.0/12"
+
         - "100.64.0.0/10"
+
+  victim:
+    timeout:
+      # Seconds a Pod mode instance may take to become ready.
+      pod: 240
+      # Seconds a VPC mode instance may take to become ready.
+      vpc: 240
 
   registration:
     enabled: true
@@ -198,7 +209,8 @@ persistence:
   storageClass: ""     # Leave empty to use cluster default
   accessMode: ReadWriteMany
   size: 20Gi
-  existingClaim: ""    # Existing PVC in the release namespace, shared with runtime workloads
+  # The shared PVC is always named {namespace}-shared-volume, the runtime
+  # workloads mount it by that name.
 
 # ── PostgreSQL ────────────────────────────────────────────────────────────────
 # The database is deployed with the upstream Bitnami postgresql chart

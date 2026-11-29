@@ -80,7 +80,7 @@ func captureContainer(victim model.Victim, pcapName string) corev1.Container {
 	capture := corev1.Container{
 		Resources:       sidecarResources(),
 		Name:            CaptureContainerName,
-		Image:           config.Env.K8S.CaptureImage,
+		Image:           config.Env.K8S.Capture.Image,
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Command:         append([]string{captureBinaryPath}, args...),
 		Env: []corev1.EnvVar{

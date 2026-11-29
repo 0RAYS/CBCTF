@@ -62,10 +62,11 @@ ServiceAccount name
 
 {{/*
 ServiceAccount of the runtime workloads; it carries the pull secrets of the
-private registries.
+private registries. The backend resolves it by name, so it follows the
+namespace the workloads run in.
 */}}
 {{- define "cbctf.runtimeServiceAccountName" -}}
-{{- default (printf "%s-runtime" (include "cbctf.fullname" .)) .Values.cbctf.k8s.service_account -}}
+{{- printf "%s-runtime" .Release.Namespace -}}
 {{- end }}
 
 {{/*

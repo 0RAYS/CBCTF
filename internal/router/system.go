@@ -126,14 +126,17 @@ func SystemConfig(ctx *gin.Context) {
 		"redis_pwd":  "******",
 
 		"k8s_namespace":           config.Env.K8S.Namespace,
-		"k8s_capture":             config.Env.K8S.CaptureImage,
-		"k8s_capture_enabled":     config.Env.K8S.CaptureEnabled,
-		"k8s_generator_image":     config.Env.K8S.GeneratorImage,
-		"k8s_generator_pool_size": config.Env.K8S.GeneratorPoolSize,
+		"k8s_capture_image":       config.Env.K8S.Capture.Image,
+		"k8s_capture_enabled":     config.Env.K8S.Capture.Enabled,
+		"k8s_generator_image":     config.Env.K8S.Generator.Image,
+		"k8s_generator_pool_size": config.Env.K8S.Generator.PoolSize,
 		"k8s_frp_on":              config.Env.K8S.Frp.On,
 		"k8s_frp_frpc":            config.Env.K8S.Frp.FrpcImage,
 		"k8s_frp_nginx":           config.Env.K8S.Frp.NginxImage,
 		"k8s_frp_frps":            maskedFrps,
+
+		"k8s_victim_timeout_pod": config.Env.K8S.Victim.Timeout.Pod,
+		"k8s_victim_timeout_vpc": config.Env.K8S.Victim.Timeout.VPC,
 
 		"cheat_ip_whitelist":         config.Env.Cheat.IP.Whitelist,
 		"webhook_whitelist":          config.Env.Webhook.Whitelist,

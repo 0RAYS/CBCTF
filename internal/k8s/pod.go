@@ -16,7 +16,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
 
-	"CBCTF/internal/config"
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
@@ -77,10 +76,10 @@ type CreatePodOptions struct {
 	ServiceAccountName string
 }
 
-// runtimeServiceAccount is the ServiceAccount of the runtime workloads. It is
-// empty when the platform runs with the ServiceAccount of the namespace.
+// runtimeServiceAccount is the ServiceAccount of the runtime workloads. The
+// deployment creates it next to the platform, named after the namespace.
 func runtimeServiceAccount() string {
-	return config.Env.K8S.ServiceAccount
+	return fmt.Sprintf("%s-runtime", globalNamespace)
 }
 
 func CreatePod(ctx context.Context, options CreatePodOptions) (*corev1.Pod, model.RetVal) {

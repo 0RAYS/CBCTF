@@ -28,7 +28,7 @@ type UpdateSettingForm struct {
 	GinPProfWhitelist     *[]string `form:"gin_pprof_whitelist" json:"gin_pprof_whitelist" binding:"omitempty,dive,ip|cidr"`
 
 	K8SNamespace         *string              `form:"k8s_namespace" json:"k8s_namespace" binding:"omitempty,min=1,max=63"`
-	K8SCaptureImage      *string              `form:"k8s_capture" json:"k8s_capture" binding:"omitempty,min=1"`
+	K8SCaptureImage      *string              `form:"k8s_capture_image" json:"k8s_capture_image" binding:"omitempty,min=1"`
 	K8SCaptureEnabled    *bool                `form:"k8s_capture_enabled" json:"k8s_capture_enabled"`
 	K8SGeneratorImage    *string              `form:"k8s_generator_image" json:"k8s_generator_image" binding:"omitempty,min=1"`
 	K8SGeneratorPoolSize *int                 `form:"k8s_generator_pool_size" json:"k8s_generator_pool_size" binding:"omitempty,gte=0"`
@@ -36,6 +36,9 @@ type UpdateSettingForm struct {
 	K8SFrpFrpcImage      *string              `form:"k8s_frp_frpc" json:"k8s_frp_frpc" binding:"omitempty,min=1"`
 	K8SFrpNginxImage     *string              `form:"k8s_frp_nginx" json:"k8s_frp_nginx" binding:"omitempty,min=1"`
 	K8SFrpFrps           *[]config.FrpsConfig `form:"k8s_frp_frps" json:"k8s_frp_frps" binding:"omitempty,dive"`
+
+	K8SVictimTimeoutPod *int `form:"k8s_victim_timeout_pod" json:"k8s_victim_timeout_pod" binding:"omitempty,gte=1"`
+	K8SVictimTimeoutVPC *int `form:"k8s_victim_timeout_vpc" json:"k8s_victim_timeout_vpc" binding:"omitempty,gte=1"`
 
 	CheatIPWhitelist         *[]string `form:"cheat_ip_whitelist" json:"cheat_ip_whitelist" binding:"omitempty,dive,ip|cidr"`
 	WebhookWhitelist         *[]string `form:"webhook_whitelist" json:"webhook_whitelist" binding:"omitempty,dive,ip|cidr|hostname|hostname_port"`

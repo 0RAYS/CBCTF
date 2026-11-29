@@ -17,7 +17,7 @@ import (
 // by waiting/pending records before a start task is enqueued.
 // 生成器池按题目 id 划分，不同题目的池互不干扰。
 func EnsureGeneratorPool(ctx context.Context, source model.GeneratorSourceSnapshot) error {
-	if source.Type != model.DynamicChallengeType || config.Env.K8S.GeneratorPoolSize <= 0 {
+	if source.Type != model.DynamicChallengeType || config.Env.K8S.Generator.PoolSize <= 0 {
 		return nil
 	}
 	// 锁 id 必须唯一标识一个生成器池，题目 id 全局唯一。
@@ -57,7 +57,7 @@ func EnsureGeneratorPool(ctx context.Context, source model.GeneratorSourceSnapsh
 				}
 			}
 		}
-		for i := capacity; i < config.Env.K8S.GeneratorPoolSize; i++ {
+		for i := capacity; i < config.Env.K8S.Generator.PoolSize; i++ {
 			generator, ret := repo.Create(model.Generator{
 				ChallengeID:    source.ChallengeID,
 				ChallengeName:  source.Name,

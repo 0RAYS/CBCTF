@@ -233,7 +233,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 		return victim, ret
 	}
 	log.Logger.Debugf("Creating frpc resources: victim_id=%d endpoints=%d", victim.ID, len(sidecars.Endpoints))
-	if config.Env.K8S.CaptureEnabled {
+	if config.Env.K8S.Capture.Enabled {
 		// The capture sidecar writes into the traffic directory, which has to
 		// exist and belong to the capture user before the pod is created.
 		if err := prepareCaptureTrafficDir(victim); err != nil {
@@ -258,7 +258,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 	}
 	containers := sidecars.Containers
 	volumes := sidecars.Volumes
-	if config.Env.K8S.CaptureEnabled {
+	if config.Env.K8S.Capture.Enabled {
 		containers = append(containers, captureContainer(victim, "frpc.pcap"))
 		volumes = append(volumes, nfsVolume())
 	}

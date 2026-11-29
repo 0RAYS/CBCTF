@@ -67,14 +67,16 @@ data:
 
     k8s:
       namespace: {{ .Release.Namespace | quote }}
-      shared_volume_claim: {{ default (printf "%s-shared-volume" .Release.Namespace) .Values.persistence.existingClaim | quote }}
-      capture: {{ .Values.cbctf.k8s.capture | quote }}
-      capture_enabled: {{ .Values.cbctf.k8s.capture_enabled }}
-      generator_image: {{ .Values.cbctf.k8s.generator_image | quote }}
-      generator_pool_size: {{ .Values.cbctf.k8s.generator_pool_size }}
-      range:
-        ready_timeout: {{ .Values.cbctf.k8s.range.ready_timeout }}
-      service_account: {{ include "cbctf.runtimeServiceAccountName" . | quote }}
+      capture:
+        image: {{ .Values.cbctf.k8s.capture.image | quote }}
+        enabled: {{ .Values.cbctf.k8s.capture.enabled }}
+      generator:
+        image: {{ .Values.cbctf.k8s.generator.image | quote }}
+        pool_size: {{ .Values.cbctf.k8s.generator.pool_size }}
+      victim:
+        timeout:
+          pod: {{ .Values.cbctf.k8s.victim.timeout.pod }}
+          vpc: {{ .Values.cbctf.k8s.victim.timeout.vpc }}
       image_pull_secret: {{ include "cbctf.registrySecretName" . | quote }}
       frp:
         on: {{ .Values.cbctf.k8s.frp.on }}

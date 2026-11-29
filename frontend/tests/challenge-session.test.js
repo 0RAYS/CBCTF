@@ -34,11 +34,12 @@ test('frontend polling budgets cover the backend startup and attachment deadline
   const victim = readFileSync(new URL('../../internal/task/victim.go', import.meta.url), 'utf8');
   const attachment = readFileSync(new URL('../../internal/task/attachment.go', import.meta.url), 'utf8');
   const defaults = readFileSync(new URL('../../internal/config/default.yaml', import.meta.url), 'utf8');
-  const startup = victim.match(/return\s+(\d+)\s*\*\s*time\.Minute/);
-  const rangeReady = defaults.match(/ready_timeout:\s*(\d+)/);
+  const startup = victim.match(/defaultVictimReadyTimeout\s*=\s*(\d+)\s*\*\s*time\.Minute/);
+  const podReady = defaults.match(/pod:\s*(\d+)/);
+  const vpcReady = defaults.match(/vpc:\s*(\d+)/);
   const queued = attachment.match(/asynq\.Deadline\(time\.Now\(\)\.Add\((\d+)\s*\*\s*time\.Minute\)\)/);
-  assert.ok(startup && queued && rangeReady, 'review the polling contract when backend deadline definitions change');
-  const startupBudget = Math.max(Number(startup[1]) * 60000, Number(rangeReady[1]) * 1000);
+  assert.ok(startup && queued && podReady && vpcReady, 'review the polling contract when backend deadline definitions change');
+  const startupBudget = Math.max(Number(startup[1]) * 60000, Number(podReady[1]) * 1000, Number(vpcReady[1]) * 1000);
   assert.ok(POLL_TIMEOUT.running > startupBudget);
   assert.ok(POLL_TIMEOUT.attachment > Number(queued[1]) * 60000);
 });

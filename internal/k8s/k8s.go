@@ -42,10 +42,7 @@ var (
 
 func Init() {
 	globalNamespace = config.Env.K8S.Namespace
-	nfsVolumeClaim = config.Env.K8S.SharedVolumeClaim
-	if nfsVolumeClaim == "" {
-		nfsVolumeClaim = fmt.Sprintf("%s-shared-volume", globalNamespace)
-	}
+	nfsVolumeClaim = fmt.Sprintf("%s-shared-volume", globalNamespace)
 	initClients()
 	checkPermissions()
 	checkResources()

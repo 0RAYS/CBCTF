@@ -198,6 +198,9 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		model.K8SFrpNginxImageSettingKey:     form.K8SFrpNginxImage,
 		model.K8SFrpFrpsSettingKey:           form.K8SFrpFrps,
 
+		model.K8SVictimTimeoutPodSettingKey: form.K8SVictimTimeoutPod,
+		model.K8SVictimTimeoutVPCSettingKey: form.K8SVictimTimeoutVPC,
+
 		model.CheatIPWhitelistSettingKey:         form.CheatIPWhitelist,
 		model.WebhookWhitelistSettingKey:         form.WebhookWhitelist,
 		model.RegistrationEnabledSettingKey:      form.RegistrationEnabled,

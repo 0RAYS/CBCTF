@@ -11,7 +11,8 @@ These fields are deployment-only:
   populated from `valkey.*` (see below)
 - Data path: `path`
 - Gin listen address and port: `gin.host`, `gin.port`
-- Runtime shared PVC: `k8s.shared_volume_claim`, rendered from `persistence.existingClaim`
+- Runtime shared PVC: `{namespace}-shared-volume`, named after the namespace
+- Runtime ServiceAccount: `{namespace}-runtime`, named after the namespace
 
 Runtime settings are seeded only once and subsequently read from the database. Changing Helm values does not overwrite saved settings; use the system settings page and restart initialized components when needed. The Deployment uses one replica with `Recreate`, not a rolling update.
 
@@ -91,8 +92,8 @@ before the upgrade, the Bitnami chart starts from an empty data directory.
 
 - Disable `postgres.enabled` / `valkey.enabled` and set the corresponding `externalHost` to use external services. Hostnames and IPs are used verbatim; credentials and ports remain under `auth` and `service.ports.postgresql` / `service.port`.
 - Disabling the bundled PostgreSQL's persistence uses `emptyDir`; so does `valkey.persistence.enabled: false` together with an empty `valkey.persistence.size`. Their data is lost on Pod replacement.
-- `persistence.existingClaim` must exist in the release namespace. The application and runtime workloads now use the same claim; deploy a matching backend image with this chart.
-- `imagePullSecrets` / `imageCredentials` apply to the chart-managed application Pod. The bundled Valkey and PostgreSQL are rendered by their upstream charts and read `valkey.imagePullSecrets` (plus `valkey.global.*`) and `postgres.global.imagePullSecrets` instead. The runtime workloads the backend creates — victims, generators, FRPC pods and the image jobs — run under the ServiceAccount `cbctf.runtimeServiceAccountName` (`<release>-cbctf-runtime` by default), which carries the same pull secrets and mounts no token. Partial `imageCredentials` fail the render instead of leaving the workloads without credentials.
+- The shared PVC is always named `{namespace}-shared-volume` and the runtime ServiceAccount `{namespace}-runtime`. The backend resolves both by name, so they are not configurable.
+- `imagePullSecrets` / `imageCredentials` apply to the chart-managed application Pod. The bundled Valkey and PostgreSQL are rendered by their upstream charts and read `valkey.imagePullSecrets` (plus `valkey.global.*`) and `postgres.global.imagePullSecrets` instead. The runtime workloads the backend creates — victims, generators, FRPC pods and the image jobs — run under the ServiceAccount `cbctf.runtimeServiceAccountName` (`{namespace}-runtime`), which carries the same pull secrets and mounts no token. Partial `imageCredentials` fail the render instead of leaving the workloads without credentials.
 - The `cbctf.log.level` / `cbctf.log.save` values are gone; the application always records at `DEBUG` and the admin log page filters by level. Collect container output for persistent application logs.
 - Changing `postgres.auth.password` does not change the password inside an already initialized PostgreSQL data directory.
 

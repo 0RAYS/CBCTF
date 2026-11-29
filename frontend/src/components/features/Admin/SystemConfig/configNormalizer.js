@@ -77,10 +77,20 @@ export function normalizeConfig(source) {
     },
     k8s: {
       namespace: fallback(source?.k8s_namespace, fallback(source?.k8s?.namespace, '')),
-      capture: fallback(source?.k8s_capture, fallback(source?.k8s?.capture, '')),
-      capture_enabled: source.k8s_capture_enabled,
-      generator_image: source.k8s_generator_image,
-      generator_pool_size: source.k8s_generator_pool_size,
+      capture: {
+        image: fallback(source?.k8s_capture_image, fallback(source?.k8s?.capture?.image, '')),
+        enabled: source.k8s_capture_enabled,
+      },
+      generator: {
+        image: fallback(source?.k8s_generator_image, fallback(source?.k8s?.generator?.image, '')),
+        pool_size: source.k8s_generator_pool_size,
+      },
+      victim: {
+        timeout: {
+          pod: fallback(source?.k8s_victim_timeout_pod, fallback(source?.k8s?.victim?.timeout?.pod, 0)),
+          vpc: fallback(source?.k8s_victim_timeout_vpc, fallback(source?.k8s?.victim?.timeout?.vpc, 0)),
+        },
+      },
       frp: {
         frpc: fallback(source?.k8s_frp_frpc, fallback(source?.k8s?.frp?.frpc, '')),
         nginx: fallback(source?.k8s_frp_nginx, fallback(source?.k8s?.frp?.nginx, '')),

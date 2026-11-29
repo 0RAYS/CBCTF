@@ -18,9 +18,9 @@ func TestSystemConfigExposesEditableSettings(t *testing.T) {
 	previous, bundle := config.Env, i18n.Bundle
 	t.Cleanup(func() { config.Env, i18n.Bundle = previous, bundle })
 	config.Env = &config.Config{Path: t.TempDir()}
-	config.Env.K8S.CaptureEnabled = false
-	config.Env.K8S.GeneratorImage = "registry.example/generator:v3"
-	config.Env.K8S.GeneratorPoolSize = 0
+	config.Env.K8S.Capture.Enabled = false
+	config.Env.K8S.Generator.Image = "registry.example/generator:v3"
+	config.Env.K8S.Generator.PoolSize = 0
 	i18n.Init()
 
 	recorder := httptest.NewRecorder()

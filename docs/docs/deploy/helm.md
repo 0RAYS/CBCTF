@@ -72,7 +72,6 @@ helm uninstall cbctf -n cbctf
 | `image.repository`          | 应用镜像仓库                      | `ghcr.io/0rays/cbctf` |
 | `image.tag`                 | 应用镜像标签                      | `latest`              |
 | `imagePullSecrets`          | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
-| `imageCredentials.*`        | Chart 自动创建镜像仓库 Secret 的内联凭据，三项缺一即报错 | `registry: ghcr.io`   |
 | `timezone`                  | 容器时区                        | `Asia/Shanghai`       |
 | `service.type`              | Service 类型                  | `ClusterIP`           |
 | `service.port`              | Service 端口                  | `8000`                |
@@ -85,7 +84,6 @@ helm uninstall cbctf -n cbctf
 | `persistence.storageClass`  | 共享 PVC 的 StorageClass       | `nfs-client`          |
 | `persistence.accessMode`    | 访问模式                        | `ReadWriteMany`       |
 | `persistence.size`          | 共享 PVC 容量                   | `20Gi`                |
-| `persistence.existingClaim` | 复用已有 PVC                    | `cbctf-data`          |
 
 ## 应用配置
 
@@ -195,9 +193,9 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 
 ## 共享数据卷与镜像凭据
 
-- 平台挂载 `/app/data`，默认 PVC 为 `{namespace}-shared-volume`。`persistence.existingClaim` 可以指定同命名空间已有 PVC，Chart 同时写入后端 `k8s.shared_volume_claim`，使生成器和抓包容器使用同一卷。
+- 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
-- `imagePullSecrets` 与 `imageCredentials` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。`imageCredentials` 三项缺一即渲染失败。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`（可填 Chart 创建的 `{release}-cbctf-registry`）。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
+- `imagePullSecrets` 与 `imageCredentials` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。`imageCredentials` 三项缺一即渲染失败。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 
 ## Kubernetes 靶机配置
@@ -205,15 +203,16 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 | 配置项                     | 说明                    | 示例                                |
 |-------------------------|-----------------------|-----------------------------------|
 | `serviceAccount.create` | 是否创建应用 ServiceAccount | `true`                            |
-| `cbctf.k8s.capture`     | 流量捕获镜像                | `ghcr.io/domcyrus/rustnet:latest` |
-| `cbctf.k8s.capture_enabled` | 是否开启抓包容器 | `true` |
-| `cbctf.k8s.generator_image` | 独立生成器镜像地址，与主程序版本分开配置 | `ghcr.io/0rays/cbctf-generator:latest` |
-| `cbctf.k8s.generator_pool_size` | 每比赛、每动态题的生成器池容量 | `2` |
-| `cbctf.k8s.service_account` | 运行时工作负载使用的 ServiceAccount，留空用 `{release}-cbctf-runtime` | `cbctf-runtime` |
+| `cbctf.k8s.capture.image`     | 流量捕获镜像                | `ghcr.io/domcyrus/rustnet:latest` |
+| `cbctf.k8s.capture.enabled` | 是否开启抓包容器 | `true` |
+| `cbctf.k8s.generator.image` | 独立生成器镜像地址，与主程序版本分开配置 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量 | `2` |
 | `cbctf.k8s.frp.on`      | 是否启用 FRP 端口暴露         | `false`                           |
 | `cbctf.k8s.frp.frpc`    | FRP client 镜像         | `ghcr.io/fatedier/frpc:v0.72.0`   |
 | `cbctf.k8s.frp.nginx`   | FRP 转发辅助 Nginx 镜像     | `nginx:latest`                    |
 | `cbctf.k8s.frp.frps`    | FRPS 服务端、token 和端口池   | `host: frps.example.com`          |
+| `cbctf.k8s.victim.timeout.pod` | Pod 形态靶机的就绪时限，秒 | `240` |
+| `cbctf.k8s.victim.timeout.vpc` | VPC 与靶场形态靶机的就绪时限，秒 | `600` |
 
 Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、ConfigMap、Multus NAD 和 VM，使用 ClusterRole 管理节点读取及 Kube-OVN 集群级资源。Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
@@ -315,7 +314,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 Helm 安装后，应用启动时只检查以下资源，不自动创建命名空间或 PVC：
 
 - 命名空间：`{namespace}`
-- 共享存储 PVC：`k8s.shared_volume_claim`，未指定时为 `{namespace}-shared-volume`
+- 共享存储 PVC：`{namespace}-shared-volume`，固定按命名空间命名
 - Kubernetes API 权限：上方 RBAC 表中的所有 verbs
 
 :::warning

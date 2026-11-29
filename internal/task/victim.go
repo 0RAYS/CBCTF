@@ -170,13 +170,20 @@ type StopVictimPayload struct {
 	Victim model.Victim
 }
 
+// defaultVictimReadyTimeout 是没有配置就绪时限时的等待时间。
+const defaultVictimReadyTimeout = 4 * time.Minute
+
 // victimReadyTimeout 返回实例的就绪时限。
-// 靶场实例节点多、还可能带虚拟机,给更长的等待时间。
+// compose 的形态只有 pod 和 vpc,靶场实例同样按 vpc 计算。
 func victimReadyTimeout(victim model.Victim) time.Duration {
-	if victim.IsRange() && config.Env.K8S.Range.ReadyTimeout > 0 {
-		return time.Duration(config.Env.K8S.Range.ReadyTimeout) * time.Second
+	seconds := config.Env.K8S.Victim.Timeout.Pod
+	if victim.Mode() != model.VictimModePod {
+		seconds = config.Env.K8S.Victim.Timeout.VPC
 	}
-	return 4 * time.Minute
+	if seconds > 0 {
+		return time.Duration(seconds) * time.Second
+	}
+	return defaultVictimReadyTimeout
 }
 
 func EnqueueStopVictimTask(victim model.Victim) error {

@@ -61,7 +61,7 @@ func StartGenerator(ctx context.Context, source model.GeneratorSource, generator
 		InitContainers: []corev1.Container{
 			{
 				Name:            "generator-install",
-				Image:           config.Env.K8S.GeneratorImage,
+				Image:           config.Env.K8S.Generator.Image,
 				ImagePullPolicy: corev1.PullIfNotPresent,
 				Command:         []string{"/app/generator", "--install", "/generator/generator"},
 				VolumeMounts:    []corev1.VolumeMount{{Name: "generator", MountPath: "/generator"}},

@@ -17,8 +17,8 @@ func TestChallengeImageInventoryIncludesGeneratorAndEnabledSidecars(t *testing.T
 	previous := config.Env
 	config.Env = &config.Config{}
 	t.Cleanup(func() { config.Env = previous })
-	config.Env.K8S.GeneratorImage = "ghcr.io/0rays/cbctf-generator:v1"
-	config.Env.K8S.CaptureImage = "capture:v1"
+	config.Env.K8S.Generator.Image = "ghcr.io/0rays/cbctf-generator:v1"
+	config.Env.K8S.Capture.Image = "capture:v1"
 	config.Env.K8S.Frp.FrpcImage = "frpc:v1"
 	config.Env.K8S.Frp.NginxImage = "nginx"
 	dynamic := model.Challenge{Type: model.DynamicChallengeType, GeneratorImage: "alpine:3"}
@@ -35,7 +35,7 @@ func TestChallengeImageInventoryIncludesGeneratorAndEnabledSidecars(t *testing.T
 	if images := ChallengeImages(pods); !slices.Equal(images, []string{"docker.io/library/nginx:latest"}) {
 		t.Fatalf("disabled sidecars or duplicate aliases: %v", images)
 	}
-	config.Env.K8S.CaptureEnabled, config.Env.K8S.Frp.On = true, true
+	config.Env.K8S.Capture.Enabled, config.Env.K8S.Frp.On = true, true
 	want = []string{"docker.io/library/capture:v1", "docker.io/library/frpc:v1", "docker.io/library/nginx:latest"}
 	if images := ChallengeImages(pods); !slices.Equal(images, want) {
 		t.Fatalf("enabled sidecars: %v", images)
@@ -46,9 +46,9 @@ func TestListChallengeImagesUsesWholeLibraryAndRuntimeDependencies(t *testing.T)
 	previous := config.Env
 	config.Env = &config.Config{}
 	t.Cleanup(func() { config.Env = previous })
-	config.Env.K8S.GeneratorImage = "generator-runtime:v1"
-	config.Env.K8S.CaptureEnabled = true
-	config.Env.K8S.CaptureImage = "capture:v1"
+	config.Env.K8S.Generator.Image = "generator-runtime:v1"
+	config.Env.K8S.Capture.Enabled = true
+	config.Env.K8S.Capture.Image = "capture:v1"
 	config.Env.K8S.Frp.On = true
 	config.Env.K8S.Frp.FrpcImage = "frpc:v1"
 	config.Env.K8S.Frp.NginxImage = "nginx"
@@ -93,7 +93,7 @@ func TestListChallengeImagesUsesWholeLibraryAndRuntimeDependencies(t *testing.T)
 	if !ret.OK || !slices.Equal(images, want) {
 		t.Fatalf("empty library lost runtime dependencies: %v, %+v", images, ret)
 	}
-	config.Env.K8S.CaptureEnabled, config.Env.K8S.Frp.On = false, false
+	config.Env.K8S.Capture.Enabled, config.Env.K8S.Frp.On = false, false
 	images, ret = ListChallengeImages(tx)
 	if !ret.OK || !slices.Equal(images, []string{"docker.io/library/generator-runtime:v1"}) {
 		t.Fatalf("disabled runtime dependencies included: %v, %+v", images, ret)

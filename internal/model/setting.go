@@ -33,14 +33,17 @@ const (
 	GinPProfWhitelistSettingKey     = "gin.pprof.whitelist"
 
 	K8SNamespaceSettingKey         = "k8s.namespace"
-	K8SCaptureImageSettingKey      = "k8s.capture"
-	K8SCaptureEnabledSettingKey    = "k8s.capture_enabled"
-	K8SGeneratorImageSettingKey    = "k8s.generator_image"
-	K8SGeneratorPoolSizeSettingKey = "k8s.generator_pool_size"
+	K8SCaptureImageSettingKey      = "k8s.capture.image"
+	K8SCaptureEnabledSettingKey    = "k8s.capture.enabled"
+	K8SGeneratorImageSettingKey    = "k8s.generator.image"
+	K8SGeneratorPoolSizeSettingKey = "k8s.generator.pool_size"
 	K8SFrpOnSettingKey             = "k8s.frp.on"
 	K8SFrpFrpcImageSettingKey      = "k8s.frp.frpc"
 	K8SFrpNginxImageSettingKey     = "k8s.frp.nginx"
 	K8SFrpFrpsSettingKey           = "k8s.frp.frps"
+
+	K8SVictimTimeoutPodSettingKey = "k8s.victim.timeout.pod"
+	K8SVictimTimeoutVPCSettingKey = "k8s.victim.timeout.vpc"
 
 	CheatIPWhitelistSettingKey         = "cheat.ip.whitelist"
 	WebhookWhitelistSettingKey         = "webhook.whitelist"

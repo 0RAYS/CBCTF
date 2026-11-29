@@ -71,18 +71,22 @@ redis:
 k8s:
   # Also as prefix of resources
   namespace: cbctf
-  # Deployment-only; empty uses {namespace}-shared-volume
-  shared_volume_claim: ""
-  # Docker image
-  capture: ghcr.io/domcyrus/rustnet:latest
-  capture_enabled: true
-  generator_image: ghcr.io/0rays/cbctf-generator:latest
-  generator_pool_size: 2
-  range:
-    # 靶场实例的就绪超时,秒
-    ready_timeout: 600
-  # ServiceAccount of the runtime workloads, empty uses the namespace default one
-  service_account: ""
+  # Secret of the namespace holding the registry credentials
+  image_pull_secret: ""
+  capture:
+    # Docker image
+    image: ghcr.io/domcyrus/rustnet:latest
+    enabled: true
+  generator:
+    # Docker image
+    image: ghcr.io/0rays/cbctf-generator:latest
+    pool_size: 2
+  victim:
+    timeout:
+      # 普通实例的就绪超时,秒
+      pod: 240
+      # VPC 与靶场实例的就绪超时,秒
+      vpc: 600
   frp:
     on: false
     # Docker image

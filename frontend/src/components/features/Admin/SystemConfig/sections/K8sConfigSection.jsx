@@ -21,18 +21,18 @@ export function K8sConfigSection({ config, updateConfig }) {
       />
       <ConfigField
         label={t('admin.system.labels.k8sCapture')}
-        value={config.k8s.capture}
+        value={config.k8s.capture.image}
         description={t('admin.system.hints.k8sCapture')}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.k8s.capture = value;
+            draft.k8s.capture.image = value;
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.k8sCaptureEnabled')}
         type="boolean"
-        value={config.k8s.capture_enabled}
+        value={config.k8s.capture.enabled}
         options={[
           { value: 'true', label: t('common.yes') },
           { value: 'false', label: t('common.no') },
@@ -40,17 +40,17 @@ export function K8sConfigSection({ config, updateConfig }) {
         description={t('admin.system.hints.k8sCaptureEnabled')}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.k8s.capture_enabled = value;
+            draft.k8s.capture.enabled = value;
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.k8sGeneratorImage')}
-        value={config.k8s.generator_image}
+        value={config.k8s.generator.image}
         description={t('admin.system.hints.k8sGeneratorImage')}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.k8s.generator_image = value;
+            draft.k8s.generator.image = value;
           })
         }
       />
@@ -59,11 +59,39 @@ export function K8sConfigSection({ config, updateConfig }) {
         type="number"
         min={0}
         step={1}
-        value={config.k8s.generator_pool_size}
+        value={config.k8s.generator.pool_size}
         description={t('admin.system.hints.k8sGeneratorPoolSize')}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.k8s.generator_pool_size = Number(value);
+            draft.k8s.generator.pool_size = Number(value);
+          })
+        }
+      />
+      <div className="border-b border-neutral-300/20" />
+
+      <ConfigField
+        label={t('admin.system.labels.k8sVictimTimeoutPod')}
+        type="number"
+        min={1}
+        step={1}
+        value={config.k8s.victim.timeout.pod}
+        description={t('admin.system.hints.k8sVictimTimeoutPod')}
+        onChange={(value) =>
+          updateConfig((draft) => {
+            draft.k8s.victim.timeout.pod = Number(value);
+          })
+        }
+      />
+      <ConfigField
+        label={t('admin.system.labels.k8sVictimTimeoutVPC')}
+        type="number"
+        min={1}
+        step={1}
+        value={config.k8s.victim.timeout.vpc}
+        description={t('admin.system.hints.k8sVictimTimeoutVPC')}
+        onChange={(value) =>
+          updateConfig((draft) => {
+            draft.k8s.victim.timeout.vpc = Number(value);
           })
         }
       />

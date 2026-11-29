@@ -54,32 +54,6 @@ func render(t *testing.T, overrides ...string) []map[string]any {
 	}
 }
 
-// renderFailure renders the chart and returns the error output, so a test can
-// assert that a broken configuration stops the render.
-func renderFailure(t *testing.T, overrides ...string) string {
-	t.Helper()
-	helm := os.Getenv("HELM_BIN")
-	if helm == "" {
-		var err error
-		helm, err = exec.LookPath("helm")
-		if err != nil {
-			t.Skip("helm is required; set HELM_BIN or add helm to PATH")
-		}
-	}
-	args := []string{"template", "ctf", ".", "--namespace", releaseNamespace}
-	for _, override := range overrides {
-		args = append(args, "--set", override)
-	}
-	output, err := exec.Command(helm, args...).CombinedOutput()
-	if err == nil {
-		t.Fatalf("the render succeeded, expected a failure:\n%s", output)
-	}
-	if strings.Contains(string(output), "missing in charts/ directory") {
-		t.Skip("chart dependencies are not vendored; run `helm dependency build chart/`")
-	}
-	return string(output)
-}
-
 // documentByKind returns the document of the given kind and name.
 func documentByKind(t *testing.T, documents []map[string]any, kind, name string) map[string]any {
 	t.Helper()
@@ -306,17 +280,16 @@ func TestPlatformDoesNotReadPullSecrets(t *testing.T) {
 	}
 }
 
-func TestRuntimeAndApplicationShareExistingClaim(t *testing.T) {
-	documents := render(t, "persistence.existingClaim=shared-data")
-	config := appConfig(t, documents)
-	if config["k8s"].(map[string]any)["shared_volume_claim"] != "shared-data" {
-		t.Fatal("runtime PVC does not match existingClaim")
-	}
+func TestRuntimeAndApplicationShareTheNamespaceClaim(t *testing.T) {
+	documents := render(t)
 	// The only PVCs rendered as standalone objects are the shared data volume
 	// and the one the valkey subchart asks for; PostgreSQL uses a claim template.
 	for _, document := range documents {
 		if document["kind"] == "PersistentVolumeClaim" && !ownedByValkey(document) {
-			t.Fatal("existingClaim must not create another PVC")
+			name := document["metadata"].(map[string]any)["name"]
+			if name != "competition-shared-volume" {
+				t.Fatalf("unexpected PVC: %v", name)
+			}
 		}
 		if document["kind"] != "Deployment" || ownedByValkey(document) {
 			continue
@@ -324,10 +297,22 @@ func TestRuntimeAndApplicationShareExistingClaim(t *testing.T) {
 		spec := document["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
 		for _, raw := range spec["volumes"].([]any) {
 			volume := raw.(map[string]any)
-			if volume["name"] == "data" && volume["persistentVolumeClaim"].(map[string]any)["claimName"] != "shared-data" {
-				t.Fatal("application PVC does not match existingClaim")
+			if volume["name"] == "data" && volume["persistentVolumeClaim"].(map[string]any)["claimName"] != "competition-shared-volume" {
+				t.Fatal("application PVC does not match the namespace claim")
 			}
 		}
+	}
+}
+
+func TestVictimTimeoutsReachTheConfig(t *testing.T) {
+	documents := render(t,
+		"cbctf.k8s.victim.timeout.pod=300",
+		"cbctf.k8s.victim.timeout.vpc=900",
+	)
+	config := appConfig(t, documents)
+	timeout := config["k8s"].(map[string]any)["victim"].(map[string]any)["timeout"].(map[string]any)
+	if timeout["pod"] != 300 || timeout["vpc"] != 900 {
+		t.Fatalf("victim timeouts: %v", timeout)
 	}
 }
 
@@ -342,49 +327,11 @@ func TestEmptyPolicyListsRemainLists(t *testing.T) {
 	}
 }
 
-func TestImageCredentialsReachTheRuntimeWorkloads(t *testing.T) {
-	documents := render(t,
-		"imageCredentials.registry=registry.example.com",
-		"imageCredentials.username=ci",
-		"imageCredentials.password=s3cret",
-	)
-	secret := documentByKind(t, documents, "Secret", "ctf-cbctf-registry")
-	if secret["type"] != "kubernetes.io/dockerconfigjson" {
-		t.Fatalf("registry secret type: %v", secret["type"])
-	}
-	serviceAccount := documentByKind(t, documents, "ServiceAccount", "ctf-cbctf-runtime")
-	if serviceAccount["automountServiceAccountToken"] != false {
-		t.Fatal("runtime ServiceAccount mounts a token")
-	}
-	secrets, ok := serviceAccount["imagePullSecrets"].([]any)
-	if !ok || len(secrets) != 1 || secrets[0].(map[string]any)["name"] != "ctf-cbctf-registry" {
-		t.Fatalf("runtime ServiceAccount pull secrets: %v", serviceAccount["imagePullSecrets"])
-	}
-	config := appConfig(t, documents)
-	if config["k8s"].(map[string]any)["service_account"] != "ctf-cbctf-runtime" {
-		t.Fatalf("runtime service account is not configured: %v", config["k8s"])
-	}
-}
-
 func TestRuntimeServiceAccountWithoutCredentials(t *testing.T) {
 	documents := render(t)
-	serviceAccount := documentByKind(t, documents, "ServiceAccount", "ctf-cbctf-runtime")
+	serviceAccount := documentByKind(t, documents, "ServiceAccount", "competition-runtime")
 	if _, ok := serviceAccount["imagePullSecrets"]; ok {
 		t.Fatal("runtime ServiceAccount has pull secrets without configured credentials")
-	}
-	config := appConfig(t, documents)
-	if config["k8s"].(map[string]any)["service_account"] != "ctf-cbctf-runtime" {
-		t.Fatalf("runtime service account is not configured: %v", config["k8s"])
-	}
-}
-
-func TestPartialImageCredentialsFailTheRender(t *testing.T) {
-	output := renderFailure(t,
-		"imageCredentials.registry=registry.example.com",
-		"imageCredentials.username=ci",
-	)
-	if !strings.Contains(output, "imageCredentials requires registry, username and password") {
-		t.Fatalf("unexpected render failure: %s", output)
 	}
 }
 
