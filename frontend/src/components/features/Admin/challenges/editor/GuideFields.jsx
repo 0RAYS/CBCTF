@@ -98,10 +98,10 @@ export function GuideBoolean({ label, value, onChange, hint }) {
   );
 }
 
-export function GuideStringList({ label, placeholder, values = [], onChange, addLabel }) {
+export function GuideStringList({ label, placeholder, values = [], onChange, addLabel, errors, hint }) {
   return (
     <div className="space-y-2">
-      <GuideListHeader title={label} addLabel={addLabel} onAdd={() => onChange([...values, ''])} />
+      <GuideListHeader title={label} addLabel={addLabel} hint={hint} onAdd={() => onChange([...values, ''])} />
       {values.map((value, index) => (
         <div key={index} className="grid grid-cols-[1fr_32px] gap-2">
           <input
@@ -113,6 +113,7 @@ export function GuideStringList({ label, placeholder, values = [], onChange, add
           <IconButton onClick={() => onChange(values.filter((_, i) => i !== index))} />
         </div>
       ))}
+      <GuideErrors errors={errors} />
     </div>
   );
 }

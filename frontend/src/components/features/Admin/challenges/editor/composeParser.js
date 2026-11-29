@@ -9,15 +9,11 @@ import {
   inferGuideMode,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import {
+  parseFlowList,
   parseFlowMapping,
   parseKeyValueLine,
   stripYamlValue,
 } from '@/components/features/Admin/challenges/editor/composeYamlHelpers.js';
-import {
-  createRangeParserState,
-  parseRangeLine,
-} from '@/components/features/Admin/challenges/editor/composeRangeParser.js';
-
 const appendCloudConfigLineValue = (target, field, value) => {
   if (Array.isArray(target[field])) {
     target[field] = [...target[field], stripYamlValue(value)];
@@ -73,6 +69,7 @@ export const parseComposeYamlToGuideConfig = (
   let service = null;
   let network = null;
   let serviceList = '';
+  let networkList = '';
   let serviceNetwork = null;
   let currentPort = null;
   let currentVolume = null;
@@ -83,7 +80,6 @@ export const parseComposeYamlToGuideConfig = (
   let cloudConfigList = '';
   let cloudConfigNestedList = '';
   let blockScalar = null;
-  const rangeState = createRangeParserState();
   let mode = '';
   let modeExplicit = false;
 
@@ -116,6 +112,7 @@ export const parseComposeYamlToGuideConfig = (
       service = null;
       network = null;
       serviceList = '';
+      networkList = '';
       serviceNetwork = null;
       currentPort = null;
       currentVolume = null;
@@ -126,9 +123,7 @@ export const parseComposeYamlToGuideConfig = (
       cloudConfigList = '';
       cloudConfigNestedList = '';
       blockScalar = null;
-      rangeState.list = '';
-      rangeState.route = null;
-      if (!['services', 'networks', 'x-range'].includes(section)) {
+      if (!['services', 'networks'].includes(section)) {
         errors.push(
           t(validationKey('unsupportedTopLevel'), {
             line: line.index,
@@ -187,8 +182,7 @@ export const parseComposeYamlToGuideConfig = (
         else if (pair.key === 'cpus') service.cpus = pair.value;
         else if (pair.key === 'mem_limit') service.memLimit = pair.value;
         else if (pair.key === 'working_dir') service.workingDir = pair.value;
-        else if (pair.key === 'x-kubevirt') service.kubeVirt = pair.value === 'true';
-        else if (pair.key === 'x-role') service.role = pair.value;
+        else if (pair.key === 'x-isvm') service.kubeVirt = pair.value === 'true';
         else
           errors.push(
             t(validationKey('unsupportedServiceField'), {
@@ -404,16 +398,26 @@ export const parseComposeYamlToGuideConfig = (
         continue;
       }
       errors.push(t(validationKey('unparseableLine'), { line: line.index }));
-    } else if (section === 'x-range') {
-      errors.push(...parseRangeLine(rangeState, { text, indent, index: line.index }, t));
     } else if (section === 'networks') {
       if (indent === 2 && text.endsWith(':')) {
-        network = { name: text.slice(0, -1), subnet: '', gateway: '' };
+        network = { name: text.slice(0, -1), subnet: '', gateway: '', peers: [] };
         networks.push(network);
+        networkList = '';
       } else if (network && indent === 4) {
         const pair = parseKeyValueLine(text);
+        networkList = '';
         if (pair?.key === 'external' && !['true', 'false'].includes(pair.value))
           errors.push(t(validationKey('networkExternalInvalid'), { line: line.index }));
+        if (pair?.key === 'x-peers') {
+          if (pair.value) {
+            network.peers = parseFlowList(pair.value);
+          } else {
+            networkList = 'x-peers';
+          }
+        }
+      } else if (network && indent === 6 && networkList === 'x-peers' && text.startsWith('- ')) {
+        const peer = stripYamlValue(text.slice(2));
+        if (peer) network.peers.push(peer);
       } else if (network && indent >= 8) {
         const pair = parseKeyValueLine(text);
         const key = pair?.key.replace(/^-\s*/, '');
@@ -423,7 +427,7 @@ export const parseComposeYamlToGuideConfig = (
     }
   }
   if (services.length === 0) errors.push(t('admin.challengeModal.composeGuide.validation.servicesMissing'));
-  const config = { services, networks, range: rangeState.range };
+  const config = { services, networks };
   if (!modeExplicit) {
     mode = inferGuideMode(config);
   }

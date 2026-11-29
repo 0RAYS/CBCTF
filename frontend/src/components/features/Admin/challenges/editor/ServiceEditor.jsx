@@ -8,21 +8,9 @@ import {
   IconButton,
 } from '@/components/features/Admin/challenges/editor/GuideFields.jsx';
 import { selectClass } from '@/components/features/Admin/challenges/editor/editorStyles.js';
-import { RANGE_ROLES } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import CloudInitEditor from '@/components/features/Admin/challenges/editor/CloudInitEditor.jsx';
 
-export default function ServiceEditor({
-  service,
-  serviceIndex,
-  networks,
-  vpcMode,
-  rangeMode = false,
-  isGateway = false,
-  gatewayName = '',
-  errors,
-  onChange,
-  onRemove,
-}) {
+export default function ServiceEditor({ service, serviceIndex, networks, vpcMode, errors, onChange, onRemove }) {
   const { t } = useTranslation();
   const ct = (key, options) => t(`admin.challengeModal.composeGuide.${key}`, options);
   // 选网段只属于挂自定义网段的形态。
@@ -48,23 +36,21 @@ export default function ServiceEditor({
         {onRemove && <IconButton onClick={onRemove} />}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {['name', 'containerName', 'image', 'cpus', 'memLimit']
-          .filter((field) => !(isGateway && field !== 'name'))
-          .map((field) => {
-            const label = field === 'name' ? 'serviceName' : field;
-            return (
-              <GuideInput
-                key={field}
-                label={ct(`fields.${label}`)}
-                value={service[field]}
-                required={['name', 'image'].includes(field)}
-                placeholder={ct(`placeholders.${label}`)}
-                errors={fieldErrors(field)}
-                hint={field === 'name' ? 'serviceName' : field}
-                onChange={(value) => update(field, value)}
-              />
-            );
-          })}
+        {['name', 'containerName', 'image', 'cpus', 'memLimit'].map((field) => {
+          const label = field === 'name' ? 'serviceName' : field;
+          return (
+            <GuideInput
+              key={field}
+              label={ct(`fields.${label}`)}
+              value={service[field]}
+              required={['name', 'image'].includes(field)}
+              placeholder={ct(`placeholders.${label}`)}
+              errors={fieldErrors(field)}
+              hint={field === 'name' ? 'serviceName' : field}
+              onChange={(value) => update(field, value)}
+            />
+          );
+        })}
         {!service.kubeVirt && (
           <>
             <GuideInput
@@ -92,19 +78,6 @@ export default function ServiceEditor({
             onChange={(value) => update('kubeVirt', value)}
           />
         )}
-        {rangeMode && (
-          <GuideField label={ct('fields.role')} hint="role">
-            <select className={selectClass} value={service.role} onChange={(e) => update('role', e.target.value)}>
-              <option value="">{ct('range.roleDefault')}</option>
-              {RANGE_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {ct(`range.roles.${role}`)}
-                </option>
-              ))}
-            </select>
-            <GuideErrors errors={fieldErrors('role')} />
-          </GuideField>
-        )}
         {service.kubeVirt && (
           <>
             <GuideField label={ct('fields.bootloader')} hint="bootloader">
@@ -129,13 +102,7 @@ export default function ServiceEditor({
         )}
       </div>
 
-      {rangeMode && (
-        <p className="text-[11px] font-mono text-neutral-500">
-          {isGateway ? ct('range.gatewayPlatform') : ct('range.gatewayEntry', { gateway: gatewayName || '-' })}
-        </p>
-      )}
-
-      {isGateway ? null : service.kubeVirt ? (
+      {service.kubeVirt ? (
         <CloudInitEditor value={service.userData} hint="userData" onChange={(value) => update('userData', value)} />
       ) : (
         <>
@@ -230,37 +197,33 @@ export default function ServiceEditor({
         </>
       )}
 
-      {!isGateway && (
-        <>
-          <GuideListHeader
-            title={ct('sections.declaredFlags')}
-            addLabel={ct('actions.add')}
-            hint="declaredFlags"
-            onAdd={() => addItem('declaredFlags', { name: '', value: '' })}
+      <GuideListHeader
+        title={ct('sections.declaredFlags')}
+        addLabel={ct('actions.add')}
+        hint="declaredFlags"
+        onAdd={() => addItem('declaredFlags', { name: '', value: '' })}
+      />
+      {service.declaredFlags.map((flag, index) => (
+        <div key={index} className="grid grid-cols-[1fr_1fr_32px] gap-2">
+          <GuideInput
+            label={ct('fields.name')}
+            value={flag.name}
+            required
+            placeholder={ct('placeholders.declaredFlagName')}
+            errors={fieldErrors(`declaredFlags.${index}.name`)}
+            onChange={(value) => updateItem('declaredFlags', index, 'name', value)}
           />
-          {service.declaredFlags.map((flag, index) => (
-            <div key={index} className="grid grid-cols-[1fr_1fr_32px] gap-2">
-              <GuideInput
-                label={ct('fields.name')}
-                value={flag.name}
-                required
-                placeholder={ct('placeholders.declaredFlagName')}
-                errors={fieldErrors(`declaredFlags.${index}.name`)}
-                onChange={(value) => updateItem('declaredFlags', index, 'name', value)}
-              />
-              <GuideInput
-                label={ct('fields.value')}
-                value={flag.value}
-                required
-                placeholder={ct('placeholders.declaredFlagValue')}
-                errors={fieldErrors(`declaredFlags.${index}.value`)}
-                onChange={(value) => updateItem('declaredFlags', index, 'value', value)}
-              />
-              <IconButton onClick={() => removeItem('declaredFlags', index)} />
-            </div>
-          ))}
-        </>
-      )}
+          <GuideInput
+            label={ct('fields.value')}
+            value={flag.value}
+            required
+            placeholder={ct('placeholders.declaredFlagValue')}
+            errors={fieldErrors(`declaredFlags.${index}.value`)}
+            onChange={(value) => updateItem('declaredFlags', index, 'value', value)}
+          />
+          <IconButton onClick={() => removeItem('declaredFlags', index)} />
+        </div>
+      ))}
 
       {showNetworks && (
         <>

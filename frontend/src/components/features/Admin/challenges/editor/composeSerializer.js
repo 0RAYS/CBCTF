@@ -137,38 +137,13 @@ const appendGuideCloudConfig = (lines, cloudConfig) => {
 
 export const buildGuidedComposeYaml = (config) => {
   const lines = [];
-  const range = config.range;
   const mode = config.mode || MODE_POD;
-  const gatewayName = (range?.gateway || '').trim();
-  const isGateway = (service) => Boolean(gatewayName) && service.name.trim() === gatewayName;
   lines.push(`x-mode: ${mode}`);
-  if (range) {
-    lines.push('x-range:');
-    if ((range.gateway || '').trim()) lines.push(`  gateway: ${range.gateway.trim()}`);
-    if ((range.accessNetwork || '').trim()) lines.push(`  access_network: ${range.accessNetwork.trim()}`);
-    if ((range.sshUser || '').trim()) lines.push(`  ssh_user: ${range.sshUser.trim()}`);
-    const routes = (range.routes || []).filter((route) => route.from?.trim() || route.to?.trim());
-    if (routes.length > 0) {
-      lines.push('  routes:');
-      routes.forEach((route) => {
-        lines.push(`    - from: ${(route.from || '').trim()}`);
-        lines.push(`      to: ${(route.to || '').trim()}`);
-      });
-    }
-    lines.push('');
-  }
   lines.push('services:');
   const allNetworks = (config.networks || []).filter((network) => network.name.trim());
   const vpcMode = modeUsesVpc(mode);
-  // 共享 Pod 形态只有跳板占用接入网段，其余网段不起作用。
-  const gatewayNetworks = new Set();
-  if (!vpcMode) {
-    (config.services || []).forEach((service) => {
-      if (!isGateway(service)) return;
-      (service.networks || []).forEach((network) => gatewayNetworks.add(network.name.trim()));
-    });
-  }
-  const networks = vpcMode ? allNetworks : allNetworks.filter((network) => gatewayNetworks.has(network.name.trim()));
+  // 共享 Pod 形态不分网段,网段与互通只在 VPC 形态下有意义。
+  const networks = vpcMode ? allNetworks : [];
   (config.services || []).forEach((service, index) => {
     const kubeVirt = vpcMode && service.kubeVirt;
     const serviceName = service.name.trim() || `service${index + 1}`;
@@ -204,7 +179,7 @@ export const buildGuidedComposeYaml = (config) => {
         );
       });
     }
-    if (kubeVirt) lines.push('    x-kubevirt: true');
+    if (kubeVirt) lines.push('    x-isvm: true');
     const declaredFlags = (service.declaredFlags || []).filter((flag) => (flag.name || '').trim());
     if (declaredFlags.length > 0) {
       lines.push('    x-flag:');
@@ -226,9 +201,7 @@ export const buildGuidedComposeYaml = (config) => {
       appendYamlList(lines, command, '      ');
     }
     const serviceNetworks = (service.networks || []).filter((network) => network.name.trim());
-    const emittedNetworks = vpcMode
-      ? serviceNetworks
-      : serviceNetworks.filter((network) => gatewayNetworks.has(network.name.trim()));
+    const emittedNetworks = vpcMode ? serviceNetworks : [];
     if (networks.length > 0 && emittedNetworks.length > 0) {
       lines.push('    networks:');
       emittedNetworks.forEach((network) => {
@@ -237,7 +210,6 @@ export const buildGuidedComposeYaml = (config) => {
         if (network.macAddress?.trim()) lines.push(`        mac_address: ${yamlQuote(network.macAddress.trim())}`);
       });
     }
-    if (range && (service.role || '').trim()) lines.push(`    x-role: ${service.role.trim()}`);
   });
   if (networks.length > 0) {
     lines.push('', 'networks:');
@@ -249,6 +221,11 @@ export const buildGuidedComposeYaml = (config) => {
         `        - subnet: ${network.subnet.trim()}`,
         `          gateway: ${network.gateway.trim()}`
       );
+      const peers = (network.peers || []).map((peer) => peer.trim()).filter(Boolean);
+      if (peers.length > 0) {
+        lines.push('    x-peers:');
+        peers.forEach((peer) => lines.push(`      - ${peer}`));
+      }
     });
   }
   return lines.join('\n');

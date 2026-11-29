@@ -1138,8 +1138,7 @@
       },
       "mode": {
         "pod": "Pod",
-        "vpc": "VPC",
-        "range": "靶场"
+        "vpc": "VPC"
       },
       "detail": {
         "title": "靶机 #{{id}}",
@@ -1365,10 +1364,7 @@
           "running": "运行中",
           "notRunning": "未运行",
           "time": "时间: ",
-          "address": "地址: ",
-          "sshAccess": "SSH 访问: ",
-          "sshUser": "用户",
-          "downloadKey": "下载私钥"
+          "address": "地址: "
         },
         "actions": {
           "launching": "启动中...",
@@ -1410,21 +1406,17 @@
           "declaredFlags": "x-flag（声明 Flag）",
           "networks": "networks（服务网段）",
           "networkDefinitions": "networks（顶层网段）",
-          "kubeVirt": "x-kubevirt（虚拟机）",
+          "kubeVirt": "x-isvm（虚拟机）",
           "bootloader": "x-boot.bootloader（固件）",
           "secureBoot": "x-boot.secure_boot（安全启动）",
           "userData": "x-cloudinit（cloud-init）",
-          "role": "x-role（节点角色）",
-          "gatewayService": "x-range.gateway（玩家网关）",
-          "accessNetwork": "x-range.access_network（接入网段）",
-          "sshUser": "x-range.ssh_user（登录用户）",
-          "routes": "x-range.routes（网段互通）"
+          "peers": "networks.x-peers（网段互通）"
         },
         "fields": {
           "serviceName": {
             "purpose": "在 Compose 文件中标识一个服务。",
             "usage": "每个服务都要有唯一的名字，它同时是容器名的默认值。",
-            "condition": "每个服务必填。靶场的玩家网关必须是已声明的服务之一。",
+            "condition": "每个服务必填。",
             "impact": "决定生成的 Pod 与服务名，也决定日志和流量记录里显示的名称。"
           },
           "containerName": {
@@ -1436,7 +1428,7 @@
           "image": {
             "purpose": "容器运行的镜像。",
             "usage": "填写仓库里已构建好的镜像，平台不会从源码构建。",
-            "condition": "除靶场网关外每个服务必填，网关的镜像由平台提供。",
+            "condition": "每个服务必填。",
             "impact": "平台会在实例就绪前把该镜像拉到节点上。"
           },
           "cpus": {
@@ -1448,7 +1440,7 @@
           "memLimit": {
             "purpose": "容器的内存限额。",
             "usage": "填写大小，例如 500m。",
-            "condition": "普通容器可选，开启 x-kubevirt 时必填。",
+            "condition": "普通容器可选，开启 x-isvm 时必填。",
             "impact": "调度时按同样的数值预留内存，超限会被 OOM 杀掉。"
           },
           "workingDir": {
@@ -1508,50 +1500,26 @@
           "bootloader": {
             "purpose": "指定虚拟机的启动固件。",
             "usage": "选择 bios 或 efi。",
-            "condition": "只对开启 x-kubevirt 的服务生效。",
+            "condition": "只对开启 x-isvm 的服务生效。",
             "impact": "虚拟机按该固件启动，选错可能导致客户机无法引导。"
           },
           "secureBoot": {
             "purpose": "为虚拟机开启 UEFI 安全启动。",
             "usage": "设为 true，只有配合 efi 固件才有意义。",
-            "condition": "只对开启 x-kubevirt 的服务生效。",
+            "condition": "只对开启 x-isvm 的服务生效。",
             "impact": "启动链会被校验，未签名的内核无法启动。"
           },
           "userData": {
             "purpose": "提供虚拟机的 cloud-init 配置。",
             "usage": "填写客户机的 users、groups、write_files 与 ssh_authorized_keys。",
-            "condition": "只对开启 x-kubevirt 的服务生效。",
+            "condition": "只对开启 x-isvm 的服务生效。",
             "impact": "cloud-init 在客户机首次启动时执行，改动留在客户机内部，平台无法撤销。"
           },
-          "role": {
-            "purpose": "声明节点在靶场拓扑中的角色。",
-            "usage": "选择 node（默认）、router 或 gateway；gateway 必须与 x-range 的网关一致。",
-            "condition": "只在靶场题目中生效。",
-            "impact": "决定该服务是靶机节点、路由器还是玩家网关；网关的镜像与 SSH 端口由平台提供。"
-          },
-          "gatewayService": {
-            "purpose": "指定充当玩家网关的服务。",
-            "usage": "从已声明的服务中选择，网关不能以虚拟机方式运行。",
-            "condition": "靶场题目必填。",
-            "impact": "选手只能通过该服务进入，它的镜像与固定 SSH 端口 22 由平台提供。"
-          },
-          "accessNetwork": {
-            "purpose": "网关用于接入选手的网段。",
-            "usage": "选择已声明的网段，它必须能通过路由到达节点网段。",
-            "condition": "可选，默认取网关唯一的网段。",
-            "impact": "决定选手落在哪个网段，选错会让整个拓扑无法连通。"
-          },
-          "sshUser": {
-            "purpose": "玩家网关的登录用户。",
-            "usage": "填写用户名，默认 ctfer。",
-            "condition": "只在靶场题目中生效。",
-            "impact": "平台下发给队伍的 SSH 密钥对属于该用户。"
-          },
-          "routes": {
+          "peers": {
             "purpose": "声明网段之间的三层互通。",
-            "usage": "每个方向一条记录，填写 from 与 to；两个网段都必须已声明。",
-            "condition": "只在靶场题目中生效，且两端不能是同一个网段。",
-            "impact": "没有路由两个网段就无法互通，网络策略放行的正是这些路由。"
+            "usage": "列出本网段的对端网段，互通是双向的。",
+            "condition": "只在 VPC 形态下可用；对端网段必须已声明且不能是本网段。",
+            "impact": "没有互通的两个网段无法互通，网络策略放行的正是这些互通的网段。"
           }
         }
       },
@@ -1732,8 +1700,6 @@
           "users": "Cloud-init Users",
           "groups": "Cloud-init Groups",
           "writeFiles": "Cloud-init Write Files",
-          "range": "靶场拓扑",
-          "rangeRoutes": "网段互通",
           "mode": "题目形态"
         },
         "actions": {
@@ -1787,12 +1753,7 @@
           "subnet": "subnet *",
           "gateway": "gateway *",
           "external": "external",
-          "gatewayService": "gateway *",
-          "accessNetwork": "access_network",
-          "sshUser": "ssh_user",
-          "role": "x-role",
-          "routeFrom": "from *",
-          "routeTo": "to *"
+          "peers": "x-peers *"
         },
         "placeholders": {
           "serviceName": "service name *",
@@ -1833,23 +1794,7 @@
           "macAddress": "00:00:00:00:01:01",
           "subnet": "subnet *",
           "gateway": "gateway *",
-          "gatewayService": "网关 Service *",
-          "accessNetwork": "自动",
-          "sshUser": "ctfer",
-          "routeFrom": "起始网段",
-          "routeTo": "目标网段"
-        },
-        "range": {
-          "enable": "启用靶场拓扑（x-range）",
-          "hint": "靶场题给每队投放一份独立的拓扑实例，选手只从网关进入。",
-          "gatewayPlatform": "选手入口是平台跳板容器,镜像与 22 端口由平台提供。",
-          "roleDefault": "节点（默认）",
-          "gatewayEntry": "选手经网关 {{gateway}} 接入。",
-          "roles": {
-            "node": "节点",
-            "router": "路由器",
-            "gateway": "网关"
-          }
+          "peerTo": "对端网段"
         },
         "serviceIndexed": "Service {{index}}",
         "networkIndexed": "网络 {{index}}",
@@ -1863,7 +1808,6 @@
           "unparseableLine": "Line {{line}}: 无法解析该行",
           "portModeInvalid": "Line {{line}}: port mode 应为 ingress",
           "networkExternalInvalid": "Line {{line}}: network external 应为 true 或 false",
-          "unsupportedRangeField": "第 {{line}} 行：x-range 不支持字段 {{field}}",
           "servicesMissing": "缺少 services 配置",
           "serviceRequired": "至少需要一个 service",
           "serviceNameRequired": "{{label}}: service 名称必填",
@@ -1871,7 +1815,7 @@
           "containerNameUnique": "{{label}}: container_name 不能重复",
           "imageRequired": "{{label}}: image 必填",
           "cpusNumber": "{{label}}: cpus 必须是数字",
-          "memLimitRequired": "{{label}}: x-kubevirt 为 true 时 mem_limit 必填",
+          "memLimitRequired": "{{label}}: x-isvm 为 true 时 mem_limit 必填",
           "memLimitFormat": "{{label}}: mem_limit 格式应类似 500m",
           "bootloaderInvalid": "{{label}}: bootloader 应为 bios 或 efi",
           "portRequired": "容器题目必须至少开放一个端口",
@@ -1897,7 +1841,7 @@
           "ipInvalid": "{{label}}: {{network}} ipv4_address 不合法",
           "ipUnique": "{{label}}: {{network}} ipv4_address 在同一 network 内不能重复",
           "ipOutOfSubnet": "{{label}}: {{network}} ipv4_address 不在 subnet 范围内",
-          "macAddressRequired": "{{label}}: x-kubevirt 为 true 时 {{network}} mac_address 必填",
+          "macAddressRequired": "{{label}}: x-isvm 为 true 时 {{network}} mac_address 必填",
           "macAddressInvalid": "{{label}}: {{network}} mac_address 不合法",
           "networkDefinitionNameRequired": "{{label}}: 名称必填",
           "networkDefinitionNameUnique": "{{label}}: name 不能重复",
@@ -1908,20 +1852,9 @@
           "gatewayInvalid": "{{label}}: gateway 不是合法 IPv4",
           "gatewayUnique": "{{label}}: gateway 不能重复",
           "gatewayOutOfSubnet": "{{label}}: gateway 不在 subnet 范围内",
-          "rangeGatewayRequired": "x-range 必须指定玩家网关 Service",
-          "rangeGatewayUndefined": "网关 {{gateway}} 不是已定义的 Service",
-          "rangeGatewayVirtual": "网关 {{gateway}} 不能以虚拟机方式运行",
-          "rangeAccessNetworkRequired": "网关只接入一个网段时才能省略 access_network",
-          "rangeAccessNetworkNotAttached": "网关 {{gateway}} 未接入网段 {{network}}",
-          "rangeAccessNetworkUndefined": "网段 {{network}} 未定义",
-          "rangeAccessNetworkNotRouted": "接入网段 {{network}} 必须由互通声明连接到节点所在的网段",
-          "rangeRouteNetworkRequired": "第 {{index}} 条互通必须写明两个网段",
-          "rangeRouteNetworkUndefined": "互通网段 {{network}} 未定义",
-          "rangeRouteSelfLoop": "互通 {{from}} 到 {{to}} 必须连接两个不同网段",
-          "rangeRouteDuplicate": "互通 {{from}} 到 {{to}} 重复",
-          "rangeRoleRequiresRange": "{{label}}：x-role 需要配合 x-range 拓扑",
-          "rangeRoleUnknown": "{{label}}：未知角色 {{role}}",
-          "rangeRoleGatewayMismatch": "{{label}}：gateway 角色只能标在 x-range 的 gateway {{gateway}} 上",
+          "peerNetworkRequired": "{{label}}：x-peers 必须写明网段",
+          "peerNetworkSelf": "{{label}}：x-peers 不能指向自身网段",
+          "peerNetworkUndefined": "{{label}}：网段 {{network}} 未定义",
           "modeRequired": "必须用 x-mode 声明题目形态",
           "modeInvalid": "x-mode {{mode}} 只能是 pod 或 vpc",
           "modeNetworksNotAllowed": "共享 Pod 形态不允许自定义网段",
@@ -2587,7 +2520,6 @@
         "k8sCaptureEnabled": "启用流量抓包",
         "k8sGeneratorImage": "生成器镜像",
         "k8sGeneratorPoolSize": "生成器池容量",
-        "k8sRangeJumperImage": "靶场跳板镜像",
         "frpOn": "是否启用 Frp 暴露靶机",
         "frpc": "Frpc 容器镜像",
         "nginx": "Nginx 容器镜像",
@@ -2606,7 +2538,6 @@
         "k8sCapture": "抓包容器使用的镜像。抓包容器以 root 运行，并需要 CAP_NET_RAW、CAP_BPF 与 CAP_PERFMON，才能保留捕获连接的 eBPF 进程归因。平台已验证 rustnet 1.3 至 1.7；1.7 起抓包程序会校验输出目录属主，平台已声明降权后的抓包用户为调用者身份。",
         "k8sCaptureEnabled": "对新建靶机和 FRPC Pod 生效。关闭后不创建抓包容器及其存储挂载。",
         "k8sGeneratorImage": "包含 /app/generator 的独立镜像，例如 ghcr.io/0rays/cbctf-generator:latest，对新建生成器生效。",
-        "k8sRangeJumperImage": "靶场题里玩家跳板容器使用的镜像。玩家网关是平台容器，题目文件里不写它的镜像。",
         "k8sGeneratorPoolSize": "每场比赛、每道动态题的目标池容量。0 表示关闭自动预建；修改在预建或补池时生效，不会自动停止已有实例。",
         "uploadGeoCityDB": "文件将固定保存到数据目录下的 GeoLite2-City.mmdb。"
       },
@@ -2945,10 +2876,7 @@
         "running": "运行中",
         "notRunning": "未运行",
         "time": "时间: ",
-        "address": "地址: ",
-        "sshAccess": "SSH 接入",
-        "sshUser": "用户",
-        "downloadKey": "下载私钥"
+        "address": "地址: "
       },
       "actions": {
         "launching": "启动中...",

@@ -33,8 +33,6 @@ export function mapChallengeStatusToViewModel(challenge, statusData = null) {
     instanceWaiting: instanceStatus === 'waiting',
     instanceTerminating: instanceStatus === 'terminating',
     instanceIP: remote.target || challenge.instanceIP || [''],
-    instanceAccessKey: remote.access_key || challenge.instanceAccessKey || '',
-    instanceAccessUser: remote.access_user || challenge.instanceAccessUser || '',
     instanceDuration,
     instanceTimeLeft: timeLeft,
     solves: challenge.solves ?? challenge.solvers ?? 0,

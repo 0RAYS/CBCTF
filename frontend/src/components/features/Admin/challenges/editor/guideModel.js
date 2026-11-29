@@ -45,7 +45,6 @@ export const createGuideService = () => ({
   kubeVirt: false,
   bootloader: '',
   secureBoot: false,
-  role: '',
   userData: createGuideCloudConfig(),
   ports: [],
   environment: [],
@@ -54,16 +53,7 @@ export const createGuideService = () => ({
   networks: [],
 });
 
-export const createGuideNetwork = () => ({ name: '', subnet: '', gateway: '' });
-
-// 靶场接入配置，只有声明 x-range 的题目才有。
-// 网关默认取第一个 service，与表单里勾选「启用靶场拓扑」时的取值一致。
-export const createGuideRange = (services = []) => ({
-  gateway: services[0]?.name?.trim() || '',
-  accessNetwork: '',
-  sshUser: '',
-  routes: [],
-});
+export const createGuideNetwork = () => ({ name: '', subnet: '', gateway: '', peers: [] });
 
 export const MODE_POD = 'pod';
 export const MODE_VPC = 'vpc';
@@ -74,11 +64,8 @@ export const createGuideConfig = (mode = MODE_POD) => ({
   modeExplicit: false,
   services: [],
   networks: [],
-  range: null,
 });
 export const emptyComposeYaml = 'services:';
-
-export const RANGE_ROLES = ['node', 'router', 'gateway'];
 
 // 表单校验文案的 i18n 键前缀。
 export const validationKey = (key) => `admin.challengeModal.composeGuide.validation.${key}`;
@@ -86,40 +73,23 @@ export const validationKey = (key) => `admin.challengeModal.composeGuide.validat
 // 形态是否需要自定义网段。
 export const modeUsesVpc = (mode) => mode === MODE_VPC;
 
-// 形态是否支持靶场拓扑，共享 Pod 形态不在表单里配置。
-export const modeSupportsRange = (mode) => modeUsesVpc(mode);
-
 // 形态由 compose 顶层的 x-mode 声明，缺失时按内容推断，方便作者在旧题目上继续编辑。
 export const inferGuideMode = (config) => {
-  const gateway = (config.range?.gateway || '').trim();
-  const nodes = (config.services || []).filter((service) => service.name.trim() !== gateway);
-  const networked = nodes.filter((service) => (service.networks || []).some((network) => network.name.trim()));
+  const networked = (config.services || []).filter((service) =>
+    (service.networks || []).some((network) => network.name.trim())
+  );
   if (networked.length === 0) return MODE_POD;
   return MODE_VPC;
 };
 
-// 形态决定节点能不能是虚拟机，跳板始终是平台固定的容器。
-// 共享 Pod 形态的节点不选网段，只有跳板占用的接入网段保留。
+// 共享 Pod 形态不分网段，也不跑虚拟机。
 export const normalizeGuideConfigForMode = (config) => {
   const mode = config.mode || MODE_POD;
-  const gateway = (config.range?.gateway || '').trim();
-  const services = (config.services || []).map((service) => {
-    if (service.name.trim() === gateway) return { ...service, kubeVirt: false };
-    if (mode === MODE_POD) return { ...service, kubeVirt: false, networks: [] };
-    return service;
-  });
-  const gatewayNetworks = new Set(
-    services
-      .filter((service) => service.name.trim() === gateway)
-      .flatMap((service) => (service.networks || []).map((network) => network.name.trim()))
-  );
+  if (mode !== MODE_POD) return config;
   return {
     ...config,
-    services,
-    networks:
-      mode === MODE_POD
-        ? (config.networks || []).filter((network) => gatewayNetworks.has(network.name.trim()))
-        : config.networks || [],
+    services: (config.services || []).map((service) => ({ ...service, kubeVirt: false, networks: [] })),
+    networks: [],
   };
 };
 

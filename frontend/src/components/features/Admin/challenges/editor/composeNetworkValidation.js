@@ -60,7 +60,6 @@ export const validateNetworkConfig = (config, t) => {
     fields[path] = [...(fields[path] || []), message];
   };
   const mode = config.mode || MODE_POD;
-  const gatewayName = (config.range?.gateway || '').trim();
   const networkCidrs = new Map();
   const assignedIps = new Map();
   const assignedMacs = new Set();
@@ -155,14 +154,13 @@ export const validateNetworkConfig = (config, t) => {
 
   (config.services || []).forEach((service, serviceIndex) => {
     const label = serviceLabel(service, serviceIndex, t);
-    const isGateway = Boolean(gatewayName) && service.name.trim() === gatewayName;
     const serviceNetworks = service.networks || [];
     const selected = serviceNetworks.filter((network) => network.name.trim());
     if (modeUsesVpc(mode)) {
       if (selected.length === 0) {
         addError(`service.${serviceIndex}.networks`, t(validationKey('serviceNetworkRequired'), { label }));
       }
-    } else if (!isGateway && selected.length > 0) {
+    } else if (selected.length > 0) {
       addError(`service.${serviceIndex}.networks`, t(validationKey('serviceNetworkNotAllowed'), { label }));
       return;
     }

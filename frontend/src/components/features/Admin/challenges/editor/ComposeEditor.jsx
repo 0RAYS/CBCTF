@@ -4,7 +4,6 @@ import {
   createGuideService,
   emptyComposeYaml,
   getGuideServiceTargets,
-  modeSupportsRange,
   modeUsesVpc,
 } from '@/components/features/Admin/challenges/editor/guideModel.js';
 import { buildNetworkContext } from '@/components/features/Admin/challenges/editor/networkPolicy.js';
@@ -13,7 +12,6 @@ import { GuideListHeader } from '@/components/features/Admin/challenges/editor/G
 import ChallengeModeSelector from '@/components/features/Admin/challenges/editor/ChallengeModeSelector.jsx';
 import ServiceEditor from '@/components/features/Admin/challenges/editor/ServiceEditor.jsx';
 import NetworkDefinitionsEditor from '@/components/features/Admin/challenges/editor/NetworkDefinitionsEditor.jsx';
-import RangeConfigEditor from '@/components/features/Admin/challenges/editor/RangeConfigEditor.jsx';
 import NetworkPolicyEditor from '@/components/features/Admin/challenges/editor/NetworkPolicyEditor.jsx';
 import TopologyPreview from '@/components/features/Admin/challenges/editor/TopologyPreview.jsx';
 
@@ -25,9 +23,6 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
   const { guideConfig, guideValidation, rawValidation, syncGuideConfig, updateDockerCompose } = compose;
   const mode = guideConfig.mode;
   const vpcMode = modeUsesVpc(mode);
-  const supportsRange = modeSupportsRange(mode);
-  const range = guideConfig.range;
-  const gatewayName = range ? range.gateway.trim() : '';
 
   return (
     <div className="border-t border-neutral-700 pt-3 lg:pt-4">
@@ -61,9 +56,6 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                   serviceIndex={serviceIndex}
                   networks={guideConfig.networks}
                   vpcMode={vpcMode}
-                  rangeMode={supportsRange && Boolean(range)}
-                  isGateway={Boolean(range) && service.name.trim() === gatewayName}
-                  gatewayName={gatewayName}
                   errors={guideValidation.fields}
                   onChange={(next) =>
                     syncGuideConfig({
@@ -82,16 +74,13 @@ export default function ComposeEditor({ challenge, onChange, compose }) {
                   }
                 />
               ))}
-              {/* 自定义网段与靶场拓扑只属于 VPC 与虚拟机形态。 */}
+              {/* 自定义网段与网段互通只属于 VPC 形态。 */}
               {vpcMode && (
                 <NetworkDefinitionsEditor
                   config={guideConfig}
                   errors={guideValidation.fields}
                   onChange={syncGuideConfig}
                 />
-              )}
-              {supportsRange && (
-                <RangeConfigEditor config={guideConfig} errors={guideValidation.fields} onChange={syncGuideConfig} />
               )}
             </div>
             <div className="border border-neutral-300/30 rounded-md overflow-hidden bg-black/30">

@@ -21,3 +21,15 @@ export const parseFlowMapping = (text) => {
     return result;
   }, {});
 };
+
+// 流式写法 [a, b] 与块式写法等价，出题人两种都可能写。
+export const parseFlowList = (text) => {
+  const body = String(text || '')
+    .trim()
+    .replace(/^\[/, '')
+    .replace(/\]$/, '');
+  return body
+    .split(',')
+    .map((item) => stripYamlValue(item))
+    .filter(Boolean);
+};

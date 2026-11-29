@@ -1138,8 +1138,7 @@
       },
       "mode": {
         "pod": "Pod",
-        "vpc": "VPC",
-        "range": "Range"
+        "vpc": "VPC"
       },
       "detail": {
         "title": "Container #{{id}}",
@@ -1365,10 +1364,7 @@
           "running": "RUNNING",
           "notRunning": "NOT RUNNING",
           "time": "Time:",
-          "address": "Address:",
-          "sshAccess": "SSH Access:",
-          "sshUser": "User",
-          "downloadKey": "Download Private Key"
+          "address": "Address:"
         },
         "actions": {
           "launching": "LAUNCHING...",
@@ -1410,21 +1406,17 @@
           "declaredFlags": "x-flag (declared flag)",
           "networks": "networks (per service)",
           "networkDefinitions": "networks (top level)",
-          "kubeVirt": "x-kubevirt (virtual machine)",
+          "kubeVirt": "x-isvm (virtual machine)",
           "bootloader": "x-boot.bootloader",
           "secureBoot": "x-boot.secure_boot",
           "userData": "x-cloudinit (cloud-init)",
-          "role": "x-role (node role)",
-          "gatewayService": "x-range.gateway",
-          "accessNetwork": "x-range.access_network",
-          "sshUser": "x-range.ssh_user",
-          "routes": "x-range.routes"
+          "peers": "networks.x-peers"
         },
         "fields": {
           "serviceName": {
             "purpose": "Identifies the service inside the Compose file.",
             "usage": "Give every service a unique name; it is also the fallback name of the container.",
-            "condition": "Required for every service. The gateway of a range challenge must be one of the declared services.",
+            "condition": "Required for every service.",
             "impact": "Decides the generated Pod and service names, and the name shown in logs and traffic records."
           },
           "containerName": {
@@ -1436,7 +1428,7 @@
           "image": {
             "purpose": "The image the container runs.",
             "usage": "Use a prebuilt image from a registry; the platform never builds from source.",
-            "condition": "Required for every service except the range gateway, whose image is provided by the platform.",
+            "condition": "Required for every service.",
             "impact": "The platform pulls this image onto the node before the instance is ready."
           },
           "cpus": {
@@ -1448,7 +1440,7 @@
           "memLimit": {
             "purpose": "Memory limit of the container.",
             "usage": "A size, for example 500m.",
-            "condition": "Optional for normal containers, required when x-kubevirt is enabled.",
+            "condition": "Optional for normal containers, required when x-isvm is enabled.",
             "impact": "The scheduler reserves the same amount of memory; exceeding the limit makes the container get OOM killed."
           },
           "workingDir": {
@@ -1508,50 +1500,26 @@
           "bootloader": {
             "purpose": "Sets the boot firmware of the virtual machine.",
             "usage": "Choose bios or efi.",
-            "condition": "Only applies to services that enabled x-kubevirt.",
+            "condition": "Only applies to services that enabled x-isvm.",
             "impact": "The VM boots with that firmware; a wrong choice can leave the guest unbootable."
           },
           "secureBoot": {
             "purpose": "Enables UEFI Secure Boot on the virtual machine.",
             "usage": "Set it to true; it only makes sense together with the efi bootloader.",
-            "condition": "Only applies to services that enabled x-kubevirt.",
+            "condition": "Only applies to services that enabled x-isvm.",
             "impact": "The boot chain is verified, so an unsigned kernel refuses to start."
           },
           "userData": {
             "purpose": "Provides the cloud-init configuration of the virtual machine.",
             "usage": "Write the users, groups, write_files and ssh_authorized_keys of the guest.",
-            "condition": "Only applies to services that enabled x-kubevirt.",
+            "condition": "Only applies to services that enabled x-isvm.",
             "impact": "cloud-init runs on the first boot of the guest; the changes stay inside the guest and the platform cannot undo them."
           },
-          "role": {
-            "purpose": "Declares the role of the node inside the range topology.",
-            "usage": "Choose node (default), router or gateway; the gateway role must match the gateway of x-range.",
-            "condition": "Only applies to range challenges.",
-            "impact": "Decides whether the service is a target node, a router or the player gateway; the gateway gets its image and SSH port from the platform."
-          },
-          "gatewayService": {
-            "purpose": "Declares the service that acts as the player gateway.",
-            "usage": "Pick one of the declared services; the gateway may not run as a virtual machine.",
-            "condition": "Required in range challenges.",
-            "impact": "Players enter only through this service; the platform provides its image and the fixed SSH port 22."
-          },
-          "accessNetwork": {
-            "purpose": "The subnet the gateway uses to reach the players.",
-            "usage": "Pick a declared network; it must reach the node networks through a route.",
-            "condition": "Optional; it defaults to the only network of the gateway.",
-            "impact": "Decides the network the players land on; the wrong choice makes the topology unreachable."
-          },
-          "sshUser": {
-            "purpose": "The login user of the player gateway.",
-            "usage": "Give a user name; it defaults to ctfer.",
-            "condition": "Only applies to range challenges.",
-            "impact": "The SSH key the platform issues for the team belongs to this user."
-          },
-          "routes": {
+          "peers": {
             "purpose": "Declares the layer 3 connectivity between the subnets.",
-            "usage": "One entry per direction, from and to; both networks must already be declared.",
-            "condition": "Only applies to range challenges; the two sides must differ.",
-            "impact": "Without a route the two subnets cannot reach each other; the route is what the network policy allows."
+            "usage": "List the peer networks of this subnet; the connectivity is bidirectional.",
+            "condition": "Only applies to the VPC mode; the peer must be declared and must not be this subnet.",
+            "impact": "Without the peer the two subnets cannot reach each other; the peers are what the network policy allows."
           }
         }
       },
@@ -1732,8 +1700,6 @@
           "users": "Cloud-init Users",
           "groups": "Cloud-init Groups",
           "writeFiles": "Cloud-init Write Files",
-          "range": "Range Topology",
-          "rangeRoutes": "Routed Networks",
           "mode": "Challenge Mode"
         },
         "actions": {
@@ -1787,12 +1753,7 @@
           "subnet": "subnet *",
           "gateway": "gateway *",
           "external": "external",
-          "gatewayService": "gateway *",
-          "accessNetwork": "access_network",
-          "sshUser": "ssh_user",
-          "role": "x-role",
-          "routeFrom": "from *",
-          "routeTo": "to *"
+          "peers": "x-peers *"
         },
         "placeholders": {
           "serviceName": "service name *",
@@ -1833,23 +1794,7 @@
           "macAddress": "00:00:00:00:01:01",
           "subnet": "subnet *",
           "gateway": "gateway *",
-          "gatewayService": "gateway service *",
-          "accessNetwork": "auto",
-          "sshUser": "ctfer",
-          "routeFrom": "from network",
-          "routeTo": "to network"
-        },
-        "range": {
-          "enable": "Enable range topology (x-range)",
-          "hint": "A range challenge gives each team its own instance of the topology; players enter through the gateway only.",
-          "gatewayPlatform": "The player entry is a platform jump host: image and SSH port 22 are provided by the platform.",
-          "roleDefault": "node (default)",
-          "gatewayEntry": "Players enter through gateway {{gateway}}",
-          "roles": {
-            "node": "node",
-            "router": "router",
-            "gateway": "gateway"
-          }
+          "peerTo": "peer network"
         },
         "serviceIndexed": "Service {{index}}",
         "networkIndexed": "Network {{index}}",
@@ -1863,7 +1808,6 @@
           "unparseableLine": "Line {{line}}: unable to parse this line",
           "portModeInvalid": "Line {{line}}: port mode should be ingress",
           "networkExternalInvalid": "Line {{line}}: network external should be true or false",
-          "unsupportedRangeField": "Line {{line}}: unsupported x-range field {{field}}",
           "servicesMissing": "Missing services configuration",
           "serviceRequired": "At least one service is required",
           "serviceNameRequired": "{{label}}: service name is required",
@@ -1871,7 +1815,7 @@
           "containerNameUnique": "{{label}}: container_name must be unique",
           "imageRequired": "{{label}}: image is required",
           "cpusNumber": "{{label}}: cpus must be a number",
-          "memLimitRequired": "{{label}}: mem_limit is required when x-kubevirt is true",
+          "memLimitRequired": "{{label}}: mem_limit is required when x-isvm is true",
           "memLimitFormat": "{{label}}: mem_limit should look like 500m",
           "bootloaderInvalid": "{{label}}: bootloader should be bios or efi",
           "portRequired": "Container challenges must expose at least one port",
@@ -1897,7 +1841,7 @@
           "ipInvalid": "{{label}}: {{network}} ipv4_address is invalid",
           "ipUnique": "{{label}}: {{network}} ipv4_address must be unique within the same network",
           "ipOutOfSubnet": "{{label}}: {{network}} ipv4_address is outside subnet range",
-          "macAddressRequired": "{{label}}: {{network}} mac_address is required when x-kubevirt is true",
+          "macAddressRequired": "{{label}}: {{network}} mac_address is required when x-isvm is true",
           "macAddressInvalid": "{{label}}: {{network}} mac_address is invalid",
           "networkDefinitionNameRequired": "{{label}}: name is required",
           "networkDefinitionNameUnique": "{{label}}: name must be unique",
@@ -1908,20 +1852,9 @@
           "gatewayInvalid": "{{label}}: gateway is not a valid IPv4 address",
           "gatewayUnique": "{{label}}: gateway must be unique",
           "gatewayOutOfSubnet": "{{label}}: gateway is outside subnet range",
-          "rangeGatewayRequired": "x-range requires a gateway service",
-          "rangeGatewayUndefined": "gateway {{gateway}} is not a defined service",
-          "rangeGatewayVirtual": "gateway {{gateway}} must not run as a virtual machine",
-          "rangeAccessNetworkRequired": "access_network is required unless the gateway attaches exactly one network",
-          "rangeAccessNetworkNotAttached": "gateway {{gateway}} is not attached to network {{network}}",
-          "rangeAccessNetworkUndefined": "network {{network}} is not defined",
-          "rangeAccessNetworkNotRouted": "access network {{network}} must be connected by a route to reach the nodes",
-          "rangeRouteNetworkRequired": "route {{index}} must declare both networks",
-          "rangeRouteNetworkUndefined": "route network {{network}} is not defined",
-          "rangeRouteSelfLoop": "route {{from}} to {{to}} must connect two different networks",
-          "rangeRouteDuplicate": "route {{from}} to {{to}} is duplicated",
-          "rangeRoleRequiresRange": "{{label}}: x-role requires an x-range topology",
-          "rangeRoleUnknown": "{{label}}: unknown role {{role}}",
-          "rangeRoleGatewayMismatch": "{{label}}: the gateway role requires x-range gateway {{gateway}}",
+          "peerNetworkRequired": "{{label}}: x-peers must name a network",
+          "peerNetworkSelf": "{{label}}: x-peers must not reference itself",
+          "peerNetworkUndefined": "{{label}}: network {{network}} is not defined",
           "modeRequired": "Declare the challenge mode with x-mode",
           "modeInvalid": "x-mode {{mode}} should be pod or vpc",
           "modeNetworksNotAllowed": "The shared Pod mode does not allow custom networks",
@@ -2587,7 +2520,6 @@
         "k8sCaptureEnabled": "Enable Traffic Capture",
         "k8sGeneratorImage": "Generator Image",
         "k8sGeneratorPoolSize": "Generator Pool Size",
-        "k8sRangeJumperImage": "Range Jumper Image",
         "frpOn": "Use Frp to Expose Victims",
         "frpc": "Frpc Image",
         "nginx": "Nginx Image",
@@ -2606,7 +2538,6 @@
         "k8sCapture": "Capture image used by the capture sidecar. The sidecar runs as root and needs CAP_NET_RAW, CAP_BPF and CAP_PERFMON to keep the eBPF process attribution of the captured connections. rustnet 1.3 to 1.7 are verified; from 1.7 on the capture binary validates the owner of the output directory, and the platform declares the unprivileged capture user as the invoking user.",
         "k8sCaptureEnabled": "Applies to new victim and FRPC Pods. Disabling capture removes their capture container and related storage mounts.",
         "k8sGeneratorImage": "Independent image containing /app/generator, such as ghcr.io/0rays/cbctf-generator:latest. Applies to new generators.",
-        "k8sRangeJumperImage": "Image of the player jumper used by range challenges. The player gateway is a platform container, the challenge file declares no image for it.",
         "k8sGeneratorPoolSize": "Target pool capacity per contest and dynamic challenge. 0 disables automatic provisioning. Changes apply when pools are provisioned or replenished; existing instances are not automatically stopped.",
         "uploadGeoCityDB": "The file is always saved as GeoLite2-City.mmdb under the data path."
       },
@@ -2945,10 +2876,7 @@
         "running": "RUNNING",
         "notRunning": "NOT RUNNING",
         "time": "Time:",
-        "address": "Address:",
-        "sshAccess": "SSH Access",
-        "sshUser": "User",
-        "downloadKey": "Download private key"
+        "address": "Address:"
       },
       "actions": {
         "launching": "LAUNCHING...",

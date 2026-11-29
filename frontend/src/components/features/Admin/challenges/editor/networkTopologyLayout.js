@@ -316,7 +316,7 @@ const buildEdges = (topology, positions, internet) => {
       d: path,
     });
   });
-  (topology.routes || []).forEach((route) => {
+  (topology.peers || []).forEach((route) => {
     const source = positions[route.source];
     const target = positions[route.target];
     if (!source || !target) return;

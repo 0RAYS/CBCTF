@@ -87,9 +87,6 @@ export function normalizeConfig(source) {
         on: fallback(source?.k8s_frp_on, fallback(source?.k8s?.frp?.on, false)),
         frps: fallback(source?.k8s_frp_frps, fallback(source?.k8s?.frp?.frps, [])),
       },
-      range: {
-        jumper_image: fallback(source?.k8s_range_jumper_image, fallback(source?.k8s?.range?.jumper_image, '')),
-      },
     },
     cheat: {
       ip_whitelist: fallback(source?.cheat_ip_whitelist, fallback(source?.cheat?.ip_whitelist, [])),

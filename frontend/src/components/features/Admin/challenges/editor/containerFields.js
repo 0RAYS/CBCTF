@@ -17,9 +17,5 @@ export const CONTAINER_FIELD_IDS = [
   'bootloader',
   'secureBoot',
   'userData',
-  'role',
-  'gatewayService',
-  'accessNetwork',
-  'sshUser',
-  'routes',
+  'peers',
 ];

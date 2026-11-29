@@ -48,7 +48,7 @@ export default function TopologyPreview({ topology }) {
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-red-400" /> {t(tt('deny'))}
           </span>
-          {topology.routes?.length > 0 && (
+          {topology.peers?.length > 0 && (
             <span className="inline-flex items-center gap-1">
               <span className="w-3 border-t-2 border-dashed border-purple-400" /> {t(tt('route'))}
             </span>
@@ -185,11 +185,6 @@ export default function TopologyPreview({ topology }) {
                     <div className="truncate text-sm font-mono text-neutral-50" title={node.label}>
                       {node.label}
                     </div>
-                    {node.role && (
-                      <span className="shrink-0 rounded border border-geek-400/40 px-1 text-[10px] font-mono text-geek-300">
-                        {t(`admin.challengeModal.composeGuide.range.roles.${node.role}`)}
-                      </span>
-                    )}
                   </div>
                   {node.image && (
                     <div className="mt-0.5 truncate text-[10px] font-mono text-neutral-500" title={node.image}>
@@ -244,7 +239,7 @@ export default function TopologyPreview({ topology }) {
             <div className="mt-1 text-neutral-400">{t(tt(`reasons.${connection.reasonKey}`))}</div>
           </div>
         ))}
-        {(topology.routes || []).map((route) => (
+        {(topology.peers || []).map((route) => (
           <div
             key={route.id}
             className="rounded border border-purple-400/25 bg-purple-400/10 px-2 py-1.5 font-mono text-xs text-purple-200"
