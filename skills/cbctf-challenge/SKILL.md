@@ -52,7 +52,7 @@
 | `ports` | 对外暴露端口 | `target` 必填，协议 `tcp`/`udp`；虚拟机的端口不生效 |
 | `networks` | 挂载的网段与静态 IP | vpc/vm 形态必填 |
 | `x-volumes` | 注入文件 | `[{path, content}]`，path 为绝对路径 |
-| `x-fixed-flags` | 声明环境里已有的 flag | `[{name, value}]`，不注入环境，只用于判定 |
+| `x-flag` | 申明环境里已有的 flag | `[{name, value}]`，只支持静态取值，不注入环境，只用于判定 |
 | `x-kubevirt` | 该 service 是虚拟机 | `true`；vm 形态下非跳板 service 必填 |
 | `x-boot` | 虚拟机引导 | `{bootloader: efi|bios, secure_boot: bool}` |
 | `x-cloudinit` | 虚拟机 cloud-init | 见 2.6 |
@@ -183,17 +183,17 @@ Flag 模板写在 compose 的 `environment`、`x-volumes[*].content`、`x-cloudi
 
 **环境变量里的 flag**：环境变量名以 `FLAG` 开头即视为 flag 申明（`FLAG`、`FLAG_KEY`、`FLAGKEY` 都算）。平台把这些变量从静态环境里摘出来单独管理，值整体当作 flag 模板：写 `uuid{}` 就按 uuid 渲染，写普通文本则各队相同。不带 `FLAG` 前缀的变量照常注入容器。
 
-**`x-fixed-flags`** 用来声明「环境里已经存在某个 flag」的题目，例如虚拟机里预置了 flag 文件但作者不想再写一遍：
+**`x-flag`** 用来申明「环境里已经存在某个 flag」的题目，例如虚拟机里预置了 flag 文件但作者不想再写一遍：
 
 ```yaml
-    x-fixed-flags:
+    x-flag:
       - name: token
-        value: static{d41d8cd98f00b204e9800998ecf8427e}
+        value: d41d8cd98f00b204e9800998ecf8427e
 ```
 
-固定 flag 不注入环境，队伍提交的答案就是申明值渲染后的文本（`static{}` 取字面量，比赛中不加比赛前缀）。
+申明 flag 不注入环境，队伍提交的答案就是申明值（只支持静态取值，`leet{}` 与 `uuid{}` 会被拒绝，比赛中不加比赛前缀）。
 
-**答案格式**：比赛里队伍要提交的答案是 `<比赛前缀>{<渲染值>}`；固定 flag 不加前缀，答案就是申明值渲染后的文本。
+**答案格式**：比赛里队伍要提交的答案是 `<比赛前缀>{<渲染值>}`；申明 flag 不加前缀，答案就是申明值。
 
 ---
 

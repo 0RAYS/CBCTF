@@ -129,21 +129,21 @@ services:
 
 </Tabs>
 
-## 固定 Flag
+## 声明 Flag
 
-环境里本来就有 Flag 时，用 service 上的 `x-fixed-flags` 申明，平台不注入任何内容：
+环境里本来就有 Flag 时，用 service 上的 `x-flag` 申明，平台不注入任何内容：
 
 ```yaml
 x-mode: pod
 services:
   vault:
     image: registry.example.com/challenges/vault:latest
-    x-fixed-flags:
+    x-flag:
       - name: vault-token
-        value: static{vault-token-9f3a}
+        value: vault-token-9f3a
 ```
 
-答案就是申明值渲染后的文本：静态 Flag 取花括号里的字面量，动态 Flag 取变形后的结果，UUID Flag 每次生成新的 UUID。固定 Flag 不加比赛前缀，环境里是什么文本，选手提交什么。
+申明值就是环境里已经存在的那段文本，可以写成 `flag{...}` 这样的完整 flag，也可以是普通文本；写成 `static{...}` 时取花括号里的字面量。声明 Flag 只支持静态取值，`leet{}` 与 `uuid{}` 会被拒绝。队伍提交的答案就是这段文本，比赛中不加比赛前缀。
 
 ## Flag 生成时机
 

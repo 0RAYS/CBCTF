@@ -23,7 +23,7 @@ description: 创建和测试静态题、动态附件题与容器题，管理附�
 2. 选择归属比赛，或选择不归属任何比赛。归属比赛创建后不可更改。
 3. 填写名称、分类和 Markdown 描述。
 4. 静态题和动态附件题填写 Flag 模板列表，例如 `static{hello}`、`leet{hello_world}` 或 `uuid{}`。
-5. 动态附件题必须填写生成器镜像；容器题必须提供 Compose，顶层用 `x-mode` 声明题目形态（`pod`/`vpc`/`vm`），Flag 从环境变量、`x-volumes`、`x-cloudinit.write_files` 或 `x-fixed-flags` 提取。
+5. 动态附件题必须填写生成器镜像；容器题必须提供 Compose，顶层用 `x-mode` 声明题目形态（`pod`/`vpc`/`vm`），Flag 从环境变量、`x-volumes`、`x-cloudinit.write_files` 或 `x-flag` 提取。
 6. 保存题目后上传附件并测试。
 
 容器编辑器支持表单和 YAML 配置。普通容器题至少开放一个端口；请使用编辑器支持的 Compose 配置项。网络、文件注入和 VM 设置见[动态靶机](../guide/features/container)。
@@ -81,7 +81,7 @@ description: 创建和测试静态题、动态附件题与容器题，管理附�
 
 **容器互通**：`x-mode: vpc` 与 `x-mode: vm` 时每个容器独占一个 Pod 并使用静态 IP。使用了同一 subnet 的容器默认互通，跨 subnet 的组合需要在容器卡片中勾选「允许互通」才会放行。`x-mode: pod` 时所有容器共享同一个 Pod，通过 127.0.0.1 天然互通，出网策略对整个 Pod 生效。
 
-**靶场互通**：渗透靶场题在 Compose 顶层用 `x-range.routes` 声明网段间的互通，平台据此同时放行路由与策略，不使用上面的「允许互通」勾选。玩家网关是平台固定的跳板容器，编辑器里只填名称、接入网段与静态地址，镜像由平台提供，登录用户在 `x-range.ssh_user` 里申明。Flag 落在实例环境里，环境里本来就有的 Flag 用 service 上的 `x-fixed-flags` 申明。配置方式见[渗透靶场](../guide/features/range)。
+**靶场互通**：渗透靶场题在 Compose 顶层用 `x-range.routes` 声明网段间的互通，平台据此同时放行路由与策略，不使用上面的「允许互通」勾选。玩家网关是平台固定的跳板容器，编辑器里只填名称、接入网段与静态地址，镜像由平台提供，登录用户在 `x-range.ssh_user` 里申明。Flag 落在实例环境里，环境里本来就有的 Flag 用 service 上的 `x-flag` 申明。配置方式见[渗透靶场](../guide/features/range)。
 
 **入站**：容器默认接受集群外部的访问，题目 VPC 内的容器按互通规则放行。填写「自定义入站 CIDR」后只有这些来源可以访问该容器，互通容器与同 subnet 的容器仍然可达。同一实例的 frpc Pod 始终放行，否则 FRP 反向代理的流量无法到达容器；因此自定义入站 CIDR 无法限制 FRP 暴露的端口。
 

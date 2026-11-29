@@ -266,13 +266,13 @@ networks:
 | 环境变量       | 节点的容器环境变量                             |
 | `x-volumes` 文件  | 挂进容器的文件内容                              |
 | `x-cloudinit` 文件 | 写进虚拟机 guest 的文件                          |
-| `x-fixed-flags`  | 只申明环境里已有的 Flag，平台不注入，答案就是申明值            |
+| `x-flag`         | 只申明环境里已有的 Flag，平台不注入，答案就是申明值            |
 
 取值在队伍创建答案时渲染并写进实例：`static{}` 所有队伍相同，`leet{}` 按队伍变形，`uuid{}` 每队不同。队伍提交的答案与实例环境里看到的文本始终一致。
 
 登录跳板用的密钥对由平台按队伍生成：公钥写进跳板容器，私钥随实例状态接口下发给队伍，题目页面上可以下载并直接看到 `ssh` 命令行。跳板容器只跑 SSH，不带题目的环境变量与 Flag。
 
-`x-fixed-flags` 用于环境里本来就有 Flag 的场景，例如虚拟机启动脚本自己写出的凭据。申明后平台不注入，队伍提交的答案就是申明值渲染后的文本（`static{}` 取其中的字面量，比赛中不加比赛前缀）：
+`x-flag` 用于环境里本来就有 Flag 的场景，例如虚拟机启动脚本自己写出的凭据。申明后平台不注入，队伍提交的答案就是申明值（只支持静态取值，比赛中不加比赛前缀）：
 
 ```yaml
 x-mode: vpc
@@ -280,9 +280,9 @@ services:
   vault:
     image: registry.example.com/challenges/vault:latest
     x-role: node
-    x-fixed-flags:
+    x-flag:
       - name: vault-token
-        value: static{vault-token-9f3a}
+        value: vault-token-9f3a
     networks:
       vault:
         ipv4_address: 10.30.0.2
