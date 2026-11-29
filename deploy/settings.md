@@ -12,7 +12,6 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 - 缓存与任务队列连接信息：`redis.*`
 - 数据存储目录：`path`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
-- 运行时共享 PVC：`k8s.shared_volume_claim`（空值回退到 `{namespace}-shared-volume`）
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
@@ -90,22 +89,23 @@ Valkey 同时用于缓存和 Asynq 任务队列。以下配置影响后台任务
 
 ## Kubernetes 配置
 
-| 配置项                       | 说明                           | 示例                                     |
-| ------------------------- | ---------------------------- | -------------------------------------- |
-| `k8s.namespace`           | 靶机、生成器等资源所在命名空间              | `cbctf`                                |
-| `k8s.shared_volume_claim` | 平台和运行时工作负载共用的 PVC；部署参数，后台不修改 | `cbctf-data`                           |
-| `k8s.capture`             | 流量捕获 sidecar 镜像              | `ghcr.io/domcyrus/rustnet:latest`      |
-| `k8s.capture_enabled`     | 是否创建抓包容器及相关挂载                | `true`                                 |
-| `k8s.generator_image`     | 含 `/app/generator` 的独立生成器镜像  | `ghcr.io/0rays/cbctf-generator:latest` |
-| `k8s.generator_pool_size` | 每比赛、每动态题的 generator 目标池容量    | `2`                                    |
-| `k8s.frp.on`              | 是否启用 FRP 暴露靶机端口              | `false`                                |
-| `k8s.frp.frpc`            | FRP client 镜像                | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `k8s.frp.nginx`           | FRP 辅助 Nginx 镜像              | `nginx:latest`                         |
-| `k8s.frp.frps`            | FRPS 地址、端口、token、端口池         | `host: frps.example.com`               |
+| 配置项                       | 说明                          | 示例                                     |
+| ------------------------- | --------------------------- | -------------------------------------- |
+| `k8s.namespace`           | 靶机、生成器等资源所在命名空间             | `cbctf`                                |
+| `k8s.capture.image`       | 流量捕获 sidecar 镜像             | `ghcr.io/domcyrus/rustnet:latest`      |
+| `k8s.capture.enabled`     | 是否创建抓包容器及相关挂载               | `true`                                 |
+| `k8s.generator.image`     | 含 `/app/generator` 的独立生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `k8s.generator.pool_size` | 每比赛、每动态题的 generator 目标池容量   | `2`                                    |
+| `k8s.victim.timeout.pod`  | Pod 形态靶机从启动到就绪的时限，秒         | `240`                                  |
+| `k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机从启动到就绪的时限，秒      | `600`                                  |
+| `k8s.frp.on`              | 是否启用 FRP 暴露靶机端口             | `false`                                |
+| `k8s.frp.frpc`            | FRP client 镜像               | `ghcr.io/fatedier/frpc:v0.72.0`        |
+| `k8s.frp.nginx`           | FRP 辅助 Nginx 镜像             | `nginx:latest`                         |
+| `k8s.frp.frps`            | FRPS 地址、端口、token、端口池        | `host: frps.example.com`               |
 
 抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容，其他平台副本需重新加载配置。
 
-私有镜像仓库的拉取凭据不在后台配置：运行时 Pod 使用 Helm 写入的 `k8s.service_account` ServiceAccount，它带着 Chart 的 `imagePullSecrets` 与 `imageCredentials`。
+私有镜像仓库的拉取凭据不在后台配置：运行时 Pod 使用 Helm 写入的 ServiceAccount `{namespace}-runtime`，它带着 Chart 的 `imagePullSecrets`；平台读取仓库摘要时使用 Helm 写入的 `k8s.image_pull_secret`。
 
 预热、调度、缓存与回收机制见[工作负载调度](/deploy/workloads.md)。启用 FRP 时使用 ClusterIP，否则使用 NodePort。启用 FRP 但没有配置 FRPS 时，靶机按未启用 FRP 启动，系统配置不变，系统日志中会有一条警告。
 

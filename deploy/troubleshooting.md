@@ -113,7 +113,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 - `interactive mode requires a terminal`：抓包容器缺少终端。平台已为抓包容器开启 `stdin` 与 `tty`，若镜像版本较老不支持该组合，请升级镜像。
 - 流量目录里没有 `pod-*.pcap`：确认共享卷可写、抓包容器未被 OOMKilled，以及抓包镜像中的二进制路径仍为 `/usr/local/bin/rustnet`。
 
-镜像版本要求：平台已验证 rustnet 1.3–1.7。抓包镜像通过「系统管理」中的 `k8s.capture` 设置修改，该设置保存在数据库中，优先于配置文件与 Chart 的取值。
+镜像版本要求：平台已验证 rustnet 1.3–1.7。抓包镜像通过「系统管理」中的 `k8s.capture.image` 设置修改，该设置保存在数据库中，优先于配置文件与 Chart 的取值。
 
 ## KubeVirt VM 启动失败
 
@@ -144,7 +144,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 排查方向：
 
 - 镜像仓库地址、tag、平台架构是否正确
-- 平台 Pod 的私有仓库检查 `imagePullSecrets` / `imageCredentials`；题目、生成器和预热 Pod 使用 `k8s.service_account` 指定的 ServiceAccount（Helm 部署默认 `{release}-cbctf-runtime`），凭据挂在该 ServiceAccount 上
+- 平台 Pod 的私有仓库检查 `imagePullSecrets`；题目、生成器和预热 Pod 使用 `{namespace}-runtime` ServiceAccount，凭据挂在该 ServiceAccount 上
 - 节点是否可以访问镜像仓库
 - 是否达到镜像仓库限流
 
@@ -160,7 +160,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 ## 动态附件一直未就绪
 
 - 在比赛的「生成器」页面确认实例 Ready；全局测试生成器不供比赛队伍使用
-- 平台与生成器必须挂载同一个 PVC；使用已有卷时，检查 `persistence.existingClaim`，并确认 Chart 与应用镜像版本匹配
+- 平台与生成器必须挂载同一个 PVC，卷名固定为 `{namespace}-shared-volume`；确认 Chart 与应用镜像版本匹配
 - 平台必须能够连接 generator Pod IP 的 TCP 8080
 - 查看生成器日志与任务日志，检查 `/root/run.sh` 可执行、依赖已安装，且在一分钟内同步写出有效 ZIP
 - `generator.zip` 必须以脚本/资源为根目录，而不是再套一层目录；重复测试可清理脚本自己的临时文件，避免复用上个团队产物

@@ -544,25 +544,24 @@ helm uninstall cbctf -n cbctf
 
 ## 常用 Values
 
-| 配置项                         | 说明                                      | 示例                    |
-| --------------------------- | --------------------------------------- | --------------------- |
-| `image.repository`          | 应用镜像仓库                                  | `ghcr.io/0rays/cbctf` |
-| `image.tag`                 | 应用镜像标签                                  | `latest`              |
-| `imagePullSecrets`          | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
-| `imageCredentials.*`        | Chart 自动创建镜像仓库 Secret 的内联凭据，三项缺一即报错     | `registry: ghcr.io`   |
-| `timezone`                  | 容器时区                                    | `Asia/Shanghai`       |
-| `service.type`              | Service 类型                              | `ClusterIP`           |
-| `service.port`              | Service 端口                              | `8000`                |
-| `ingress.enabled`           | 是否启用 Ingress                            | `true`                |
-| `ingress.className`         | IngressClass                            | `nginx`               |
-| `ingress.hosts`             | 域名和路径                                   | `ctf.example.com`     |
-| `ingress.tls`               | TLS Secret 配置                           | `cbctf-tls`           |
-| `resources`                 | 应用 Pod 资源限制                             | `requests.cpu: 500m`  |
-| `persistence.enabled`       | 是否创建共享 PVC                              | `true`                |
-| `persistence.storageClass`  | 共享 PVC 的 StorageClass                   | `nfs-client`          |
-| `persistence.accessMode`    | 访问模式                                    | `ReadWriteMany`       |
-| `persistence.size`          | 共享 PVC 容量                               | `20Gi`                |
-| `persistence.existingClaim` | 复用已有 PVC                                | `cbctf-data`          |
+| 配置项                           | 说明                                      | 示例                    |
+| ----------------------------- | --------------------------------------- | --------------------- |
+| `image.repository`            | 应用镜像仓库                                  | `ghcr.io/0rays/cbctf` |
+| `image.tag`                   | 应用镜像标签                                  | `latest`              |
+| `imagePullSecrets`            | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
+| `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据            | `regcred`             |
+| `timezone`                    | 容器时区                                    | `Asia/Shanghai`       |
+| `service.type`                | Service 类型                              | `ClusterIP`           |
+| `service.port`                | Service 端口                              | `8000`                |
+| `ingress.enabled`             | 是否启用 Ingress                            | `true`                |
+| `ingress.className`           | IngressClass                            | `nginx`               |
+| `ingress.hosts`               | 域名和路径                                   | `ctf.example.com`     |
+| `ingress.tls`                 | TLS Secret 配置                           | `cbctf-tls`           |
+| `resources`                   | 应用 Pod 资源限制                             | `requests.cpu: 500m`  |
+| `persistence.enabled`         | 是否创建共享 PVC                              | `true`                |
+| `persistence.storageClass`    | 共享 PVC 的 StorageClass                   | `nfs-client`          |
+| `persistence.accessMode`      | 访问模式                                    | `ReadWriteMany`       |
+| `persistence.size`            | 共享 PVC 容量                               | `20Gi`                |
 
 ## 应用配置
 
@@ -672,25 +671,27 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 
 ## 共享数据卷与镜像凭据
 
-- 平台挂载 `/app/data`，默认 PVC 为 `{namespace}-shared-volume`。`persistence.existingClaim` 可以指定同命名空间已有 PVC，Chart 同时写入后端 `k8s.shared_volume_claim`，使生成器和抓包容器使用同一卷。
+- 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
-- `imagePullSecrets` 与 `imageCredentials` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。`imageCredentials` 三项缺一即渲染失败。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`（可填 Chart 创建的 `{release}-cbctf-registry`）。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
+- `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
+- `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限。Chart 不再创建镜像仓库 Secret，该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 
 ## Kubernetes 靶机配置
 
-| 配置项                             | 说明                                                      | 示例                                     |
-| ------------------------------- | ------------------------------------------------------- | -------------------------------------- |
-| `serviceAccount.create`         | 是否创建应用 ServiceAccount                                   | `true`                                 |
-| `cbctf.k8s.capture`             | 流量捕获镜像                                                  | `ghcr.io/domcyrus/rustnet:latest`      |
-| `cbctf.k8s.capture_enabled`     | 是否开启抓包容器                                                | `true`                                 |
-| `cbctf.k8s.generator_image`     | 独立生成器镜像地址，与主程序版本分开配置                                    | `ghcr.io/0rays/cbctf-generator:latest` |
-| `cbctf.k8s.generator_pool_size` | 每比赛、每动态题的生成器池容量                                         | `2`                                    |
-| `cbctf.k8s.service_account`     | 运行时工作负载使用的 ServiceAccount，留空用 `{release}-cbctf-runtime` | `cbctf-runtime`                        |
-| `cbctf.k8s.frp.on`              | 是否启用 FRP 端口暴露                                           | `false`                                |
-| `cbctf.k8s.frp.frpc`            | FRP client 镜像                                           | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `cbctf.k8s.frp.nginx`           | FRP 转发辅助 Nginx 镜像                                       | `nginx:latest`                         |
-| `cbctf.k8s.frp.frps`            | FRPS 服务端、token 和端口池                                     | `host: frps.example.com`               |
+| 配置项                             | 说明                    | 示例                                     |
+| ------------------------------- | --------------------- | -------------------------------------- |
+| `serviceAccount.create`         | 是否创建应用 ServiceAccount | `true`                                 |
+| `cbctf.k8s.capture.image`       | 流量捕获镜像                | `ghcr.io/domcyrus/rustnet:latest`      |
+| `cbctf.k8s.capture.enabled`     | 是否开启抓包容器              | `true`                                 |
+| `cbctf.k8s.generator.image`     | 独立生成器镜像地址，与主程序版本分开配置  | `ghcr.io/0rays/cbctf-generator:latest` |
+| `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量       | `2`                                    |
+| `cbctf.k8s.frp.on`              | 是否启用 FRP 端口暴露         | `false`                                |
+| `cbctf.k8s.frp.frpc`            | FRP client 镜像         | `ghcr.io/fatedier/frpc:v0.72.0`        |
+| `cbctf.k8s.frp.nginx`           | FRP 转发辅助 Nginx 镜像     | `nginx:latest`                         |
+| `cbctf.k8s.frp.frps`            | FRPS 服务端、token 和端口池   | `host: frps.example.com`               |
+| `cbctf.k8s.victim.timeout.pod`  | Pod 形态靶机的就绪时限，秒       | `240`                                  |
+| `cbctf.k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机的就绪时限，秒    | `600`                                  |
 
 Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、ConfigMap、Multus NAD 和 VM，使用 ClusterRole 管理节点读取及 Kube-OVN 集群级资源。Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
@@ -740,8 +741,6 @@ cbctf:
       whitelist:
         - "127.0.0.1"
         - "10.244.0.0/16"
-    jwt:
-      secret: "change-me-long-random-secret"
 
 postgres:
   auth:
@@ -792,7 +791,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 Helm 安装后，应用启动时只检查以下资源，不自动创建命名空间或 PVC：
 
 - 命名空间：`{namespace}`
-- 共享存储 PVC：`k8s.shared_volume_claim`，未指定时为 `{namespace}-shared-volume`
+- 共享存储 PVC：`{namespace}-shared-volume`，固定按命名空间命名
 - Kubernetes API 权限：上方 RBAC 表中的所有 verbs
 
 :::warning
@@ -820,7 +819,6 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 - 缓存与任务队列连接信息：`redis.*`
 - 数据存储目录：`path`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
-- 运行时共享 PVC：`k8s.shared_volume_claim`（空值回退到 `{namespace}-shared-volume`）
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
@@ -898,22 +896,23 @@ Valkey 同时用于缓存和 Asynq 任务队列。以下配置影响后台任务
 
 ## Kubernetes 配置
 
-| 配置项                       | 说明                           | 示例                                     |
-| ------------------------- | ---------------------------- | -------------------------------------- |
-| `k8s.namespace`           | 靶机、生成器等资源所在命名空间              | `cbctf`                                |
-| `k8s.shared_volume_claim` | 平台和运行时工作负载共用的 PVC；部署参数，后台不修改 | `cbctf-data`                           |
-| `k8s.capture`             | 流量捕获 sidecar 镜像              | `ghcr.io/domcyrus/rustnet:latest`      |
-| `k8s.capture_enabled`     | 是否创建抓包容器及相关挂载                | `true`                                 |
-| `k8s.generator_image`     | 含 `/app/generator` 的独立生成器镜像  | `ghcr.io/0rays/cbctf-generator:latest` |
-| `k8s.generator_pool_size` | 每比赛、每动态题的 generator 目标池容量    | `2`                                    |
-| `k8s.frp.on`              | 是否启用 FRP 暴露靶机端口              | `false`                                |
-| `k8s.frp.frpc`            | FRP client 镜像                | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `k8s.frp.nginx`           | FRP 辅助 Nginx 镜像              | `nginx:latest`                         |
-| `k8s.frp.frps`            | FRPS 地址、端口、token、端口池         | `host: frps.example.com`               |
+| 配置项                       | 说明                          | 示例                                     |
+| ------------------------- | --------------------------- | -------------------------------------- |
+| `k8s.namespace`           | 靶机、生成器等资源所在命名空间             | `cbctf`                                |
+| `k8s.capture.image`       | 流量捕获 sidecar 镜像             | `ghcr.io/domcyrus/rustnet:latest`      |
+| `k8s.capture.enabled`     | 是否创建抓包容器及相关挂载               | `true`                                 |
+| `k8s.generator.image`     | 含 `/app/generator` 的独立生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `k8s.generator.pool_size` | 每比赛、每动态题的 generator 目标池容量   | `2`                                    |
+| `k8s.victim.timeout.pod`  | Pod 形态靶机从启动到就绪的时限，秒         | `240`                                  |
+| `k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机从启动到就绪的时限，秒      | `600`                                  |
+| `k8s.frp.on`              | 是否启用 FRP 暴露靶机端口             | `false`                                |
+| `k8s.frp.frpc`            | FRP client 镜像               | `ghcr.io/fatedier/frpc:v0.72.0`        |
+| `k8s.frp.nginx`           | FRP 辅助 Nginx 镜像             | `nginx:latest`                         |
+| `k8s.frp.frps`            | FRPS 地址、端口、token、端口池        | `host: frps.example.com`               |
 
 抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容，其他平台副本需重新加载配置。
 
-私有镜像仓库的拉取凭据不在后台配置：运行时 Pod 使用 Helm 写入的 `k8s.service_account` ServiceAccount，它带着 Chart 的 `imagePullSecrets` 与 `imageCredentials`。
+私有镜像仓库的拉取凭据不在后台配置：运行时 Pod 使用 Helm 写入的 ServiceAccount `{namespace}-runtime`，它带着 Chart 的 `imagePullSecrets`；平台读取仓库摘要时使用 Helm 写入的 `k8s.image_pull_secret`。
 
 预热、调度、缓存与回收机制见[工作负载调度](/deploy/workloads.md)。启用 FRP 时使用 ClusterIP，否则使用 NodePort。启用 FRP 但没有配置 FRPS 时，靶机按未启用 FRP 启动，系统配置不变，系统日志中会有一条警告。
 
@@ -1002,7 +1001,7 @@ url: /deploy/workloads.md
 | `running`     | 实例已就绪，使用页面提供的地址访问               |
 | `terminating` | 正在停止并释放资源，等待清理完成                |
 
-启动失败或等待超过约 4 分钟后，平台会停止该实例。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
+启动失败或等待超过就绪时限后，平台会停止该实例。就绪时限按实例形态区分：Pod 形态取 `k8s.victim.timeout.pod`，默认 240 秒；VPC 与靶场形态取 `k8s.victim.timeout.vpc`，默认 600 秒。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
 
 `asynq.queues.victim` 默认是 `8`，分别控制启动和停止任务的并发数。大量选手同时启动时，可结合节点容量调整；提高并发不会加快题目进程自身的初始化。
 
@@ -1010,7 +1009,7 @@ url: /deploy/workloads.md
 
 - 在题目模板中填写 CPU、内存限制，调度时也会预留相同资源；未指定时默认预留 `100m` CPU 和 `64Mi` 内存。
 - 抓包、FRPC、nginx 辅助容器各预留 `10m` CPU 和 `32Mi` 内存，上限为 `500m` / `256Mi`，规划容量时需一并计入。
-- `k8s.capture_enabled: false` 关闭新实例的抓包。已有实例保持原设置。
+- `k8s.capture.enabled: false` 关闭新实例的抓包。已有实例保持原设置。
 - `x-volumes` 适合小型配置和 Flag 文件；大型文件请放入镜像或题目附件。
 
 ## 网络暴露
@@ -1025,16 +1024,16 @@ url: /deploy/workloads.md
 
 | 设置                        | 用途                                            |
 | ------------------------- | --------------------------------------------- |
-| `k8s.generator_pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
+| `k8s.generator.pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
 | `asynq.queues.generator`  | 生成器启停任务并发数，默认 `3`                             |
 | `asynq.queues.attachment` | 平台同时处理附件生成任务的上限，默认 `32`                       |
-| `k8s.generator_image`     | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
+| `k8s.generator.image`     | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
 
 比赛前在「比赛 → 生成器」确认实例已就绪，并根据脚本耗时和参赛队伍数增加实例。全局生成器用于题库测试，不能代替比赛专用生成器。
 
 生成失败时，检查：
 
-1. 平台和生成器使用同一共享 PVC。Helm 通过 `persistence.existingClaim` 指定已有卷；默认卷名为 `{namespace}-shared-volume`。
+1. 平台和生成器使用同一共享 PVC，卷名固定为 `{namespace}-shared-volume`。
 2. 节点能拉取题目镜像和生成器镜像，平台可访问生成器 Pod 的 TCP 8080 端口。
 3. 生成脚本在 1 分钟内完成，并输出有效 ZIP。入口和参数见[动态附件生成](/guide/features/attachment.md)。
 
@@ -1067,9 +1066,11 @@ image:
 
 cbctf:
   k8s:
-    capture_enabled: false
-    generator_image: ghcr.io/0rays/cbctf-generator:your-tag
-    generator_pool_size: 4
+    capture:
+      enabled: false
+    generator:
+      image: ghcr.io/0rays/cbctf-generator:your-tag
+      pool_size: 4
   asynq:
     queues:
       victim: 8
@@ -1077,7 +1078,7 @@ cbctf:
       attachment: 32
 ```
 
-Chart 将 `cbctf.k8s.generator_image` 写入 `k8s.generator_image`，生成器镜像的仓库和版本独立于主程序镜像。配置文件提供初始值，随后以数据库设置为准。抓包开关、生成器镜像和池容量可在「系统管理 → Kubernetes 配置」中修改，对后续新建实例及补池生效；不会自动重建或停止已有实例。其他平台副本需重新加载配置。
+Chart 将 `cbctf.k8s.generator.image` 写入 `k8s.generator.image`，生成器镜像的仓库和版本独立于主程序镜像。配置文件提供初始值，随后以数据库设置为准。抓包开关、生成器镜像和池容量可在「系统管理 → Kubernetes 配置」中修改，对后续新建实例及补池生效；不会自动重建或停止已有实例。其他平台副本需重新加载配置。
 
 开赛前建议按预计并发启动一批测试实例，检查镜像拉取、附件耗时和资源占用，再确定池容量与队列并发。
 
@@ -1288,7 +1289,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 - `interactive mode requires a terminal`：抓包容器缺少终端。平台已为抓包容器开启 `stdin` 与 `tty`，若镜像版本较老不支持该组合，请升级镜像。
 - 流量目录里没有 `pod-*.pcap`：确认共享卷可写、抓包容器未被 OOMKilled，以及抓包镜像中的二进制路径仍为 `/usr/local/bin/rustnet`。
 
-镜像版本要求：平台已验证 rustnet 1.3–1.7。抓包镜像通过「系统管理」中的 `k8s.capture` 设置修改，该设置保存在数据库中，优先于配置文件与 Chart 的取值。
+镜像版本要求：平台已验证 rustnet 1.3–1.7。抓包镜像通过「系统管理」中的 `k8s.capture.image` 设置修改，该设置保存在数据库中，优先于配置文件与 Chart 的取值。
 
 ## KubeVirt VM 启动失败
 
@@ -1319,7 +1320,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 排查方向：
 
 - 镜像仓库地址、tag、平台架构是否正确
-- 平台 Pod 的私有仓库检查 `imagePullSecrets` / `imageCredentials`；题目、生成器和预热 Pod 使用 `k8s.service_account` 指定的 ServiceAccount（Helm 部署默认 `{release}-cbctf-runtime`），凭据挂在该 ServiceAccount 上
+- 平台 Pod 的私有仓库检查 `imagePullSecrets`；题目、生成器和预热 Pod 使用 `{namespace}-runtime` ServiceAccount，凭据挂在该 ServiceAccount 上
 - 节点是否可以访问镜像仓库
 - 是否达到镜像仓库限流
 
@@ -1335,7 +1336,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 ## 动态附件一直未就绪
 
 - 在比赛的「生成器」页面确认实例 Ready；全局测试生成器不供比赛队伍使用
-- 平台与生成器必须挂载同一个 PVC；使用已有卷时，检查 `persistence.existingClaim`，并确认 Chart 与应用镜像版本匹配
+- 平台与生成器必须挂载同一个 PVC，卷名固定为 `{namespace}-shared-volume`；确认 Chart 与应用镜像版本匹配
 - 平台必须能够连接 generator Pod IP 的 TCP 8080
 - 查看生成器日志与任务日志，检查 `/root/run.sh` 可执行、依赖已安装，且在一分钟内同步写出有效 ZIP
 - `generator.zip` 必须以脚本/资源为根目录，而不是再套一层目录；重复测试可清理脚本自己的临时文件，避免复用上个团队产物
@@ -1774,7 +1775,7 @@ url: /guide/features/attachment.md
 
 ## 工作流程
 
-动态题加入比赛和发布时，平台会提前启动生成器。每道题默认准备 2 个实例，管理员可通过 `k8s.generator_pool_size` 调整，也可在比赛的生成器页面手动增加。
+动态题加入比赛和发布时，平台会提前启动生成器。每道题默认准备 2 个实例，管理员可通过 `k8s.generator.pool_size` 调整，也可在比赛的生成器页面手动增加。
 
 ### 准备题目镜像并启动生成器
 
@@ -1863,7 +1864,7 @@ zip -j "$OUTPUT" "$WORKDIR/flag.txt"
 - **全局生成器**：「管理后台 → 生成器」，用于查看实例和启动题库测试生成器
 - **比赛专用生成器**：「比赛 → 生成器」，为该比赛的队伍生成附件
 
-比赛开始前可通过赛事专用生成器管理检查自动预建的实例是否 Ready，并按附件计算量增加实例。将 `k8s.generator_pool_size` 设为 `0` 时，实例完全由管理员手动管理。
+比赛开始前可通过赛事专用生成器管理检查自动预建的实例是否 Ready，并按附件计算量增加实例。将 `k8s.generator.pool_size` 设为 `0` 时，实例完全由管理员手动管理。
 
 
 
@@ -2033,7 +2034,7 @@ VM 必须接入至少一个 VPC 网络
 
 ## 流量捕获
 
-`k8s.capture_enabled` 控制是否创建抓包 sidecar，镜像由 `k8s.capture` 指定，Helm 对应 `cbctf.k8s.capture_enabled` / `capture`。管理员可在靶机或队伍详情查看并下载抓包产物。关闭后新实例不再挂载抓包所需共享卷，已有实例不会自动重建。
+`k8s.capture.enabled` 控制是否创建抓包 sidecar，镜像由 `k8s.capture.image` 指定，Helm 对应 `cbctf.k8s.capture.enabled` / `cbctf.k8s.capture.image`。管理员可在靶机或队伍详情查看并下载抓包产物。关闭后新实例不再挂载抓包所需共享卷，已有实例不会自动重建。
 
 ## FRP 配置
 
@@ -2320,7 +2321,7 @@ networks:
 
 这份配置里 `dmz` 与 `core` 互通、`core` 与 `vault` 互通，但 `dmz` 与 `vault` 之间没有声明互通，因此两层之间只能一跳一跳地走。
 
-虚拟机起得比容器慢，实例就绪的超时按 `k8s.range.ready_timeout` 计。
+虚拟机起得比容器慢，实例就绪的超时按 `k8s.victim.timeout.vpc` 计。
 
 ## 启动与回收
 
@@ -2378,11 +2379,11 @@ services:
 
 ## 容量与调参
 
-| 配置                        | 默认值 | 说明                  |
-| ------------------------- | --- | ------------------- |
-| `k8s.range.ready_timeout` | 600 | 实例就绪超时（秒），含 VM 启动时间 |
+| 配置                       | 默认值 | 说明                  |
+| ------------------------ | --- | ------------------- |
+| `k8s.victim.timeout.vpc` | 600 | 实例就绪超时（秒），含 VM 启动时间 |
 
-Helm 对应 `cbctf.k8s.range.ready_timeout`。
+Helm 对应 `cbctf.k8s.victim.timeout.vpc`。
 
 集群压力由同时运行的实例数决定：每个实例的节点数、CPU 与内存之和乘以同时开题的队伍数就是峰值开销。靶场实例与容器靶机共用同一个启停队列，批量开题时按顺序排队。
 
@@ -3522,7 +3523,7 @@ gin:
 
 PostgreSQL/GORM、Valkey、数据目录、Gin 监听地址和监听端口在页面中只读，只能通过部署配置修改。
 
-共享 PVC `k8s.shared_volume_claim` 同样是部署参数，修改后需要重新创建平台 Pod。后台「重启」用于重新加载在线设置，不会重新读取磁盘配置文件。各项设置的生效方式见[配置说明](/deploy/settings.md)。
+共享 PVC 固定为 `{namespace}-shared-volume`，同样由部署决定，修改后需要重新创建平台 Pod。后台「重启」用于重新加载在线设置，不会重新读取磁盘配置文件。各项设置的生效方式见[配置说明](/deploy/settings.md)。
 
 :::warning
 重启会短暂中断服务。正式比赛期间谨慎使用。

@@ -38,7 +38,7 @@
 | `running`     | 实例已就绪，使用页面提供的地址访问               |
 | `terminating` | 正在停止并释放资源，等待清理完成                |
 
-启动失败或等待超过约 4 分钟后，平台会停止该实例。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
+启动失败或等待超过就绪时限后，平台会停止该实例。就绪时限按实例形态区分：Pod 形态取 `k8s.victim.timeout.pod`，默认 240 秒；VPC 与靶场形态取 `k8s.victim.timeout.vpc`，默认 600 秒。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
 
 `asynq.queues.victim` 默认是 `8`，分别控制启动和停止任务的并发数。大量选手同时启动时，可结合节点容量调整；提高并发不会加快题目进程自身的初始化。
 
@@ -46,7 +46,7 @@
 
 - 在题目模板中填写 CPU、内存限制，调度时也会预留相同资源；未指定时默认预留 `100m` CPU 和 `64Mi` 内存。
 - 抓包、FRPC、nginx 辅助容器各预留 `10m` CPU 和 `32Mi` 内存，上限为 `500m` / `256Mi`，规划容量时需一并计入。
-- `k8s.capture_enabled: false` 关闭新实例的抓包。已有实例保持原设置。
+- `k8s.capture.enabled: false` 关闭新实例的抓包。已有实例保持原设置。
 - `x-volumes` 适合小型配置和 Flag 文件；大型文件请放入镜像或题目附件。
 
 ## 网络暴露
@@ -61,16 +61,16 @@
 
 | 设置                        | 用途                                            |
 | ------------------------- | --------------------------------------------- |
-| `k8s.generator_pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
+| `k8s.generator.pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
 | `asynq.queues.generator`  | 生成器启停任务并发数，默认 `3`                             |
 | `asynq.queues.attachment` | 平台同时处理附件生成任务的上限，默认 `32`                       |
-| `k8s.generator_image`     | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
+| `k8s.generator.image`     | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
 
 比赛前在「比赛 → 生成器」确认实例已就绪，并根据脚本耗时和参赛队伍数增加实例。全局生成器用于题库测试，不能代替比赛专用生成器。
 
 生成失败时，检查：
 
-1. 平台和生成器使用同一共享 PVC。Helm 通过 `persistence.existingClaim` 指定已有卷；默认卷名为 `{namespace}-shared-volume`。
+1. 平台和生成器使用同一共享 PVC，卷名固定为 `{namespace}-shared-volume`。
 2. 节点能拉取题目镜像和生成器镜像，平台可访问生成器 Pod 的 TCP 8080 端口。
 3. 生成脚本在 1 分钟内完成，并输出有效 ZIP。入口和参数见[动态附件生成](/guide/features/attachment.md)。
 
@@ -103,9 +103,11 @@ image:
 
 cbctf:
   k8s:
-    capture_enabled: false
-    generator_image: ghcr.io/0rays/cbctf-generator:your-tag
-    generator_pool_size: 4
+    capture:
+      enabled: false
+    generator:
+      image: ghcr.io/0rays/cbctf-generator:your-tag
+      pool_size: 4
   asynq:
     queues:
       victim: 8
@@ -113,6 +115,6 @@ cbctf:
       attachment: 32
 ```
 
-Chart 将 `cbctf.k8s.generator_image` 写入 `k8s.generator_image`，生成器镜像的仓库和版本独立于主程序镜像。配置文件提供初始值，随后以数据库设置为准。抓包开关、生成器镜像和池容量可在「系统管理 → Kubernetes 配置」中修改，对后续新建实例及补池生效；不会自动重建或停止已有实例。其他平台副本需重新加载配置。
+Chart 将 `cbctf.k8s.generator.image` 写入 `k8s.generator.image`，生成器镜像的仓库和版本独立于主程序镜像。配置文件提供初始值，随后以数据库设置为准。抓包开关、生成器镜像和池容量可在「系统管理 → Kubernetes 配置」中修改，对后续新建实例及补池生效；不会自动重建或停止已有实例。其他平台副本需重新加载配置。
 
 开赛前建议按预计并发启动一批测试实例，检查镜像拉取、附件耗时和资源占用，再确定池容量与队列并发。
