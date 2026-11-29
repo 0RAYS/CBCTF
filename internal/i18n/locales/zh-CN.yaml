@@ -65,6 +65,7 @@ model:
     notAvailable: "暂无可用的附件生成器，请联系管理员"
     notStoppable: "只能停止运行中的附件生成器"
     deleteError: "删除附件生成器失败：{{.Error}}"
+    updateError: "更新附件生成器失败：{{.Error}}"
   group:
     cannotUpdateDefault: "无法修改默认用户组"
     cannotDeleteDefault: "无法删除默认用户组"
@@ -80,8 +81,10 @@ model:
     getError: "读取权限失败：{{.Error}}"
     notFound: "权限不存在"
   pod:
+    createError: "创建 Pod 记录失败：{{.Error}}"
     deleteError: "删除 Pod 失败：{{.Error}}"
   request:
+    createError: "创建请求记录失败：{{.Error}}"
     getError: "读取请求记录失败：{{.Error}}"
   role:
     cannotUpdateDefault: "无法修改默认角色"
@@ -92,6 +95,8 @@ model:
   rolePermission:
     createError: "为角色分配权限失败：{{.Error}}"
     deleteError: "移除角色权限失败：{{.Error}}"
+  scoreAdjustment:
+    getError: "读取分数变动失败：{{.Error}}"
   setting:
     invalidType: "配置类型无效"
     deadLock: "配置更新冲突，请稍后重试"
@@ -101,6 +106,7 @@ model:
     getError: "读取提交记录失败：{{.Error}}"
     deleteError: "删除提交记录失败：{{.Error}}"
   task:
+    createError: "创建任务记录失败：{{.Error}}"
     getError: "读取任务失败：{{.Error}}"
   team:
     banned: "队伍已被封禁"
@@ -116,11 +122,14 @@ model:
   teamFlag:
     notMatch: "Flag 错误"
     alreadySolved: "该 Flag 已解出，无需重复提交"
+    createError: "创建队伍 Flag 失败：{{.Error}}"
     getError: "读取队伍 Flag 失败：{{.Error}}"
     deleteError: "删除队伍 Flag 失败：{{.Error}}"
     notFound: "队伍 Flag 不存在"
   traffic:
     getError: "读取流量记录失败：{{.Error}}"
+  trafficArchive:
+    createError: "创建流量归档失败：{{.Error}}"
   user:
     weakPassword: "密码强度不足"
     samePassword: "新密码不能与旧密码相同"
@@ -151,6 +160,8 @@ model:
     hasMuchTime: "剩余时间不足 20 分钟时才可延长"
     notStoppable: "只能停止运行中的靶机"
     notFound: "靶机不存在"
+    createError: "创建靶机失败：{{.Error}}"
+    updateError: "更新靶机失败：{{.Error}}"
     deleteError: "删除靶机失败：{{.Error}}"
     notStartable: "靶机当前无法启动，请刷新状态后重试"
     notExtendable: "靶机未处于运行状态，无法延长时间"
@@ -172,12 +183,64 @@ task:
   enqueueError: "任务提交失败：{{.Error}}"
   inspectorUnavailable: "暂时无法查询任务队列"
 k8s:
-  createError: "创建 {{.Model}} 失败：{{.Error}}"
-  getError: "读取 {{.Model}} 失败：{{.Error}}"
-  notFound: "{{.Model}} 不存在"
-  deleteError: "删除 {{.Model}} 失败：{{.Error}}"
-  podRunError: "Pod {{.Pod}} 启动失败，状态：{{.Phase}}，原因：{{.Reason}}"
-  attachmentTimeout: "附件生成超时，请稍后重试"
+  pod:
+    createError: "创建 Pod 失败：{{.Error}}"
+    getError: "读取 Pod 失败：{{.Error}}"
+    notFound: "Pod 不存在"
+    deleteError: "删除 Pod 失败：{{.Error}}"
+    runError: "Pod {{.Pod}} 启动失败，状态：{{.Phase}}，原因：{{.Reason}}"
+  podLog:
+    getError: "读取 Pod 日志失败：{{.Error}}"
+  pvc:
+    getError: "读取 PVC 失败：{{.Error}}"
+    notFound: "PVC 不存在"
+  service:
+    createError: "创建 Service 失败：{{.Error}}"
+    getError: "读取 Service 失败：{{.Error}}"
+    notFound: "Service 不存在"
+    deleteError: "删除 Service 失败：{{.Error}}"
+  configMap:
+    createError: "创建 ConfigMap 失败：{{.Error}}"
+    deleteError: "删除 ConfigMap 失败：{{.Error}}"
+  job:
+    createError: "创建 Job 失败：{{.Error}}"
+  networkPolicy:
+    createError: "创建 NetworkPolicy 失败：{{.Error}}"
+    deleteError: "删除 NetworkPolicy 失败：{{.Error}}"
+  namespace:
+    getError: "读取 Namespace 失败：{{.Error}}"
+  node:
+    getError: "读取 Node 失败：{{.Error}}"
+  networkAttachmentDefinition:
+    createError: "创建 NetworkAttachmentDefinition 失败：{{.Error}}"
+    deleteError: "删除 NetworkAttachmentDefinition 失败：{{.Error}}"
+  subnet:
+    createError: "创建 Subnet 失败：{{.Error}}"
+    deleteError: "删除 Subnet 失败：{{.Error}}"
+  virtualMachine:
+    createError: "创建 VirtualMachine 失败：{{.Error}}"
+    getError: "读取 VirtualMachine 失败：{{.Error}}"
+    notFound: "VirtualMachine 不存在"
+    deleteError: "删除 VirtualMachine 失败：{{.Error}}"
+  virtualMachineInstance:
+    getError: "读取 VirtualMachineInstance 失败：{{.Error}}"
+  endpointSlice:
+    deleteError: "删除 EndpointSlice 失败：{{.Error}}"
+  ip:
+    deleteError: "删除 IP 失败：{{.Error}}"
+  vpc:
+    createError: "创建 VPC 失败：{{.Error}}"
+    deleteError: "删除 VPC 失败：{{.Error}}"
+  generator:
+    notFound: "附件生成器不存在"
+  frps:
+    notFound: "FRP 服务端不存在"
+  victim:
+    deleteError: "删除靶机资源失败：{{.Error}}"
+  victimNetwork:
+    deleteError: "删除靶机网络失败：{{.Error}}"
+  victimRoot:
+    getError: "读取靶机根 ConfigMap 失败：{{.Error}}"
 db:
   unavailable: "数据库不可用"
 cron:

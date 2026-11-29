@@ -548,7 +548,7 @@ func StartVictims(tx *gorm.DB, contest model.Contest, form dto.StartVictimsForm)
 				return batch.Result(tx.Statement.Context)
 			}
 			if len(challengeL) == 0 {
-				batch.Fail(fmt.Sprintf("team:%d/challenge:%s", team.ID, randID), "lookup", model.FailRetVal(i18n.Model.NotFound, "Challenge", fmt.Sprintf("rand_id=%s", randID), nil))
+				batch.Fail(fmt.Sprintf("team:%d/challenge:%s", team.ID, randID), "lookup", model.FailRetVal(i18n.Model.Challenge.NotFound, "Challenge", fmt.Sprintf("rand_id=%s", randID), nil))
 				continue
 			}
 			for _, challenge := range challengeL {

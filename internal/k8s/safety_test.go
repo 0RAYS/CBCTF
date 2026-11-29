@@ -12,6 +12,7 @@ import (
 	"k8s.io/client-go/rest"
 	ktesting "k8s.io/client-go/testing"
 
+	"CBCTF/internal/i18n"
 	"CBCTF/internal/model"
 )
 
@@ -58,7 +59,7 @@ func TestCollectionDeletionRequiresOwner(t *testing.T) {
 		{"Service", map[string]string{"generator_id": "8"}, "generator_id=8"},
 		{"IP", map[string]string{"ovn.kubernetes.io/subnet": "victim-network"}, "ovn.kubernetes.io/subnet=victim-network"},
 	} {
-		options, ret := deleteCollectionOptions(tc.resource, tc.labels)
+		options, ret := deleteCollectionOptions(tc.resource, i18n.K8S.Pod.DeleteError, tc.labels)
 		if !ret.OK || options.LabelSelector != tc.want {
 			t.Fatalf("valid selector rejected: %+v %+v", options, ret)
 		}

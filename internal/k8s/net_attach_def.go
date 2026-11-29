@@ -41,16 +41,16 @@ func CreateNetAttachDef(ctx context.Context, options CreateNetAttachDefOptions) 
 	netAttachDef, err = netattClient.K8sCniCncfIoV1().NetworkAttachmentDefinitions(globalNamespace).Create(ctx, netAttachDef, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create NetworkAttachmentDefinition %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "NetworkAttachmentDefinition", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.NetworkAttachmentDefinition.CreateError, "NetworkAttachmentDefinition", options.Name, err)
 	}
 	return netAttachDef, model.SuccessRetVal()
 }
 
 func DeleteNetAttachDefCollection(ctx context.Context, namespace string, labels map[string]string) model.RetVal {
 	if namespace == "" {
-		return model.FailRetVal(i18n.K8S.DeleteError, "NetworkAttachmentDefinition", "", errMissingNamespace)
+		return model.FailRetVal(i18n.K8S.NetworkAttachmentDefinition.DeleteError, "NetworkAttachmentDefinition", "", errMissingNamespace)
 	}
-	return deleteCollection("NetworkAttachmentDefinition", "NetworkAttachmentDefinitions", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("NetworkAttachmentDefinition", "NetworkAttachmentDefinitions", i18n.K8S.NetworkAttachmentDefinition.DeleteError, labels, func(options metav1.ListOptions) error {
 		return netattClient.K8sCniCncfIoV1().NetworkAttachmentDefinitions(namespace).DeleteCollection(ctx, metav1.DeleteOptions{}, options)
 	})
 }

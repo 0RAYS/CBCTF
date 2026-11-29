@@ -34,7 +34,7 @@ func (t *TaskRepo) CreateBatch(tasks ...model.Task) model.RetVal {
 	}
 	if res := t.DB.Model(&model.Task{}).Omit("id").Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "record_id"}}, DoNothing: true}).CreateInBatches(tasks, 200); res.Error != nil {
 		log.Logger.Warningf("Failed to create Tasks: %s", res.Error)
-		return model.FailRetVal(i18n.Model.CreateError, model.Name(model.Task{}), fmt.Sprintf("count=%d", len(tasks)), res.Error)
+		return model.FailRetVal(i18n.Model.Task.CreateError, model.Name(model.Task{}), fmt.Sprintf("count=%d", len(tasks)), res.Error)
 	}
 	return model.SuccessRetVal()
 }

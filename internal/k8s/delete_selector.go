@@ -8,7 +8,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 
-	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 )
@@ -20,15 +19,15 @@ var errMissingOwnershipSelector = errors.New("refusing deletion without a valid,
 // deleteCollection removes every resource of a collection that matches the
 // workload ownership selector. The selector is built and validated here, so a
 // deletion can never widen into an unscoped one.
-func deleteCollection(kind, plural string, filter map[string]string, del func(metav1.ListOptions) error) model.RetVal {
-	options, ret := deleteCollectionOptions(kind, filter)
+func deleteCollection(kind, plural, deleteError string, filter map[string]string, del func(metav1.ListOptions) error) model.RetVal {
+	options, ret := deleteCollectionOptions(kind, deleteError, filter)
 	if !ret.OK {
 		return ret
 	}
 	err := del(options)
 	if err != nil && !apierror.IsNotFound(err) {
 		log.Logger.Warningf("Failed to delete %s (%s): %s", plural, options.LabelSelector, err)
-		return model.FailRetVal(i18n.K8S.DeleteError, kind, options.LabelSelector, err)
+		return model.FailRetVal(deleteError, kind, options.LabelSelector, err)
 	}
 	return model.SuccessRetVal()
 }
@@ -37,9 +36,9 @@ func deleteCollection(kind, plural string, filter map[string]string, del func(me
 // rejects everything that is not a concrete workload owner (or a subnet owner
 // for Kube-OVN IP cleanup), so a delete can never widen into a namespace-wide
 // or cluster-wide one.
-func deleteCollectionOptions(resource string, filter map[string]string) (metav1.ListOptions, model.RetVal) {
+func deleteCollectionOptions(resource, deleteError string, filter map[string]string) (metav1.ListOptions, model.RetVal) {
 	invalid := func() (metav1.ListOptions, model.RetVal) {
-		return metav1.ListOptions{}, model.FailRetVal(i18n.K8S.DeleteError, resource, "", errMissingOwnershipSelector)
+		return metav1.ListOptions{}, model.FailRetVal(deleteError, resource, "", errMissingOwnershipSelector)
 	}
 	if len(filter) == 0 {
 		return invalid()

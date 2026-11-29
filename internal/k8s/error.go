@@ -5,7 +5,6 @@ import (
 
 	apierror "k8s.io/apimachinery/pkg/api/errors"
 
-	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 )
@@ -47,10 +46,10 @@ var errMissingVPCObject = errors.New("vpc creation returned no object")
 
 // getFailed reports a failed resource lookup: a missing resource is reported
 // as not found, every other failure as a lookup error.
-func getFailed(kind, target string, err error) model.RetVal {
+func getFailed(kind, target, notFound, getError string, err error) model.RetVal {
 	if apierror.IsNotFound(err) {
-		return model.FailRetVal(i18n.K8S.NotFound, kind, target, nil)
+		return model.FailRetVal(notFound, kind, target, nil)
 	}
 	log.Logger.Warningf("Failed to get %s %s: %s", kind, target, err)
-	return model.FailRetVal(i18n.K8S.GetError, kind, target, err)
+	return model.FailRetVal(getError, kind, target, err)
 }

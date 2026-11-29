@@ -71,7 +71,7 @@ func InitVictimRepo(tx *gorm.DB) *VictimRepo {
 func (v *VictimRepo) Create(victim model.Victim) (model.Victim, model.RetVal) {
 	if res := v.DB.Model(&model.Victim{}).Create(&victim); res.Error != nil {
 		log.Logger.Warningf("Failed to create Victim: %s", res.Error)
-		return model.Victim{}, model.FailRetVal(i18n.Model.CreateError, model.Name(model.Victim{}), "", res.Error)
+		return model.Victim{}, model.FailRetVal(i18n.Model.Victim.CreateError, model.Name(model.Victim{}), "", res.Error)
 	}
 	return victim, model.SuccessRetVal()
 }
@@ -88,7 +88,7 @@ func (v *VictimRepo) UpdateIfStatus(id uint, expectedStatus string, options Upda
 	target := fmt.Sprintf("id=%d,status=%s", id, expectedStatus)
 	if res.Error != nil {
 		log.Logger.Warningf("Failed to update Victim: %s (target=%s)", res.Error, target)
-		return model.FailRetVal(i18n.Model.UpdateError, model.Name(model.Victim{}), target, res.Error)
+		return model.FailRetVal(i18n.Model.Victim.UpdateError, model.Name(model.Victim{}), target, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return model.FailRetVal(i18n.Model.Victim.NotStartable, model.Name(model.Victim{}), target, nil).

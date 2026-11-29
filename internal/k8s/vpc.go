@@ -29,13 +29,13 @@ func CreateVPC(ctx context.Context, options CreateVPCOptions) (*kubeovnv1.Vpc, m
 	vpc, err = ovnClient.KubeovnV1().Vpcs().Create(ctx, vpc, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create VPC %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "VPC", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.VPC.CreateError, "VPC", options.Name, err)
 	}
 	return vpc, model.SuccessRetVal()
 }
 
 func DeleteVPCCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	return deleteCollection("VPC", "VPCs", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("VPC", "VPCs", i18n.K8S.VPC.DeleteError, labels, func(options metav1.ListOptions) error {
 		return ovnClient.KubeovnV1().Vpcs().DeleteCollection(ctx, metav1.DeleteOptions{}, options)
 	})
 }

@@ -74,7 +74,7 @@ func (g *GeneratorRepo) UpdateIfStatus(id uint, expected string, options UpdateG
 	target := fmt.Sprintf("id=%d,status=%s", id, expected)
 	res := g.DB.Model(&model.Generator{}).Where("id = ? AND status = ?", id, expected).Updates(options.Convert2Map())
 	if res.Error != nil {
-		return model.FailRetVal(i18n.Model.UpdateError, "Generator", target, res.Error)
+		return model.FailRetVal(i18n.Model.Generator.UpdateError, "Generator", target, res.Error)
 	}
 	if res.RowsAffected == 0 {
 		return model.FailRetVal(i18n.Model.Generator.NotAvailable, "Generator", target, nil)

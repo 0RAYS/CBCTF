@@ -29,7 +29,7 @@ func CreateTeamFlags(tx *gorm.DB, team model.Team, contest model.Contest) model.
 			}
 			if err := enqueueDynamicAttachment(team.CaptainID, team, challenge, teamFlags); err != nil {
 				return model.FailRetVal(
-					i18n.Model.CreateError,
+					i18n.Model.TeamFlag.CreateError,
 					model.Name(model.TeamFlag{}),
 					fmt.Sprintf("team_id=%d challenge_id=%d", team.ID, challenge.ID),
 					err,
@@ -39,7 +39,7 @@ func CreateTeamFlags(tx *gorm.DB, team model.Team, contest model.Contest) model.
 		})
 		if !ret.OK {
 			return model.FailRetVal(
-				i18n.Model.CreateError,
+				i18n.Model.TeamFlag.CreateError,
 				model.Name(model.TeamFlag{}),
 				fmt.Sprintf("team_id=%d challenge_id=%d", team.ID, challenge.ID),
 				ret.Cause(),

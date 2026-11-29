@@ -65,6 +65,7 @@ model:
     notAvailable: "400"
     notStoppable: "400"
     deleteError: "500"
+    updateError: "500"
   group:
     cannotUpdateDefault: "403"
     cannotDeleteDefault: "403"
@@ -80,8 +81,10 @@ model:
     getError: "500"
     notFound: "404"
   pod:
+    createError: "500"
     deleteError: "500"
   request:
+    createError: "500"
     getError: "500"
   role:
     cannotUpdateDefault: "403"
@@ -92,6 +95,8 @@ model:
   rolePermission:
     createError: "500"
     deleteError: "500"
+  scoreAdjustment:
+    getError: "500"
   setting:
     invalidType: "400"
     deadLock: "500"
@@ -101,6 +106,7 @@ model:
     getError: "500"
     deleteError: "500"
   task:
+    createError: "500"
     getError: "500"
   team:
     banned: "403"
@@ -116,11 +122,14 @@ model:
   teamFlag:
     notMatch: "400"
     alreadySolved: "400"
+    createError: "500"
     getError: "500"
     deleteError: "500"
     notFound: "404"
   traffic:
     getError: "500"
+  trafficArchive:
+    createError: "500"
   user:
     weakPassword: "400"
     samePassword: "400"
@@ -134,6 +143,8 @@ model:
     notAllowedRegister: "403"
     getError: "500"
     deleteError: "500"
+    invalidResetToken: "400"
+    resetPasswordEmailSent: "200"
   userContest:
     createError: "500"
     deleteError: "500"
@@ -149,6 +160,8 @@ model:
     hasMuchTime: "400"
     notStoppable: "400"
     notFound: "404"
+    createError: "500"
+    updateError: "500"
     deleteError: "500"
     notStartable: "400"
     notExtendable: "400"
@@ -170,12 +183,64 @@ task:
   enqueueError: "500"
   inspectorUnavailable: "500"
 k8s:
-  createError: "500"
-  getError: "500"
-  notFound: "404"
-  deleteError: "500"
-  podRunError: "500"
-  attachmentTimeout: "500"
+  pod:
+    createError: "500"
+    getError: "500"
+    notFound: "404"
+    deleteError: "500"
+    runError: "500"
+  podLog:
+    getError: "500"
+  pvc:
+    getError: "500"
+    notFound: "404"
+  service:
+    createError: "500"
+    getError: "500"
+    notFound: "404"
+    deleteError: "500"
+  configMap:
+    createError: "500"
+    deleteError: "500"
+  job:
+    createError: "500"
+  networkPolicy:
+    createError: "500"
+    deleteError: "500"
+  namespace:
+    getError: "500"
+  node:
+    getError: "500"
+  networkAttachmentDefinition:
+    createError: "500"
+    deleteError: "500"
+  subnet:
+    createError: "500"
+    deleteError: "500"
+  virtualMachine:
+    createError: "500"
+    getError: "500"
+    notFound: "404"
+    deleteError: "500"
+  virtualMachineInstance:
+    getError: "500"
+  endpointSlice:
+    deleteError: "500"
+  ip:
+    deleteError: "500"
+  vpc:
+    createError: "500"
+    deleteError: "500"
+  generator:
+    notFound: "404"
+  frps:
+    notFound: "404"
+  victim:
+    deleteError: "500"
+  victimNetwork:
+    deleteError: "500"
+  victimRoot:
+    getError: "500"
 db:
   unavailable: "500"
 cron:

@@ -53,7 +53,7 @@ func CreateService(ctx context.Context, options CreateServiceOptions) (*corev1.S
 	service, err := kubeClient.CoreV1().Services(globalNamespace).Create(ctx, service, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create Service %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "Service", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.Service.CreateError, "Service", options.Name, err)
 	}
 	return service, model.SuccessRetVal()
 }
@@ -66,10 +66,10 @@ func ListServices(ctx context.Context, selectors ...map[string]string) (*corev1.
 	serviceList, err := kubeClient.CoreV1().Services(globalNamespace).List(ctx, options)
 	if err != nil {
 		if apierror.IsNotFound(err) {
-			return nil, model.FailRetVal(i18n.K8S.NotFound, "Service", options.LabelSelector, nil)
+			return nil, model.FailRetVal(i18n.K8S.Service.NotFound, "Service", options.LabelSelector, nil)
 		}
 		log.Logger.Warningf("Failed to list Services (%s): %s", options.LabelSelector, err)
-		return nil, model.FailRetVal(i18n.K8S.GetError, "Service", options.LabelSelector, err)
+		return nil, model.FailRetVal(i18n.K8S.Service.GetError, "Service", options.LabelSelector, err)
 	}
 	return serviceList, model.SuccessRetVal()
 }
@@ -79,7 +79,7 @@ func DeleteService(ctx context.Context, name string) model.RetVal {
 	err := kubeClient.CoreV1().Services(globalNamespace).Delete(ctx, name, metav1.DeleteOptions{})
 	if err != nil && !apierror.IsNotFound(err) {
 		log.Logger.Warningf("Failed to delete Service %s: %s", name, err)
-		return model.FailRetVal(i18n.K8S.DeleteError, "Service", name, err)
+		return model.FailRetVal(i18n.K8S.Service.DeleteError, "Service", name, err)
 	}
 	return model.SuccessRetVal()
 }
@@ -87,7 +87,7 @@ func DeleteService(ctx context.Context, name string) model.RetVal {
 // DeleteServiceCollection deletes the Services one by one, because Services do
 // not support DeleteCollection.
 func DeleteServiceCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	if _, ret := deleteCollectionOptions("Service", labels); !ret.OK {
+	if _, ret := deleteCollectionOptions("Service", i18n.K8S.Service.DeleteError, labels); !ret.OK {
 		return ret
 	}
 	services, ret := ListServices(ctx, labels)

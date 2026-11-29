@@ -15,7 +15,7 @@ func ListNodes(ctx context.Context) (*corev1.NodeList, model.RetVal) {
 	nodes, err := kubeClient.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to list nodes: %s", err)
-		return nil, model.FailRetVal(i18n.K8S.GetError, "Node", "", err)
+		return nil, model.FailRetVal(i18n.K8S.Node.GetError, "Node", "", err)
 	}
 	return nodes, model.SuccessRetVal()
 }

@@ -143,7 +143,7 @@ func GetVictimPods(ctx *gin.Context) {
 	switch victim.Status {
 	case model.PendingVictimStatus, model.RunningVictimStatus, model.TerminatingVictimStatus:
 	default:
-		resp.JSON(ctx, model.FailRetVal(i18n.K8S.GetError, "Pod", fmt.Sprintf("victim_id=%d", victim.ID), errVictimNotActive))
+		resp.JSON(ctx, model.FailRetVal(i18n.K8S.Pod.GetError, "Pod", fmt.Sprintf("victim_id=%d", victim.ID), errVictimNotActive))
 		return
 	}
 
@@ -156,7 +156,7 @@ func GetVictimPods(ctx *gin.Context) {
 		return
 	}
 	if podList == nil {
-		resp.JSON(ctx, model.FailRetVal(i18n.K8S.NotFound, "Pod", fmt.Sprintf("victim_id=%d", victim.ID), nil))
+		resp.JSON(ctx, model.FailRetVal(i18n.K8S.Pod.NotFound, "Pod", fmt.Sprintf("victim_id=%d", victim.ID), nil))
 		return
 	}
 	pods := make([]k8s.PodDiagnostics, 0, len(podList.Items))
@@ -173,7 +173,7 @@ func GetVictimPodLogs(ctx *gin.Context) {
 	switch victim.Status {
 	case model.PendingVictimStatus, model.RunningVictimStatus, model.TerminatingVictimStatus:
 	default:
-		resp.JSON(ctx, model.FailRetVal(i18n.K8S.GetError, "PodLog", fmt.Sprintf("victim_id=%d", victim.ID), errVictimNotActive))
+		resp.JSON(ctx, model.FailRetVal(i18n.K8S.PodLog.GetError, "PodLog", fmt.Sprintf("victim_id=%d", victim.ID), errVictimNotActive))
 		return
 	}
 
@@ -191,7 +191,7 @@ func GetVictimPodLogs(ctx *gin.Context) {
 		return
 	}
 	if !k8s.PodMatchesLabels(pod, k8s.VictimIdentityLabels(victim)) {
-		resp.JSON(ctx, model.FailRetVal(i18n.K8S.GetError, "PodLog", form.PodName, errPodNotOwnedByVictim))
+		resp.JSON(ctx, model.FailRetVal(i18n.K8S.PodLog.GetError, "PodLog", form.PodName, errPodNotOwnedByVictim))
 		return
 	}
 	containerFound := false
@@ -203,7 +203,7 @@ func GetVictimPodLogs(ctx *gin.Context) {
 	}
 
 	if !containerFound {
-		resp.JSON(ctx, model.FailRetVal(i18n.K8S.GetError, "PodLog", fmt.Sprintf("%s/%s", form.PodName, form.Container), errContainerNotOwnedByVictim))
+		resp.JSON(ctx, model.FailRetVal(i18n.K8S.PodLog.GetError, "PodLog", fmt.Sprintf("%s/%s", form.PodName, form.Container), errContainerNotOwnedByVictim))
 		return
 	}
 	logs, ret := k8s.GetPodLogs(ctxTimeout, form.PodName, form.Container, form.Lines)

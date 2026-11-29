@@ -98,17 +98,17 @@ func CreateVM(ctx context.Context, options CreateVMOptions) (*v1.VirtualMachine,
 	userData, err := options.UserData.String()
 	if err != nil {
 		log.Logger.Warningf("Failed to render cloud-init user data: %s", err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "VirtualMachine", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.VirtualMachine.CreateError, "VirtualMachine", options.Name, err)
 	}
 	networkData, err := buildNetworkData(options.Networks)
 	if err != nil {
 		log.Logger.Warningf("Failed to render cloud-init network data: %s", err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "VirtualMachine", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.VirtualMachine.CreateError, "VirtualMachine", options.Name, err)
 	}
 
 	affinity, err := imageFailureAffinity(ctx, []string{options.Image})
 	if err != nil {
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "VirtualMachine", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.VirtualMachine.CreateError, "VirtualMachine", options.Name, err)
 	}
 	annotations := make(map[string]string)
 	interfaces := make([]v1.Interface, 0, len(options.Networks))
@@ -207,7 +207,7 @@ func CreateVM(ctx context.Context, options CreateVMOptions) (*v1.VirtualMachine,
 	vm, err = virtClient.KubevirtV1().VirtualMachines(globalNamespace).Create(ctx, vm, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create VirtualMachine %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "VirtualMachine", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.VirtualMachine.CreateError, "VirtualMachine", options.Name, err)
 	}
 	// API acceptance does not mean the VM is ready for connections.
 	if options.SubmitOnly {
@@ -228,7 +228,7 @@ func CreateVM(ctx context.Context, options CreateVMOptions) (*v1.VirtualMachine,
 		return vm.Status.Ready, nil
 	})
 	if err != nil {
-		return nil, model.FailRetVal(i18n.K8S.GetError, "VirtualMachine", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.VirtualMachine.GetError, "VirtualMachine", options.Name, err)
 	}
 	return vm, model.SuccessRetVal()
 }
@@ -236,13 +236,13 @@ func CreateVM(ctx context.Context, options CreateVMOptions) (*v1.VirtualMachine,
 func GetVM(ctx context.Context, name string) (*v1.VirtualMachine, model.RetVal) {
 	vm, err := virtClient.KubevirtV1().VirtualMachines(globalNamespace).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
-		return nil, getFailed("VirtualMachine", name, err)
+		return nil, getFailed("VirtualMachine", name, i18n.K8S.VirtualMachine.NotFound, i18n.K8S.VirtualMachine.GetError, err)
 	}
 	return vm, model.SuccessRetVal()
 }
 
 func DeleteVMCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	return deleteCollection("VirtualMachine", "VirtualMachines", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("VirtualMachine", "VirtualMachines", i18n.K8S.VirtualMachine.DeleteError, labels, func(options metav1.ListOptions) error {
 		return virtClient.KubevirtV1().VirtualMachines(globalNamespace).DeleteCollection(ctx, metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)}, options)
 	})
 }

@@ -155,7 +155,7 @@ func LoadTraffic(ctx context.Context, root *gorm.DB, victim model.Victim) model.
 		}
 		if count == 0 {
 			if _, createRet := fileRepo.Create(fileOptions); !createRet.OK {
-				return model.FailRetVal(i18n.Model.CreateError, "TrafficArchive", fmt.Sprintf("victim_id=%d", victim.ID), createRet.Err)
+				return model.FailRetVal(i18n.Model.TrafficArchive.CreateError, "TrafficArchive", fmt.Sprintf("victim_id=%d", victim.ID), createRet.Err)
 			}
 		}
 		return db.InitTrafficRepo(tx).ReplaceAnalysis(victim.ID, ips, accesses, &report, true)

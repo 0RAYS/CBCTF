@@ -142,7 +142,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 					return ret.AsError()
 				}
 				if vm == nil {
-					return model.FailRetVal(i18n.K8S.CreateError, "VirtualMachine", pod.Name, errMissingVMObject).AsError()
+					return model.FailRetVal(i18n.K8S.VirtualMachine.CreateError, "VirtualMachine", pod.Name, errMissingVMObject).AsError()
 				}
 				endpointsMutex.Lock()
 				victim.Resources.UIDs[pod.Name] = string(vm.UID)
@@ -211,7 +211,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 					return ret.AsError()
 				}
 				if cm == nil {
-					return model.FailRetVal(i18n.K8S.CreateError, "ConfigMap", cmName, errMissingConfigMap).AsError()
+					return model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", cmName, errMissingConfigMap).AsError()
 				}
 				volumes = append(volumes, corev1.Volume{Name: "challenge-files", ConfigMap: &corev1.ConfigMapVolumeSource{Name: cm.Name}})
 			}
@@ -231,7 +231,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 				return ret.AsError()
 			}
 			if p == nil {
-				return model.FailRetVal(i18n.K8S.CreateError, "Pod", pod.Name, errMissingPodObject).AsError()
+				return model.FailRetVal(i18n.K8S.Pod.CreateError, "Pod", pod.Name, errMissingPodObject).AsError()
 			}
 			endpointsMutex.Lock()
 			victim.Resources.UIDs[pod.Name] = string(p.UID)
@@ -250,7 +250,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 					return ret.AsError()
 				}
 				if service == nil {
-					return model.FailRetVal(i18n.K8S.CreateError, "Service", serviceName, errMissingServiceObject).AsError()
+					return model.FailRetVal(i18n.K8S.Service.CreateError, "Service", serviceName, errMissingServiceObject).AsError()
 				}
 				endpointsMutex.Lock()
 				for _, port := range service.Spec.Ports {
@@ -445,7 +445,7 @@ func createVictimNetworkResources(
 	}
 	if vpc == nil {
 		_ = wg.Wait()
-		return nil, nil, nil, model.FailRetVal(i18n.K8S.CreateError, "VPC", victim.Spec.NetworkPlan.Name, errMissingVPCObject)
+		return nil, nil, nil, model.FailRetVal(i18n.K8S.VPC.CreateError, "VPC", victim.Spec.NetworkPlan.Name, errMissingVPCObject)
 	}
 	subnetCtx := withResourceOwner(wg.Context(), metav1.OwnerReference{APIVersion: "kubeovn.io/v1", Kind: "Vpc", Name: vpc.Name, UID: vpc.UID})
 
@@ -503,13 +503,13 @@ func StopVictim(ctx context.Context, victim model.Victim) model.RetVal {
 	// The workload tree goes first, the network tree stays until every
 	// workload (including FRP/capture sidecars) has disappeared.
 	if err := deleteVictimRoot(ctx, victim, "workloads"); err != nil {
-		return model.FailRetVal(i18n.K8S.DeleteError, "Victim", fmt.Sprintf("victim_id=%d", victim.ID), err)
+		return model.FailRetVal(i18n.K8S.Victim.DeleteError, "Victim", fmt.Sprintf("victim_id=%d", victim.ID), err)
 	}
 	if ret := WaitVictimPodsDeleted(ctx, victim); !ret.OK {
 		return ret
 	}
 	if err := deleteVictimRoot(ctx, victim, "network"); err != nil {
-		return model.FailRetVal(i18n.K8S.DeleteError, "VictimNetwork", fmt.Sprintf("victim_id=%d", victim.ID), err)
+		return model.FailRetVal(i18n.K8S.VictimNetwork.DeleteError, "VictimNetwork", fmt.Sprintf("victim_id=%d", victim.ID), err)
 	}
 	for _, subnet := range victim.Spec.NetworkPlan.Subnets {
 		if ctx.Err() != nil {
@@ -525,7 +525,7 @@ func StopVictim(ctx context.Context, victim model.Victim) model.RetVal {
 		return batch.Result(ctx)
 	}
 	if err := deleteVictimVPC(ctx, victim); err != nil {
-		return model.FailRetVal(i18n.K8S.DeleteError, "VPC", victim.Spec.NetworkPlan.Name, err)
+		return model.FailRetVal(i18n.K8S.VPC.DeleteError, "VPC", victim.Spec.NetworkPlan.Name, err)
 	}
 	for _, endpoint := range victim.ExposedEndpoints {
 		if ctx.Err() != nil {
@@ -562,13 +562,13 @@ func WaitVictimPodsDeleted(ctx context.Context, victim model.Victim) model.RetVa
 			}
 			vm, err := cachedVM(ctx, pod.Name)
 			if err != nil {
-				return model.FailRetVal(i18n.K8S.GetError, "VirtualMachine", pod.Name, err)
+				return model.FailRetVal(i18n.K8S.VirtualMachine.GetError, "VirtualMachine", pod.Name, err)
 			}
 			if vm != nil {
 				vmsGone = false
 			} else {
 				_, ret := GetVM(ctx, pod.Name)
-				if !ret.OK && ret.Msg != i18n.K8S.NotFound {
+				if !ret.OK && ret.Msg != i18n.K8S.VirtualMachine.NotFound {
 					return ret
 				}
 				if ret.OK {
@@ -580,7 +580,7 @@ func WaitVictimPodsDeleted(ctx context.Context, victim model.Victim) model.RetVa
 			// The instance object can be gone while the instance still terminates.
 			vmis, err := listVMIs(ctx, labels)
 			if err != nil {
-				return model.FailRetVal(i18n.K8S.GetError, "VirtualMachineInstance", fmt.Sprintf("victim_id=%d", victim.ID), err)
+				return model.FailRetVal(i18n.K8S.VirtualMachineInstance.GetError, "VirtualMachineInstance", fmt.Sprintf("victim_id=%d", victim.ID), err)
 			}
 			if len(vmis) == 0 {
 				// Cache absence alone cannot prove deletion after a recent create.

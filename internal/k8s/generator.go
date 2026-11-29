@@ -122,15 +122,15 @@ func StopGenerator(ctx context.Context, generator model.Generator) model.RetVal 
 		generator.ID, generator.Name, generator.ChallengeID,
 	)
 	pod, ret := GetPod(ctx, generator.Name)
-	if !ret.OK && ret.Msg != i18n.K8S.NotFound {
+	if !ret.OK && ret.Msg != i18n.K8S.Pod.NotFound {
 		return ret
 	}
 	if ret.OK {
 		if pod == nil {
-			return model.FailRetVal(i18n.K8S.NotFound, "Pod", generator.Name, errMissingPodLookup)
+			return model.FailRetVal(i18n.K8S.Pod.NotFound, "Pod", generator.Name, errMissingPodLookup)
 		}
 		if !GeneratorOwnsPod(generator, pod) {
-			return model.FailRetVal(i18n.K8S.DeleteError, "Pod", generator.Name, errGeneratorNotOwned)
+			return model.FailRetVal(i18n.K8S.Pod.DeleteError, "Pod", generator.Name, errGeneratorNotOwned)
 		}
 		if ret := DeletePodAndWait(ctx, generator.Name, pod.UID); !ret.OK {
 			return ret
@@ -154,7 +154,7 @@ func GenAttachment(ctx context.Context, source model.GeneratorSource, generator 
 	log.Logger.Debugf("Running attachment generator: team_id=%d source_id=%d generator_id=%d", teamID, source.SourceID(), generator.ID)
 	if err := generateAttachment(ctx, source, generator, teamID, flags); err != nil {
 		if errors.Is(err, errGeneratorMissing) {
-			return model.FailRetVal(i18n.K8S.NotFound, "Generator", generator.Name, nil)
+			return model.FailRetVal(i18n.K8S.Generator.NotFound, "Generator", generator.Name, nil)
 		}
 		return model.FailRetVal(i18n.Common.UnknownError, "Generator", generator.Name, err)
 	}

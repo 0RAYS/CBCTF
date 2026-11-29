@@ -22,7 +22,7 @@ func (t *TeamFlagRepo) CreateIfAbsent(flag model.TeamFlag) (model.TeamFlag, mode
 	res := t.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&flag)
 	if res.Error != nil {
 		target := fmt.Sprintf("challenge_flag_id=%d,team_id=%d", flag.ChallengeFlagID, flag.TeamID)
-		return model.TeamFlag{}, model.FailRetVal(i18n.Model.CreateError, model.Name(model.TeamFlag{}), target, res.Error)
+		return model.TeamFlag{}, model.FailRetVal(i18n.Model.TeamFlag.CreateError, model.Name(model.TeamFlag{}), target, res.Error)
 	}
 	return t.Get(GetOptions{Conditions: map[string]any{"team_id": flag.TeamID, "challenge_flag_id": flag.ChallengeFlagID}})
 }

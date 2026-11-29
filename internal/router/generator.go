@@ -70,7 +70,7 @@ func GetGeneratorLogs(ctx *gin.Context) {
 	switch generator.Status {
 	case model.PendingGeneratorStatus, model.RunningGeneratorStatus, model.TerminatingGeneratorStatus:
 	default:
-		resp.JSON(ctx, model.FailRetVal(i18n.K8S.GetError, "PodLog", fmt.Sprintf("generator_id=%d", generator.ID), errGeneratorNotActive))
+		resp.JSON(ctx, model.FailRetVal(i18n.K8S.PodLog.GetError, "PodLog", fmt.Sprintf("generator_id=%d", generator.ID), errGeneratorNotActive))
 		return
 	}
 
@@ -107,7 +107,7 @@ func GetGeneratorStatus(ctx *gin.Context) {
 	pod, ret := k8s.GetPod(timeout, generator.Name)
 	var pods []k8s.PodDiagnostics
 	if !ret.OK {
-		if ret.Msg != i18n.K8S.NotFound {
+		if ret.Msg != i18n.K8S.Pod.NotFound {
 			resp.JSON(ctx, ret)
 			return
 		}

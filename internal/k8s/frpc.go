@@ -159,7 +159,7 @@ func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars,
 	}
 	frpcConfigData, err := frpc.String()
 	if err != nil {
-		return frpSidecars{}, model.FailRetVal(i18n.K8S.CreateError, "ConfigMap", configName, err)
+		return frpSidecars{}, model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", configName, err)
 	}
 	containers := []corev1.Container{{
 		Name:            FrpcContainerName,
@@ -206,7 +206,7 @@ func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars,
 // pickFrps 随机挑一个 frps 服务器。
 func pickFrps() (config.FrpsConfig, model.RetVal) {
 	if len(config.Env.K8S.Frp.Frps) == 0 {
-		return config.FrpsConfig{}, model.FailRetVal(i18n.K8S.NotFound, "Frps", "frps_pool", errNoFrpsServer)
+		return config.FrpsConfig{}, model.FailRetVal(i18n.K8S.Frps.NotFound, "Frps", "frps_pool", errNoFrpsServer)
 	}
 	index, _ := rand.Int(rand.Reader, big.NewInt(int64(len(config.Env.K8S.Frp.Frps))))
 	return config.Env.K8S.Frp.Frps[index.Int64()], model.SuccessRetVal()
@@ -254,7 +254,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 		return victim, ret
 	}
 	if fcm == nil {
-		return victim, model.FailRetVal(i18n.K8S.CreateError, "ConfigMap", sidecars.ConfigName, errMissingConfigMap)
+		return victim, model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", sidecars.ConfigName, errMissingConfigMap)
 	}
 	containers := sidecars.Containers
 	volumes := sidecars.Volumes
@@ -274,7 +274,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 		return victim, ret
 	}
 	if p == nil {
-		return victim, model.FailRetVal(i18n.K8S.CreateError, "Pod", podName, errMissingPodObject)
+		return victim, model.FailRetVal(i18n.K8S.Pod.CreateError, "Pod", podName, errMissingPodObject)
 	}
 	victim.Resources.UIDs[podName] = string(p.UID)
 	victim.Pods = append(victim.Pods, model.Pod{VictimID: victim.ID, Name: podName})

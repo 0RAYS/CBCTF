@@ -97,7 +97,7 @@ func closeUnCtrlVictimsTask() model.RetVal {
 	roots, err := k8s.ListVictimRoots(listCtx)
 	listCancel()
 	if err != nil {
-		return model.FailRetVal(i18n.K8S.GetError, "VictimRoot", "", err)
+		return model.FailRetVal(i18n.K8S.VictimRoot.GetError, "VictimRoot", "", err)
 	}
 	var orphans []model.Victim
 	for _, victim := range roots {

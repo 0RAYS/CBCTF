@@ -64,6 +64,7 @@ type Generator struct {
 	NotAvailable string
 	NotStoppable string
 	DeleteError  string
+	UpdateError  string
 }
 
 type Group struct {
@@ -89,11 +90,13 @@ type Permission struct {
 }
 
 type Pod struct {
+	CreateError string
 	DeleteError string
 }
 
 type Request struct {
-	GetError string
+	CreateError string
+	GetError    string
 }
 
 type Role struct {
@@ -115,6 +118,10 @@ type Setting struct {
 	UpdateError string
 }
 
+type ScoreAdjustment struct {
+	GetError string
+}
+
 type Submission struct {
 	NotAllowed  string
 	GetError    string
@@ -122,7 +129,8 @@ type Submission struct {
 }
 
 type ModelTask struct {
-	GetError string
+	CreateError string
+	GetError    string
 }
 
 type Team struct {
@@ -141,6 +149,7 @@ type Team struct {
 type TeamFlag struct {
 	NotMatch      string
 	AlreadySolved string
+	CreateError   string
 	GetError      string
 	DeleteError   string
 	NotFound      string
@@ -148,6 +157,10 @@ type TeamFlag struct {
 
 type Traffic struct {
 	GetError string
+}
+
+type TrafficArchive struct {
+	CreateError string
 }
 
 type User struct {
@@ -188,6 +201,8 @@ type Victim struct {
 	HasMuchTime   string
 	NotStoppable  string
 	NotFound      string
+	CreateError   string
+	UpdateError   string
 	DeleteError   string
 	NotStartable  string
 	NotExtendable string
@@ -228,12 +243,14 @@ var Model = struct {
 	Request           Request
 	Role              Role
 	RolePermission    RolePermission
+	ScoreAdjustment   ScoreAdjustment
 	Setting           Setting
 	Submission        Submission
 	Task              ModelTask
 	Team              Team
 	TeamFlag          TeamFlag
 	Traffic           Traffic
+	TrafficArchive    TrafficArchive
 	User              User
 	UserContest       UserContest
 	UserGroup         UserGroup
@@ -306,6 +323,7 @@ var Model = struct {
 		NotAvailable: "model.generator.notAvailable",
 		NotStoppable: "model.generator.notStoppable",
 		DeleteError:  "model.generator.deleteError",
+		UpdateError:  "model.generator.updateError",
 	},
 	Group: Group{
 		CannotUpdateDefault: "model.group.cannotUpdateDefault",
@@ -326,10 +344,12 @@ var Model = struct {
 		NotFound: "model.permission.notFound",
 	},
 	Pod: Pod{
+		CreateError: "model.pod.createError",
 		DeleteError: "model.pod.deleteError",
 	},
 	Request: Request{
-		GetError: "model.request.getError",
+		CreateError: "model.request.createError",
+		GetError:    "model.request.getError",
 	},
 	Role: Role{
 		CannotUpdateDefault: "model.role.cannotUpdateDefault",
@@ -342,6 +362,9 @@ var Model = struct {
 		CreateError: "model.rolePermission.createError",
 		DeleteError: "model.rolePermission.deleteError",
 	},
+	ScoreAdjustment: ScoreAdjustment{
+		GetError: "model.scoreAdjustment.getError",
+	},
 	Setting: Setting{
 		InvalidType: "model.setting.invalidType",
 		DeadLock:    "model.setting.deadLock",
@@ -353,7 +376,8 @@ var Model = struct {
 		DeleteError: "model.submission.deleteError",
 	},
 	Task: ModelTask{
-		GetError: "model.task.getError",
+		CreateError: "model.task.createError",
+		GetError:    "model.task.getError",
 	},
 	Team: Team{
 		Banned:              "model.team.banned",
@@ -370,12 +394,16 @@ var Model = struct {
 	TeamFlag: TeamFlag{
 		NotMatch:      "model.teamFlag.notMatch",
 		AlreadySolved: "model.teamFlag.alreadySolved",
+		CreateError:   "model.teamFlag.createError",
 		GetError:      "model.teamFlag.getError",
 		DeleteError:   "model.teamFlag.deleteError",
 		NotFound:      "model.teamFlag.notFound",
 	},
 	Traffic: Traffic{
 		GetError: "model.traffic.getError",
+	},
+	TrafficArchive: TrafficArchive{
+		CreateError: "model.trafficArchive.createError",
 	},
 	User: User{
 		WeakPassword:           "model.user.weakPassword",
@@ -411,6 +439,8 @@ var Model = struct {
 		HasMuchTime:   "model.victim.hasMuchTime",
 		NotStoppable:  "model.victim.notStoppable",
 		NotFound:      "model.victim.notFound",
+		CreateError:   "model.victim.createError",
+		UpdateError:   "model.victim.updateError",
 		DeleteError:   "model.victim.deleteError",
 		NotStartable:  "model.victim.notStartable",
 		NotExtendable: "model.victim.notExtendable",

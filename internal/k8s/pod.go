@@ -85,7 +85,7 @@ func runtimeServiceAccount() string {
 func CreatePod(ctx context.Context, options CreatePodOptions) (*corev1.Pod, model.RetVal) {
 	affinity, err := imageFailureAffinity(ctx, append(containerImages(options.Containers), containerImages(options.InitContainers)...))
 	if err != nil {
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "Pod", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.Pod.CreateError, "Pod", options.Name, err)
 	}
 	annotations := make(map[string]string)
 	maps.Copy(annotations, options.Annotations)
@@ -114,14 +114,14 @@ func CreatePod(ctx context.Context, options CreatePodOptions) (*corev1.Pod, mode
 	pod, err = kubeClient.CoreV1().Pods(globalNamespace).Create(ctx, pod, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create Pod %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "Pod", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.Pod.CreateError, "Pod", options.Name, err)
 	}
 	if options.SubmitOnly {
 		return pod, model.SuccessRetVal()
 	}
 	ready, err := waitPodReady(ctx, pod)
 	if err != nil {
-		return nil, model.FailRetVal(i18n.K8S.PodRunError, "Pod", pod.Name, err).WithAttrs(map[string]any{
+		return nil, model.FailRetVal(i18n.K8S.Pod.RunError, "Pod", pod.Name, err).WithAttrs(map[string]any{
 			"Pod": pod.Name, "Phase": pod.Status.Phase, "Reason": err.Error(),
 		})
 	}
@@ -131,7 +131,7 @@ func CreatePod(ctx context.Context, options CreatePodOptions) (*corev1.Pod, mode
 func GetPod(ctx context.Context, name string) (*corev1.Pod, model.RetVal) {
 	pod, err := kubeClient.CoreV1().Pods(globalNamespace).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
-		return nil, getFailed("Pod", name, err)
+		return nil, getFailed("Pod", name, i18n.K8S.Pod.NotFound, i18n.K8S.Pod.GetError, err)
 	}
 	return pod, model.SuccessRetVal()
 }
@@ -139,7 +139,7 @@ func GetPod(ctx context.Context, name string) (*corev1.Pod, model.RetVal) {
 func ListPods(ctx context.Context, labels ...map[string]string) (*corev1.PodList, model.RetVal) {
 	c, err := cachedObjects(ctx, "pods")
 	if err != nil {
-		return nil, model.FailRetVal(i18n.K8S.GetError, "Pod", "", err)
+		return nil, model.FailRetVal(i18n.K8S.Pod.GetError, "Pod", "", err)
 	}
 	selector := labelselector.Everything()
 	if len(labels) > 0 {
@@ -163,7 +163,7 @@ func listPodsDirect(ctx context.Context, labels ...map[string]string) (*corev1.P
 	podList, err := kubeClient.CoreV1().Pods(globalNamespace).List(ctx, options)
 	if err != nil {
 		log.Logger.Warningf("Failed to list Pods (%s): %s", options.LabelSelector, err)
-		return nil, model.FailRetVal(i18n.K8S.GetError, "Pod", options.LabelSelector, err)
+		return nil, model.FailRetVal(i18n.K8S.Pod.GetError, "Pod", options.LabelSelector, err)
 	}
 	return podList, model.SuccessRetVal()
 }
@@ -235,7 +235,7 @@ func GetPodLogs(ctx context.Context, podName, containerName string, lines int64)
 	podLogs, err := kubeClient.CoreV1().Pods(globalNamespace).GetLogs(podName, options).Stream(ctx)
 	if err != nil {
 		log.Logger.Warningf("Failed to get Pod Logs %s: %s", target, err)
-		return "", model.FailRetVal(i18n.K8S.GetError, "PodLog", target, err)
+		return "", model.FailRetVal(i18n.K8S.PodLog.GetError, "PodLog", target, err)
 	}
 	defer func(podLogs io.ReadCloser) {
 		_ = podLogs.Close()
@@ -243,7 +243,7 @@ func GetPodLogs(ctx context.Context, podName, containerName string, lines int64)
 	buf, err := io.ReadAll(io.LimitReader(podLogs, MaxPodLogBytes))
 	if err != nil {
 		log.Logger.Warningf("Failed to read Pod Logs %s: %s", target, err)
-		return "", model.FailRetVal(i18n.K8S.GetError, "PodLog", target, err)
+		return "", model.FailRetVal(i18n.K8S.PodLog.GetError, "PodLog", target, err)
 	}
 	return string(buf), model.SuccessRetVal()
 }
@@ -251,19 +251,19 @@ func GetPodLogs(ctx context.Context, podName, containerName string, lines int64)
 // DeletePod checks the observed UID to avoid deleting a replacement Pod.
 func DeletePod(ctx context.Context, name string, uid types.UID) model.RetVal {
 	if name == "" || uid == "" {
-		return model.FailRetVal(i18n.K8S.DeleteError, "Pod", name, errMissingPodIdentity)
+		return model.FailRetVal(i18n.K8S.Pod.DeleteError, "Pod", name, errMissingPodIdentity)
 	}
 	options := metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid}}
 	err := kubeClient.CoreV1().Pods(globalNamespace).Delete(ctx, name, options)
 	if err != nil && !apierror.IsNotFound(err) {
 		log.Logger.Warningf("Failed to delete Pod %s: %s", name, err)
-		return model.FailRetVal(i18n.K8S.DeleteError, "Pod", name, err)
+		return model.FailRetVal(i18n.K8S.Pod.DeleteError, "Pod", name, err)
 	}
 	return model.SuccessRetVal()
 }
 
 func DeletePodCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	return deleteCollection("Pod", "Pods", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("Pod", "Pods", i18n.K8S.Pod.DeleteError, labels, func(options metav1.ListOptions) error {
 		return kubeClient.CoreV1().Pods(globalNamespace).DeleteCollection(ctx, metav1.DeleteOptions{}, options)
 	})
 }
@@ -286,7 +286,7 @@ func DeletePodAndWait(ctx context.Context, name string, uid types.UID) model.Ret
 		return false, err
 	})
 	if err != nil {
-		return model.FailRetVal(i18n.K8S.DeleteError, "Pod", name, err)
+		return model.FailRetVal(i18n.K8S.Pod.DeleteError, "Pod", name, err)
 	}
 	return model.SuccessRetVal()
 }

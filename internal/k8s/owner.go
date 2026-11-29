@@ -48,7 +48,7 @@ func createVictimRoot(ctx context.Context, victim model.Victim, kind string) (co
 		return ctx, ret
 	}
 	if root == nil {
-		return ctx, model.FailRetVal(i18n.K8S.CreateError, "ConfigMap", victimRootName(victim.ID, kind), errMissingConfigMap)
+		return ctx, model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", victimRootName(victim.ID, kind), errMissingConfigMap)
 	}
 	return withResourceOwner(ctx, metav1.OwnerReference{
 		APIVersion: "v1",

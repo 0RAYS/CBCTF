@@ -59,7 +59,7 @@ func GenTestAttachment(tx *gorm.DB, challenge model.Challenge) model.RetVal {
 	if statusRet := generatorRepo.UpdateStatus(generator.ID, ret.OK, time.Now()); !statusRet.OK {
 		log.Logger.Warningf("Failed to record test attachment outcome: generator_id=%d reason=%v", generator.ID, statusRet)
 	}
-	if !ret.OK && (ret.Msg == i18n.Model.NotFound || ret.Msg == i18n.K8S.NotFound) {
+	if !ret.OK && (ret.Msg == i18n.Model.NotFound || ret.Msg == i18n.K8S.Generator.NotFound) {
 		unregisterCtx, unregisterCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		if err := redis.UnregisterGenerator(unregisterCtx, generator); err != nil {
 			log.Logger.Warningf("Failed to unregister test generator: generator_id=%d error=%v", generator.ID, err)

@@ -32,13 +32,13 @@ func CreateConfigMap(ctx context.Context, options CreateConfigMapOptions) (*core
 	configMap, err = kubeClient.CoreV1().ConfigMaps(globalNamespace).Create(ctx, configMap, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create ConfigMap %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "ConfigMap", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", options.Name, err)
 	}
 	return configMap, model.SuccessRetVal()
 }
 
 func DeleteConfigMapCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	return deleteCollection("ConfigMap", "ConfigMaps", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("ConfigMap", "ConfigMaps", i18n.K8S.ConfigMap.DeleteError, labels, func(options metav1.ListOptions) error {
 		return kubeClient.CoreV1().ConfigMaps(globalNamespace).DeleteCollection(ctx, metav1.DeleteOptions{}, options)
 	})
 }

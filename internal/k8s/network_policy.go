@@ -63,7 +63,7 @@ func CreateNetworkPolicy(ctx context.Context, options CreateNetworkPolicyOptions
 	networkPolicy, err := kubeClient.NetworkingV1().NetworkPolicies(globalNamespace).Create(ctx, networkPolicy, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create NetworkPolicy %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "NetworkPolicy", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.NetworkPolicy.CreateError, "NetworkPolicy", options.Name, err)
 	}
 	return networkPolicy, model.SuccessRetVal()
 }
@@ -188,7 +188,7 @@ func parseIPBlock(cidr string) (*netv1.IPBlock, error) {
 }
 
 func DeleteNetworkPolicyCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	return deleteCollection("NetworkPolicy", "NetworkPolicies", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("NetworkPolicy", "NetworkPolicies", i18n.K8S.NetworkPolicy.DeleteError, labels, func(options metav1.ListOptions) error {
 		return kubeClient.NetworkingV1().NetworkPolicies(globalNamespace).DeleteCollection(ctx, metav1.DeleteOptions{}, options)
 	})
 }

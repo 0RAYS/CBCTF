@@ -147,7 +147,7 @@ func HandleGenAttachmentTask(ctx context.Context, t *asynq.Task) error {
 		log.Logger.Warningf("Failed to record attachment outcome: generator_id=%d reason=%v", generator.ID, statusRet)
 	}
 	if !ret.OK {
-		if ret.Msg == i18n.Model.NotFound || ret.Msg == i18n.K8S.NotFound {
+		if ret.Msg == i18n.Model.NotFound || ret.Msg == i18n.K8S.Generator.NotFound {
 			unregisterCtx, unregisterCancel := context.WithTimeout(context.Background(), 5*time.Second)
 			if err := redis.UnregisterGenerator(unregisterCtx, generator); err != nil {
 				log.Logger.Warningf("Failed to unregister generator: generator_id=%d error=%v", generator.ID, err)

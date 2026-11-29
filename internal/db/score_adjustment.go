@@ -38,7 +38,7 @@ func (r *ScoreAdjustmentRepo) SumByTeamID(contestID uint, teamIDL ...uint) (map[
 		Scan(&rows)
 	if res.Error != nil {
 		log.Logger.Warningf("Failed to sum score adjustments: %s (contest_id=%d)", res.Error, contestID)
-		return nil, model.FailRetVal(i18n.Model.GetError, "ScoreAdjustment", fmt.Sprintf("contest_id=%d", contestID), res.Error)
+		return nil, model.FailRetVal(i18n.Model.ScoreAdjustment.GetError, "ScoreAdjustment", fmt.Sprintf("contest_id=%d", contestID), res.Error)
 	}
 	for _, row := range rows {
 		sums[row.TeamID] = row.Total

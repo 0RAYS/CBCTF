@@ -34,7 +34,7 @@ func (r *RequestRepo) Create(requests ...model.Request) model.RetVal {
 	}
 	if res := r.DB.Model(&model.Request{}).Omit("id").Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "record_id"}}, DoNothing: true}).CreateInBatches(requests, 200); res.Error != nil {
 		log.Logger.Warningf("Failed to create requests: %s", res.Error)
-		return model.FailRetVal(i18n.Model.CreateError, model.Name(model.Request{}), fmt.Sprintf("count=%d", len(requests)), res.Error)
+		return model.FailRetVal(i18n.Model.Request.CreateError, model.Name(model.Request{}), fmt.Sprintf("count=%d", len(requests)), res.Error)
 	}
 	return model.SuccessRetVal()
 }

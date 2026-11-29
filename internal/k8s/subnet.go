@@ -43,13 +43,13 @@ func CreateSubnet(ctx context.Context, options CreateSubnetOptions) (*kubeovnv1.
 	subnet, err = ovnClient.KubeovnV1().Subnets().Create(ctx, subnet, metav1.CreateOptions{})
 	if err != nil {
 		log.Logger.Warningf("Failed to create Subnet %s: %s", options.Name, err)
-		return nil, model.FailRetVal(i18n.K8S.CreateError, "Subnet", options.Name, err)
+		return nil, model.FailRetVal(i18n.K8S.Subnet.CreateError, "Subnet", options.Name, err)
 	}
 	return subnet, model.SuccessRetVal()
 }
 
 func DeleteSubnetCollection(ctx context.Context, labels map[string]string) model.RetVal {
-	return deleteCollection("Subnet", "Subnets", labels, func(options metav1.ListOptions) error {
+	return deleteCollection("Subnet", "Subnets", i18n.K8S.Subnet.DeleteError, labels, func(options metav1.ListOptions) error {
 		return ovnClient.KubeovnV1().Subnets().DeleteCollection(ctx, metav1.DeleteOptions{}, options)
 	})
 }

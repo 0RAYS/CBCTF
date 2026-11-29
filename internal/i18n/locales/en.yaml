@@ -65,6 +65,7 @@ model:
     notAvailable: "No attachment generator is available. Contact an administrator"
     notStoppable: "Only running attachment generators can be stopped"
     deleteError: "Failed to delete attachment generator: {{.Error}}"
+    updateError: "Failed to update attachment generator: {{.Error}}"
   group:
     cannotUpdateDefault: "Cannot modify the default user group"
     cannotDeleteDefault: "Cannot delete the default user group"
@@ -80,8 +81,10 @@ model:
     getError: "Failed to load permission: {{.Error}}"
     notFound: "Permission not found"
   pod:
+    createError: "Failed to create Pod record: {{.Error}}"
     deleteError: "Failed to delete Pod: {{.Error}}"
   request:
+    createError: "Failed to create request record: {{.Error}}"
     getError: "Failed to load request record: {{.Error}}"
   role:
     cannotUpdateDefault: "Cannot modify the default role"
@@ -92,6 +95,8 @@ model:
   rolePermission:
     createError: "Failed to assign permission to role: {{.Error}}"
     deleteError: "Failed to remove role permission: {{.Error}}"
+  scoreAdjustment:
+    getError: "Failed to load score adjustment: {{.Error}}"
   setting:
     invalidType: "Invalid configuration type"
     deadLock: "Configuration update conflict. Try again later"
@@ -101,6 +106,7 @@ model:
     getError: "Failed to load submission: {{.Error}}"
     deleteError: "Failed to delete submission: {{.Error}}"
   task:
+    createError: "Failed to create task record: {{.Error}}"
     getError: "Failed to load task: {{.Error}}"
   team:
     banned: "Team is banned"
@@ -116,11 +122,14 @@ model:
   teamFlag:
     notMatch: "Incorrect flag"
     alreadySolved: "Flag already solved. No need to submit again"
+    createError: "Failed to create team flag: {{.Error}}"
     getError: "Failed to load team flag: {{.Error}}"
     deleteError: "Failed to delete team flag: {{.Error}}"
     notFound: "Team flag not found"
   traffic:
     getError: "Failed to load traffic record: {{.Error}}"
+  trafficArchive:
+    createError: "Failed to create traffic archive: {{.Error}}"
   user:
     weakPassword: "Password is too weak"
     samePassword: "New password must differ from the current password"
@@ -151,6 +160,8 @@ model:
     hasMuchTime: "Time can be extended when less than 20 minutes remain"
     notStoppable: "Only running challenge instances can be stopped"
     notFound: "Challenge instance not found"
+    createError: "Failed to create challenge instance: {{.Error}}"
+    updateError: "Failed to update challenge instance: {{.Error}}"
     deleteError: "Failed to delete challenge instance: {{.Error}}"
     notStartable: "Cannot start the challenge instance in its current state. Refresh its status and try again"
     notExtendable: "Cannot extend time while the challenge instance is not running"
@@ -172,12 +183,64 @@ task:
   enqueueError: "Failed to submit task: {{.Error}}"
   inspectorUnavailable: "Task queue status is temporarily unavailable"
 k8s:
-  createError: "Failed to create {{.Model}}: {{.Error}}"
-  getError: "Failed to load {{.Model}}: {{.Error}}"
-  notFound: "{{.Model}} not found"
-  deleteError: "Failed to delete {{.Model}}: {{.Error}}"
-  podRunError: "Pod {{.Pod}} failed to start. Status: {{.Phase}}. Reason: {{.Reason}}"
-  attachmentTimeout: "Attachment generation timed out. Try again later"
+  pod:
+    createError: "Failed to create Pod: {{.Error}}"
+    getError: "Failed to load Pod: {{.Error}}"
+    notFound: "Pod not found"
+    deleteError: "Failed to delete Pod: {{.Error}}"
+    runError: "Pod {{.Pod}} failed to start. Status: {{.Phase}}. Reason: {{.Reason}}"
+  podLog:
+    getError: "Failed to read Pod log: {{.Error}}"
+  pvc:
+    getError: "Failed to load PVC: {{.Error}}"
+    notFound: "PVC not found"
+  service:
+    createError: "Failed to create Service: {{.Error}}"
+    getError: "Failed to load Service: {{.Error}}"
+    notFound: "Service not found"
+    deleteError: "Failed to delete Service: {{.Error}}"
+  configMap:
+    createError: "Failed to create ConfigMap: {{.Error}}"
+    deleteError: "Failed to delete ConfigMap: {{.Error}}"
+  job:
+    createError: "Failed to create Job: {{.Error}}"
+  networkPolicy:
+    createError: "Failed to create NetworkPolicy: {{.Error}}"
+    deleteError: "Failed to delete NetworkPolicy: {{.Error}}"
+  namespace:
+    getError: "Failed to load Namespace: {{.Error}}"
+  node:
+    getError: "Failed to load Node: {{.Error}}"
+  networkAttachmentDefinition:
+    createError: "Failed to create NetworkAttachmentDefinition: {{.Error}}"
+    deleteError: "Failed to delete NetworkAttachmentDefinition: {{.Error}}"
+  subnet:
+    createError: "Failed to create Subnet: {{.Error}}"
+    deleteError: "Failed to delete Subnet: {{.Error}}"
+  virtualMachine:
+    createError: "Failed to create VirtualMachine: {{.Error}}"
+    getError: "Failed to load VirtualMachine: {{.Error}}"
+    notFound: "VirtualMachine not found"
+    deleteError: "Failed to delete VirtualMachine: {{.Error}}"
+  virtualMachineInstance:
+    getError: "Failed to load VirtualMachineInstance: {{.Error}}"
+  endpointSlice:
+    deleteError: "Failed to delete EndpointSlice: {{.Error}}"
+  ip:
+    deleteError: "Failed to delete IP: {{.Error}}"
+  vpc:
+    createError: "Failed to create VPC: {{.Error}}"
+    deleteError: "Failed to delete VPC: {{.Error}}"
+  generator:
+    notFound: "Attachment generator not found"
+  frps:
+    notFound: "FRP server not found"
+  victim:
+    deleteError: "Failed to delete the challenge instance resources: {{.Error}}"
+  victimNetwork:
+    deleteError: "Failed to delete the challenge instance network: {{.Error}}"
+  victimRoot:
+    getError: "Failed to load the challenge instance root ConfigMap: {{.Error}}"
 db:
   unavailable: "Database is unavailable"
 cron:
