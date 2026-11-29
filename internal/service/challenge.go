@@ -280,8 +280,13 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is required when x-isvm is true", label, name))
 			}
 			if macAddress != "" {
-				if _, err := net.ParseMAC(macAddress); err != nil {
+				hw, err := net.ParseMAC(macAddress)
+				if err != nil || len(hw) != 6 {
 					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is invalid", label, name))
+				}
+				// 组播地址挂不到网关上,内核会拒绝这种 MAC。
+				if hw[0]&0x01 != 0 {
+					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address must be a unicast address", label, name))
 				}
 				if _, ok := assignedMACs[macAddress]; ok {
 					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address must be unique", label, name))

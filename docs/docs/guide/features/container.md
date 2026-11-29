@@ -96,7 +96,7 @@ VM 模式只在 `x-mode: vpc` 形态下可用，写 `x-isvm: true` 的 service �
 |---------------------------|--------------------------------------|
 | `networks`                | 必须选择自定义 VPC 网络，不能只使用默认网络             |
 | `networks.*.ipv4_address` | 必填，且必须在对应网络 `subnet` 范围内             |
-| `networks.*.mac_address`  | VM 模式必填，格式必须是合法 MAC 地址               |
+| `networks.*.mac_address`  | VM 模式必填，格式必须是合法且单播的 MAC 地址          |
 | `mem_limit`               | VM 模式必填，会映射到 VM 内存限制                 |
 | `cpus`                    | 可选，会换算为 CPU milli limit              |
 | `x-boot.bootloader`       | 可选，只支持 `bios` 或 `efi`                |
