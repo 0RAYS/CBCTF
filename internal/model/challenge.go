@@ -94,10 +94,9 @@ func (c Challenge) AttachmentPath(teamID uint) string {
 }
 
 // NetworkPolicy 描述单个容器的网络策略。
-// AllowInternet 为 nil 表示条目没有声明这一项，沿用旧的 CIDR 规则语义。
 type NetworkPolicy struct {
 	Service       string           `json:"service"`
-	AllowInternet *bool            `json:"allow_internet,omitempty"`
+	AllowInternet bool             `json:"allow_internet,omitempty"`
 	EgressCIDRs   []string         `json:"egress_cidrs,omitempty"`
 	Peers         []string         `json:"peers,omitempty"`
 	From          []*netv1.IPBlock `json:"from"`
@@ -117,7 +116,7 @@ func (n NetworkPolicies) DeepCopy() NetworkPolicies {
 	for _, policy := range n {
 		result = append(result, NetworkPolicy{
 			Service:       policy.Service,
-			AllowInternet: copyBool(policy.AllowInternet),
+			AllowInternet: policy.AllowInternet,
 			EgressCIDRs:   append([]string(nil), policy.EgressCIDRs...),
 			Peers:         append([]string(nil), policy.Peers...),
 			From:          copyIPBlocks(policy.From),
@@ -125,14 +124,6 @@ func (n NetworkPolicies) DeepCopy() NetworkPolicies {
 		})
 	}
 	return result
-}
-
-func copyBool(value *bool) *bool {
-	if value == nil {
-		return nil
-	}
-	copied := *value
-	return &copied
 }
 
 func copyIPBlocks(blocks []*netv1.IPBlock) []*netv1.IPBlock {

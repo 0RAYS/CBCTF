@@ -12,10 +12,9 @@ import (
 
 func TestCreateNetworkPolicyAllowsInternetAndPeers(t *testing.T) {
 	useFakePods(t)
-	allow := true
 	policies := model.NetworkPolicies{{
 		Service:       "web",
-		AllowInternet: &allow,
+		AllowInternet: true,
 		Peers:         []string{"db"},
 	}}
 	peerIPs := map[string][]string{"db": {"10.1.0.3"}}
@@ -74,8 +73,7 @@ func TestCreateNetworkPolicyAllowsInternetAndPeers(t *testing.T) {
 
 func TestCreateNetworkPolicyDeniesEgressWithoutRules(t *testing.T) {
 	useFakePods(t)
-	deny := false
-	policies := model.NetworkPolicies{{Service: "web", AllowInternet: &deny}}
+	policies := model.NetworkPolicies{{Service: "web"}}
 	created, ret := CreateNetworkPolicy(context.Background(), CreateNetworkPolicyOptions{
 		Name:     "np-web",
 		Labels:   map[string]string{"service": "web"},
@@ -157,13 +155,12 @@ func TestCreateNetworkPolicyUsesCustomInboundCIDRsAsAllowlist(t *testing.T) {
 
 func TestCreateNetworkPolicyExcludesVPCSubnetsFromExternalTraffic(t *testing.T) {
 	useFakePods(t)
-	allow := true
 	created, ret := CreateNetworkPolicy(context.Background(), CreateNetworkPolicyOptions{
 		Name:        "np-web",
 		Labels:      map[string]string{"service": "web"},
 		Selector:    map[string]string{"service": "web"},
 		Service:     "web",
-		Policies:    model.NetworkPolicies{{Service: "web", AllowInternet: &allow}},
+		Policies:    model.NetworkPolicies{{Service: "web", AllowInternet: true}},
 		SubnetCIDRs: []string{"10.1.0.0/24"},
 		VPCSubnets:  []string{"10.1.0.0/24", "10.2.0.0/24"},
 	})

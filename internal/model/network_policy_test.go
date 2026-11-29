@@ -16,25 +16,25 @@ func TestResolveNetworkPolicyDefaultsToDeniedEgress(t *testing.T) {
 	}
 }
 
-func TestResolveNetworkPolicyKeepsLegacyCIDRSemantics(t *testing.T) {
-	legacy := NetworkPolicies{{
+func TestResolveNetworkPolicyKeepsCIDRBlocks(t *testing.T) {
+	policies := NetworkPolicies{{
 		Service: "web",
 		From:    []*netv1.IPBlock{{CIDR: "10.1.0.0/24"}},
 		To:      []*netv1.IPBlock{{CIDR: "0.0.0.0/0"}},
 	}}
-	resolved := ResolveNetworkPolicy(legacy, "web")
+	resolved := ResolveNetworkPolicy(policies, "web")
 	if resolved.Internet {
-		t.Fatal("legacy entry without allow_internet must not enable internet egress")
+		t.Fatal("entry without allow_internet must not enable internet egress")
 	}
 	if len(resolved.To) != 1 || len(resolved.From) != 1 {
-		t.Fatalf("legacy blocks must be preserved: %+v", resolved)
+		t.Fatalf("blocks must be preserved: %+v", resolved)
 	}
 }
 
 func TestResolveNetworkPolicyScopesEntriesPerService(t *testing.T) {
 	policies := NetworkPolicies{
-		{Service: "web", AllowInternet: new(true), Peers: []string{"db"}},
-		{Service: "db", AllowInternet: new(false)},
+		{Service: "web", AllowInternet: true, Peers: []string{"db"}},
+		{Service: "db"},
 	}
 	web := ResolveNetworkPolicy(policies, "web")
 	if !web.Internet {
@@ -54,7 +54,7 @@ func TestResolveNetworkPolicyScopesEntriesPerService(t *testing.T) {
 
 func TestResolveNetworkPolicyAggregatesSharedPodEntries(t *testing.T) {
 	policies := NetworkPolicies{
-		{Service: "web", AllowInternet: new(true)},
+		{Service: "web", AllowInternet: true},
 		{Service: "db", EgressCIDRs: []string{"10.1.0.0/24"}},
 	}
 	shared := ResolveNetworkPolicy(policies, "")

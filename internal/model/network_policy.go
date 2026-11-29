@@ -24,7 +24,7 @@ func ResolveNetworkPolicy(policies NetworkPolicies, service string) ResolvedNetw
 		if service != "" && policy.Service != "" && policy.Service != service {
 			continue
 		}
-		if policy.AllowInternet != nil && *policy.AllowInternet {
+		if policy.AllowInternet {
 			resolved.Internet = true
 		}
 		resolved.CIDRs = append(resolved.CIDRs, policy.EgressCIDRs...)
