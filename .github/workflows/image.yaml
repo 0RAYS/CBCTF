@@ -17,7 +17,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow_ref }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A release image must not be cancelled by a later push.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -29,32 +30,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.0
         with:
-          # The chart version of the previous commit tells a release build from a daily one.
-          fetch-depth: 2
+          # The chart tag of the last release tells a release build from a daily one.
+          fetch-depth: 0
 
       - name: Set build variables
         id: vars
         run: |
           repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
           version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
-          previous=$(git show HEAD^:chart/Chart.yaml 2>/dev/null | sed -n 's/^version: *//p' | tr -d ' "') || previous=''
+          released=$(git tag -l 'cbctf-*' | sed 's/^cbctf-//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
           echo "repo=$repo" >> $GITHUB_OUTPUT
           echo "commit=${{ github.sha }}" >> $GITHUB_OUTPUT
-          if [ -n "$version" ] && [ "$version" != "$previous" ]; then
+          echo "version=$version" >> $GITHUB_OUTPUT
+          if [ -n "$version" ] && [ "$version" != "$released" ]; then
             echo "release=true" >> $GITHUB_OUTPUT
             echo "build_version=$version" >> $GITHUB_OUTPUT
-            tags="ghcr.io/$repo:latest"
-            tags="$tags"$'\n'"ghcr.io/$repo:v$version"
           else
             echo "release=false" >> $GITHUB_OUTPUT
             echo "build_version=dev" >> $GITHUB_OUTPUT
-            tags="ghcr.io/$repo:latest"
           fi
-          {
-            echo 'tags<<EOF'
-            echo "$tags"
-            echo 'EOF'
-          } >> $GITHUB_OUTPUT
 
       # Release images carry a version tag and must survive, only the untagged
       # leftovers of daily builds are collected.
@@ -77,12 +71,31 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A published release tag is never overwritten, so a build that finds it
+      # leaves the released image alone.
+      - name: Collect the image tags
+        id: tags
+        run: |
+          tags="ghcr.io/${{ steps.vars.outputs.repo }}:latest"
+          if [ "${{ steps.vars.outputs.release }}" = "true" ]; then
+            if docker manifest inspect "ghcr.io/${{ steps.vars.outputs.repo }}:v${{ steps.vars.outputs.version }}" >/dev/null 2>&1; then
+              echo "the release image v${{ steps.vars.outputs.version }} is already published"
+            else
+              tags="$tags"$'\n'"ghcr.io/${{ steps.vars.outputs.repo }}:v${{ steps.vars.outputs.version }}"
+            fi
+          fi
+          {
+            echo 'tags<<EOF'
+            echo "$tags"
+            echo 'EOF'
+          } >> $GITHUB_OUTPUT
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v7.3.0
         with:
           context: .
           push: true
-          tags: ${{ steps.vars.outputs.tags }}
+          tags: ${{ steps.tags.outputs.tags }}
           build-args: |
             VERSION=${{ steps.vars.outputs.build_version }}
             COMMIT=${{ steps.vars.outputs.commit }}
