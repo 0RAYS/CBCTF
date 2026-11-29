@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   actions: read
+  packages: read
 
 # The chart release owns this group. It must not share a group with the docs
 # deployment: GitHub cancels the waiting request of a group when a higher
@@ -31,6 +32,22 @@ jobs:
         run: |
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
+
+      # chart-releaser skips a chart whose version is already published, so an
+      # unchanged version would publish nothing and leave the release without
+      # an artifact.
+      - name: Check the chart version
+        run: |
+          version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
+          if [ -z "$version" ]; then
+            echo "chart/Chart.yaml has no version"
+            exit 1
+          fi
+          if git tag -l "cbctf-$version" | grep -q .; then
+            echo "chart version $version is already released, bump it in chart/Chart.yaml"
+            exit 1
+          fi
+          echo "releasing chart version $version"
 
       - name: Install Helm
         uses: azure/setup-helm@v5.0.1
@@ -63,6 +80,27 @@ jobs:
             sleep 10
           done
           echo "the documentation deployment is still running, publishing anyway"
+
+      # The chart points at the image tag of the same release, so the image
+      # has to be published before the chart that references it. The registry
+      # is the ground truth here: the image workflow may still be running or
+      # may have been cancelled by a newer push.
+      - name: Wait for the release image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for _ in $(seq 1 90); do
+            if docker manifest inspect "ghcr.io/0rays/cbctf:v$version" >/dev/null 2>&1; then
+              echo "the image v$version is published"
+              exit 0
+            fi
+            echo "waiting for the image v$version"
+            sleep 10
+          done
+          echo "the image v$version was not published"
+          exit 1
 
       - name: Run chart-releaser
         uses: helm/chart-releaser-action@v1.7.0
