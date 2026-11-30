@@ -2,6 +2,8 @@ package migration
 
 import (
 	"gorm.io/gorm"
+
+	"CBCTF/internal/model"
 )
 
 // migrations lists the data migrations of the platform in the order they run.
@@ -9,6 +11,7 @@ import (
 // decides when it runs: a migration waits for the release it belongs to.
 var migrations = []Migration{
 	{Version: "0.2.0", Name: "remove the leftovers of the older releases", Up: removeLeftovers},
+	{Version: "0.2.2", Name: "drop the flags the platform cannot deliver", Up: removeUndeliverableFlags},
 }
 
 // removeLeftovers brings a database that was created by an older release to
@@ -42,4 +45,65 @@ func removeLeftovers(tx *gorm.DB) error {
 		}
 	}
 	return nil
+}
+
+// removeUndeliverableFlags 删除注入不到客户机的 flag:虚拟机没有环境变量与卷挂载,
+// 普通容器没有 cloud-init,这些绑定里的 flag 队伍拿不到,题目的 flag 计数也永远凑不齐。
+func removeUndeliverableFlags(tx *gorm.DB) error {
+	var challenges []model.Challenge
+	if err := tx.Select("id", "template").Find(&challenges).Error; err != nil {
+		return err
+	}
+	for _, challenge := range challenges {
+		var flags []model.ChallengeFlag
+		if err := tx.Where("challenge_id = ?", challenge.ID).Find(&flags).Error; err != nil {
+			return err
+		}
+		removed := undeliverableFlagIDs(challenge.Template, flags)
+		if len(removed) == 0 {
+			continue
+		}
+		if err := tx.Where("challenge_flag_id IN ?", removed).Delete(&model.Submission{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("challenge_flag_id IN ?", removed).Delete(&model.TeamFlag{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("id IN ?", removed).Delete(&model.ChallengeFlag{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// undeliverableFlagIDs 找出注入不到客户机的 flag:虚拟机没有环境变量与卷挂载,
+// 普通容器没有 cloud-init。
+func undeliverableFlagIDs(template model.ChallengeTemplate, flags []model.ChallengeFlag) []uint {
+	kubevirt := make(map[string]bool)
+	for _, pod := range template.Pods {
+		for _, container := range pod.Containers {
+			kubevirt[container.Key] = container.KubeVirt
+		}
+	}
+	if len(kubevirt) == 0 {
+		return nil
+	}
+	removed := make([]uint, 0)
+	for _, flag := range flags {
+		isVM, ok := kubevirt[flag.Binding.ContainerKey]
+		if !ok {
+			continue
+		}
+		switch flag.Binding.Type {
+		case model.EnvFlagBindingType, model.FileFlagBindingType:
+			if isVM {
+				removed = append(removed, flag.ID)
+			}
+		case model.CloudInitFileFlagBindingType:
+			if !isVM {
+				removed = append(removed, flag.ID)
+			}
+		}
+	}
+	return removed
 }
