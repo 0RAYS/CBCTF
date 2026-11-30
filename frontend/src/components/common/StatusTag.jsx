@@ -1,6 +1,5 @@
 import 'react';
 
-/** 状态标签组件 */
 function StatusTag({ type = 'default', text, className = '' }) {
   const types = {
     success: 'bg-green-400/20 text-green-400',

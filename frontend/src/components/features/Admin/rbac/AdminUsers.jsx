@@ -2,7 +2,6 @@ import { Avatar, Button, Input, List, Pagination, Spinner, StatusTag } from '@/c
 import { IconEdit, IconEye, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-/** 用户管理展示组件 */
 function AdminUsers({
   users = [],
   totalCount = 0,

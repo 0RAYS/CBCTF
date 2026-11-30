@@ -3,7 +3,6 @@ import { EmptyState, List, Pagination, StatusTag } from '@/components/common';
 import { IconEye, IconMail } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-/** 邮件发送历史记录展示组件 */
 function AdminEmailHistory({
   emailHistory = [],
   totalCount = 0,

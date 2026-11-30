@@ -1,5 +1,3 @@
-/** 比赛公告管理组件 */
-
 import { useState } from 'react';
 import { IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';

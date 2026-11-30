@@ -21,7 +21,6 @@ const FOCUSABLE_SELECTORS = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-/** 统一模态框组件 */
 function Modal({
   isOpen,
   onClose,

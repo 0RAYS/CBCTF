@@ -7,7 +7,6 @@ import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel
 import { getChallengeCategoryChipClass, getChallengeTypeChipClass } from '@/config/challengeChips';
 import { INPUT_BASE_CLASS, INPUT_BORDER_CLASS } from '@/components/common/Input';
 
-/** 赛事赛题选择弹窗组件 */
 function ChallengeSelector({
   isOpen = false,
   challenges = [],

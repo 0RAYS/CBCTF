@@ -2,7 +2,6 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import Spinner from '@/components/common/Spinner';
 
-/** 通用按钮组件 */
 function Button({
   children,
   icon,

@@ -1,6 +1,5 @@
 import { Input, Select } from '@/components/common';
 
-/** Generic field component for config forms. */
 export function ConfigField({
   label,
   value,

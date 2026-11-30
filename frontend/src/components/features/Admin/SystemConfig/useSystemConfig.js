@@ -5,7 +5,6 @@ import { buildPayload } from '@/components/features/Admin/SystemConfig/configPay
 import { restartSystem, updateSystemConfig, uploadGeoCityDB } from '@/api/admin/system';
 import { toast } from '@/utils/toast';
 
-/** Hook for managing system configuration. */
 export function useSystemConfig(initialConfig, t) {
   const [config, updateConfig] = useImmerState(null);
   const [isUpdating, setIsUpdating] = useState(false);

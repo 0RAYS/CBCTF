@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import { INPUT_BASE_CLASS, INPUT_BORDER_CLASS } from '@/components/common/Input';
 
-/** 通用文本域组件 */
 function Textarea({
   value,
   onChange,

@@ -8,7 +8,6 @@ import { buildLeaderboardColumns, indexTeamChallenges } from '@/components/featu
 import useScoreColumnWidth from '@/components/features/Leaderboard/useScoreColumnWidth';
 import TruncatedText from '@/components/common/TruncatedText';
 
-/** 通用表格式积分榜组件 */
 function LeaderboardTable({
   teams = [],
   challenges = [],

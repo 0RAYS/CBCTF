@@ -9,7 +9,6 @@ const categoryColors = {
   MISC: 'bg-yellow-400',
 };
 
-/** 积分榜解题进度组件 */
 function ChallengeSolves({ solved = [], totalSolved = 0, totalLabel = 'TOTAL' }) {
   if (!Array.isArray(solved) || solved.length === 0) return null;
 

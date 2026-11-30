@@ -5,7 +5,6 @@ import { List } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 import { getChallengeCategoryChipClass, getChallengeTypeChipClass } from '@/config/challengeChips';
 
-/** 题目管理组件 */
 function AdminChallenge({
   challenges = [],
   totalCount = 0,

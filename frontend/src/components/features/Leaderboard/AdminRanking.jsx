@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Pagination } from '@/components/common';
 import LeaderboardRanking from '@/components/features/Leaderboard/LeaderboardRanking.jsx';
 
-/** 管理后台积分榜组件 */
 function AdminRanking({
   teams = [],
   currentPage = 1,

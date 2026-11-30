@@ -2,7 +2,6 @@ import Modal from '@/components/common/Modal';
 import ModalFooter from '@/components/common/ModalFooter';
 import { useTranslation } from 'react-i18next';
 
-/** 通用确认模态框（基于通用Modal） */
 function ConfirmModal({
   isOpen,
   onClose,

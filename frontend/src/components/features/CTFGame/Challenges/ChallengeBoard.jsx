@@ -3,7 +3,6 @@ import ChallengeSkeleton from '@/components/features/CTFGame/Challenges/display/
 import { useTranslation } from 'react-i18next';
 import { CHECKBOX_INPUT_CLASS } from '@/components/common/Checkbox';
 
-/** 赛题展示面板组件 */
 function ChallengeBoard({
   categories,
   selectedCategory,

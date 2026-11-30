@@ -4,7 +4,6 @@ import InfoCard from '@/components/features/CTFGame/InfoCard';
 import NotificationCard from '@/components/features/CTFGame/NotificationCard';
 import { useTranslation } from 'react-i18next';
 
-/** 比赛状态面板组件 */
 function StatusPanel({ contestStatus, notifications, onStatusExpired }) {
   const { t, i18n } = useTranslation();
   const [remainingSeconds, setRemainingSeconds] = useState(0);

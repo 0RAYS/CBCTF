@@ -6,7 +6,6 @@ import { List } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 import { CHECKBOX_INPUT_CLASS } from '@/components/common/Checkbox';
 
-/** 管理后台文件管理组件 */
 function AdminFiles({
   files = [],
   totalCount = 0,

@@ -1,4 +1,3 @@
-/** Tabs - simple tab navigation bar. */
 function Tabs({
   items = [],
   value,

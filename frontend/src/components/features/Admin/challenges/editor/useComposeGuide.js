@@ -19,7 +19,7 @@ export default function useComposeGuide({ isOpen, challenge, onChange, t }) {
   const rawValidation = validateRawCompose(challenge.docker_compose || emptyComposeYaml, t);
 
   const syncGuideConfig = (nextConfig) => {
-    // 表单里保存一次就把形态写进 YAML，之后题目不再依赖推断。
+    // 表单保存时把形态显式写进 YAML，题目加载时按声明的形态解析。
     const normalizedConfig = {
       ...normalizeGuideConfigForMode(nextConfig),
       modeExplicit: true,

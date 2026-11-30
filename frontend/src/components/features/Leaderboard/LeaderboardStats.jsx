@@ -2,7 +2,6 @@ import { motion } from 'motion/react';
 import { Card } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 
-/** 积分榜总览统计组件 */
 function LeaderboardStats({ totalTeams, totalSolves, highestScore, totalPlayers }) {
   const { t, i18n } = useTranslation();
 

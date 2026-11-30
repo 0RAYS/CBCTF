@@ -3,7 +3,6 @@ import { Button, List, Pagination, StatusTag } from '@/components/common';
 import { IconEdit, IconHistory, IconPlus, IconSend, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-/** SMTP配置管理展示组件 */
 function AdminSmtp({
   smtpConfigs = [],
   totalCount = 0,

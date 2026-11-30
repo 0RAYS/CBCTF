@@ -3,7 +3,6 @@ import { IconEyeOff } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/common';
 
-/** 排行榜黑灯提示组件 */
 function LeaderboardHiddenNotice() {
   const { t } = useTranslation();
 

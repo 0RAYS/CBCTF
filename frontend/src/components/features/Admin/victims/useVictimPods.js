@@ -40,7 +40,7 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
         if (!active) return;
         if (response?.code !== 200) throw new Error(response?.msg);
         const available = response.data?.pods ?? [];
-        // 只认带 container_statuses 的新契约,旧结构按失败处理。
+        // 只接受带 container_statuses 的契约，缺少该字段按失败处理。
         if (!available.every((pod) => Array.isArray(pod.container_statuses))) throw new Error('invalid pod payload');
         setPods(available);
         setPodsVictimId(victimId);

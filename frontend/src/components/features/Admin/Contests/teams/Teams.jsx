@@ -1,5 +1,3 @@
-/** 团队管理组件 */
-
 import { IconEdit, IconEye, IconScale, IconSearch, IconTrash, IconUserMinus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import {

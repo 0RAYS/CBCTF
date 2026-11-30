@@ -1,4 +1,3 @@
-/** Skeleton — loading placeholder with animated pulse */
 function Skeleton({ className = '', variant = 'rect' }) {
   const base = 'animate-pulse bg-neutral-700/40 rounded';
 

@@ -685,7 +685,7 @@ test('serializer preserves existing quote and backslash escaping for list values
   config.services[0].environment = [{ key: 'VALUE', value: 'a"b\\c' }];
   const yaml = buildGuidedComposeYaml(config);
   assert.ok(yaml.includes('      - "VALUE=a\\"b\\\\c"'));
-  // The legacy parser strips surrounding quotes, but does not decode YAML escapes.
+  // The parser strips surrounding quotes, but does not decode YAML escapes.
   assert.equal(parseComposeYamlToGuideConfig(yaml).config.services[0].environment[0].value, 'a\\"b\\\\c');
 });
 

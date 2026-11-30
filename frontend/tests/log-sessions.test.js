@@ -279,14 +279,14 @@ for (const kind of ['victim', 'contest-victim']) {
 }
 
 for (const kind of ['victim', 'contest-victim']) {
-  test(`${kind}: rejects the retired containers-only response`, async (t) => {
+  test(`${kind}: rejects a pods response without container_statuses`, async (t) => {
     const f = fixture(t, kind);
-    await f.resolve(0, { pods: [{ name: 'old-pod', containers: ['web'] }] });
+    await f.resolve(0, { pods: [{ name: 'pod-without-statuses', containers: ['web'] }] });
     await f.tick(0);
     assert.equal(f.value.statusError, true);
     assert.equal(f.value.containerName, '');
     assert.deepEqual(f.value.pods, []);
-    assert.equal(requests.length, 1, 'old contract must not trigger a log request');
+    assert.equal(requests.length, 1, 'the rejected response must not trigger a log request');
   });
 
   test(`${kind}: structured init containers can be selected for logs`, async (t) => {

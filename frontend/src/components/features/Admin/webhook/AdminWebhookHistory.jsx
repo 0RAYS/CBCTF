@@ -3,7 +3,6 @@ import { EmptyState, List, Pagination, StatusTag } from '@/components/common';
 import { IconEye, IconWebhook } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-/** Webhook历史记录展示组件 */
 function AdminWebhookHistory({
   webhookHistory = [],
   totalCount = 0,

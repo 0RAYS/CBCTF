@@ -5,7 +5,6 @@ import ConfirmModal from '@/components/common/ConfirmModal';
 import { useSystemConfig } from '@/components/features/Admin/SystemConfig/useSystemConfig';
 import { SystemConfigForm } from '@/components/features/Admin/SystemConfig/SystemConfigForm';
 
-/** Main container component for system configuration. */
 function SystemConfig({ config, onConfigUpdated }) {
   const { t } = useTranslation();
   const {

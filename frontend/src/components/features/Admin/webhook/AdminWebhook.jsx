@@ -3,7 +3,6 @@ import { Button, List, Pagination, StatusTag } from '@/components/common';
 import { IconEdit, IconHistory, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-/** Webhook配置管理展示组件 */
 function AdminWebhook({
   webhooks = [],
   totalCount = 0,

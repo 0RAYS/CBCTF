@@ -1,6 +1,5 @@
 import { useId } from 'react';
 
-/** 通用下拉选择组件 */
 function Select({
   value,
   onChange,

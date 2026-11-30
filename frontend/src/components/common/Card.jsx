@@ -1,6 +1,5 @@
 import { motion } from 'motion/react';
 
-/** 通用卡片容器组件 */
 function Card({ children, variant = 'default', padding = 'md', className = '', animate = false, onClick, ...rest }) {
   const variants = {
     default: 'bg-neutral-800/80 border border-neutral-600/60 rounded-md',

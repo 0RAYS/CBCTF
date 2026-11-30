@@ -1,4 +1,3 @@
-/** Wrapper component for configuration sections. */
 export function ConfigSection({ title, icon: Icon, children }) {
   return (
     <div className="space-y-2">

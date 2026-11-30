@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button, Card } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 
-/** 比赛详情组件 */
 function ContestDetail({ contest, handleJoinContest }) {
   const [hoveredPrize, setHoveredPrize] = useState(null);
   const [hoveredTimeline, setHoveredTimeline] = useState(null);

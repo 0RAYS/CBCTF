@@ -4,7 +4,6 @@ import { Button, Pagination } from '@/components/common';
 import { List, StatusTag } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 
-/** 比赛管理展示组件 */
 function AdminContests({
   contests = [],
   totalCount = 0,

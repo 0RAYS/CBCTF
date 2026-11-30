@@ -4,7 +4,6 @@ import Button from '@/components/common/Button';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** 统一分页组件 */
 function Pagination({
   current = 1,
   total = 1,

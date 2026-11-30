@@ -1,5 +1,3 @@
-/** 管理员仪表盘组件 */
-
 import { motion } from 'motion/react';
 import { Card, StatCard } from '@/components/common';
 import { useTranslation } from 'react-i18next';

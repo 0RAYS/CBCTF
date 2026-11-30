@@ -4,7 +4,6 @@ import { Button } from '@/components/common';
 import Modal from '@/components/common/Modal';
 import { INPUT_BASE_CLASS, INPUT_BORDER_CLASS } from '@/components/common/Input';
 
-/** 编辑队伍模态框 */
 function EditTeamModal({ isOpen, onClose, team, onSave }) {
   const { t } = useTranslation();
   const [formData, setFormData] = useState({

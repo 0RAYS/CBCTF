@@ -3,7 +3,6 @@ import { Button, List, Pagination, StatusTag } from '@/components/common';
 import { IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-/** OAuth Provider管理展示组件 */
 function AdminOAuthProviders({
   providers = [],
   totalCount = 0,

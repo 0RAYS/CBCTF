@@ -4,7 +4,6 @@ import { Button, Chip, Input, List, Pagination } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 import { getChallengeCategoryChipClass, getChallengeTypeChipClass } from '@/config/challengeChips';
 
-/** 赛事内部赛题管理组件 */
 function ChallengeTable({
   challenges = [],
   totalCount = 0,

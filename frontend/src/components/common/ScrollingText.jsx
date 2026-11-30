@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** 滚动文本组件 */
 function ScrollingText({ text, className = '', speed = 30, maxWidth = 200 }) {
   const [shouldScroll, setShouldScroll] = useState(false);
   const containerRef = useRef(null);

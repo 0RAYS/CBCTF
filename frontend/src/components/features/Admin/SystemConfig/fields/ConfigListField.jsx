@@ -2,7 +2,6 @@ import { IconPlus, IconX } from '@tabler/icons-react';
 import { Button, Input } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 
-/** Generic list field component with add/remove capabilities. */
 export function ConfigListField({ label, items = [], onAdd, onUpdate, onRemove, renderItem }) {
   const { t } = useTranslation();
 

@@ -8,7 +8,6 @@ import TruncatedText from '@/components/common/TruncatedText';
 
 const ReactECharts = lazy(() => import('@/components/common/EChart'));
 
-/** 分数时间线图表组件 */
 function LeaderboardTimeline({ timelineData = [], loading = false, error = false, onRetry }) {
   const { t, i18n } = useTranslation();
   const [hiddenTeams, setHiddenTeams] = useState(() => new Set());

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { IconMoodEmpty } from '@tabler/icons-react';
 
-/** EmptyState — zero-data placeholder */
 function EmptyState({ icon, title, description, hint, action, className = '' }) {
   const { t } = useTranslation();
   const resolvedTitle = title ?? t('common.noData');

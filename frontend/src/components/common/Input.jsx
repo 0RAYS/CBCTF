@@ -6,7 +6,6 @@ export const INPUT_BASE_CLASS =
 
 export const INPUT_BORDER_CLASS = 'border-neutral-600/60 focus:border-geek-400 focus:shadow-focus';
 
-/** 通用输入框组件 */
 function Input({
   type = 'text',
   value,

@@ -15,7 +15,6 @@ const typeIcons = {
   normal: { Icon: IconSpeakerphone, colorClass: 'text-neutral-400' },
 };
 
-/** 公告页面组件 */
 function Notice({ notices }) {
   const [expandedId, setExpandedId] = useState(null);
   const id = useId();
