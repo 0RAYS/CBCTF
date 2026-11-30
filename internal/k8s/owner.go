@@ -59,7 +59,6 @@ func createVictimRoot(ctx context.Context, victim model.Victim, kind string) (co
 }
 
 // VictimIdentityLabels 返回实例资源的稳定身份标签。
-// 租约会改写队伍与用户,归属校验只比对不会变的部分。
 func VictimIdentityLabels(victim model.Victim, tags ...map[string]string) map[string]string {
 	labels := map[string]string{
 		"cbctf.io/namespace": globalNamespace,

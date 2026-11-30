@@ -303,9 +303,8 @@ func (c *PostgresCollector) collectActivity(root *gorm.DB, ch chan<- prometheus.
 	return true
 }
 
-// postgresViews 记录统计视图的可用性。PostgreSQL 17 把 checkpoint 计数与
-// 后端写入计数拆到了 pg_stat_checkpointer 和 pg_stat_io，老版本的
-// pg_stat_bgwriter 已不再提供这些列。
+// postgresViews 记录统计视图的可用性。checkpoint 计数读自 pg_stat_checkpointer,
+// 后端写入计数读自 pg_stat_io,视图缺失时回退到 pg_stat_bgwriter。
 type postgresViews struct {
 	Checkpointer bool `gorm:"column:checkpointer"`
 	StatIO       bool `gorm:"column:stat_io"`
