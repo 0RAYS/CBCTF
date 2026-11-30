@@ -26,7 +26,7 @@ description: 创建和测试静态题、动态附件题与容器题，管理附�
 5. 动态附件题必须填写生成器镜像；容器题必须提供 Compose，顶层用 `x-mode` 声明题目形态（`pod`/`vpc`），Flag 从环境变量、`x-volumes`、`x-cloudinit.write_files` 或 `x-flag` 提取。
 6. 保存题目后上传附件并测试。
 
-容器编辑器支持表单和 YAML 配置。普通容器题至少开放一个端口；请使用编辑器支持的 Compose 配置项。网络、文件注入和 VM 设置见[动态靶机](../guide/features/container)。
+容器编辑器支持表单和 YAML 配置。普通容器题至少开放一个端口，Compose 配置项以编辑器支持的为准。网络、文件注入和 VM 设置见[动态靶机](../guide/features/container)。
 
 表单按 `x-mode` 只显示该形态用得上的配置项：共享 Pod 形态不提供自定义网段，VPC 形态提供网段、静态地址与网段互通。共享 Pod 形态的靶场题需要在 YAML 模式里配置。
 

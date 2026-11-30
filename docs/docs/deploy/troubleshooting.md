@@ -186,8 +186,8 @@ kubectl logs -n cbctf <victim-pod> -c capture
 - 数据库、Valkey、SMTP、OAuth、FRP 使用强密码或随机密钥
 - 使用 HTTPS，并正确配置 Ingress TLS
 - 限制管理后台访问来源，按角色授予最小权限
-- Kubernetes RBAC 不要授予超过平台运行所需的权限
+- Kubernetes RBAC 只授予平台运行所需的权限
 - 为题目容器设置 CPU、内存、网络和命名空间隔离
 - 定期备份 PostgreSQL 和 `/app/data`
-- 不要公开 `config.yaml`、kubeconfig、私有镜像凭据和含敏感信息的日志
+- `config.yaml`、kubeconfig、私有镜像凭据和含敏感信息的日志不对外公开
   :::

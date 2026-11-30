@@ -51,7 +51,7 @@ services:
 
 这里的 `80:80` 指定容器服务端口，对外端口由平台分配，启动后请使用页面显示的访问地址。题目需使用已构建的镜像；平台支持的 Compose 配置不包含 `build` 和宿主机本地卷。
 
-Pod 模式适合单 Pod 内多容器共享网络命名空间的题目。所有容器在同一个 Kubernetes Pod 中运行，容器之间通过 `localhost:port`
+Pod 模式的所有容器在同一个 Kubernetes Pod 中运行，容器之间通过 `localhost:port`
 通信。出网策略对这个 Pod 内的所有容器统一生效，默认拒绝全部出站，配置方式见[网络策略](../../admin/challenges)。
 
 适用场景：
@@ -80,8 +80,7 @@ VPC 形态在 Compose 顶层写 `x-mode: vpc`，每个 service 都要选一个�
 :::
 
 VPC 模式下使用了同一 subnet 的容器默认互通，跨 subnet 的容器需要在「网络策略」中勾选允许互通，配置方式见[网络策略](../../admin/challenges)。
-
-跨 subnet 的互通在容器题里由「网络策略」表达；渗透靶场改用网段上的 `x-peers` 声明，平台据此同时放行路由与策略，详见[渗透靶场](./range)。
+渗透靶场用网段上的 `x-peers` 声明互通，平台据此同时放行路由与策略，详见[渗透靶场](./range)。
 
 ## KubeVirt VM 模式
 
@@ -143,10 +142,11 @@ networks:
 ```
 
 :::warning{title="VM 模式注意事项"}
-`command`、`working_dir`、普通环境变量和 `x-volumes` 不会被注入到 KubeVirt VM，请使用 `x-cloudinit.write_files` 写入文件和
-  Flag
+`command`、`working_dir`、普通环境变量和 `x-volumes` 不会被注入到 KubeVirt VM，文件与 Flag 通过 `x-cloudinit.write_files` 写入
 
 `x-cloudinit.write_files[*].content` 中出现的 `static{}`、`leet{}` 或 `uuid{}` 会被识别为 flag 模板并在启动时替换为实际值
+
+写在 `environment` 与 `x-volumes` 里的 flag 模板不会注册成题目的 flag，队伍在 guest 里也拿不到它们
 
 `ports` 不被使用，虚拟机不可直接暴露端口，访问路径需按题目设计单独设计
 
