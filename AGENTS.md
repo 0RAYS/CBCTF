@@ -52,6 +52,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 ## Comments
 
 - Comments carry only what the code cannot: intent, non-obvious constraints, and pitfalls. Everything else is noise.
+- A comment documents the code, never the request that produced it. When a change request states a reason, implement the change and leave the reason out of the source, the UI and the docs unless it is a durable constraint of the domain.
 - Never narrate the edit history: no "used to", "no longer", "now we", "kept for compatibility" remarks about how the code changed. State the current behavior instead.
 - Keep comments short. One or two lines at the point of use beats a paragraph block; split long explanations into bullets only when the content is genuinely a list of rules.
 - No agent-style instruction blocks: do not address the reader imperatively ("you must", "ensure that", "never do X"), and do not explain steps the code already shows.
@@ -84,6 +85,13 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Dynamic attachment generators must provide `sleep` and `unzip`, run `/root/run.sh <team_id> <base64_encoded_flags>`, and write `/root/mnt/attachments/{id}.zip`.
 - Flag raw forms are `static{...}`, `leet{...}`, and `uuid{}`; leet mutation is implemented in `internal/utils/flag.go`.
 - Platform runtime depends on PostgreSQL, Valkey, Kubernetes, Kube-OVN, Multus, and optionally KubeVirt/FRP; the Helm chart in `chart/` deploys app, PostgreSQL 17, and Valkey 9 through the upstream `valkey` chart at `https://valkey.io/valkey-helm/`.
+
+## Git
+
+- Commit after every finished step. One logical change per commit, the scope in the subject: `fix(challenge): ...`, `docs(flag): ...`, `refactor(frontend): ...`.
+- Stage by path and hunk. A shared workspace carries the edits of other sessions, so a path-scoped `git add` can still sweep in work that is not yours.
+- Commit messages carry no assistant attribution.
+- Never commit local runtime material or credentials.
 
 ## CI And Design
 

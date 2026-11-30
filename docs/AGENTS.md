@@ -12,6 +12,7 @@ Docs are an Rspress 2 site. Prefer executable config and `docs/README.md` over s
 
 - Source pages live under repo-root `docs/docs` (`docs/` from this directory); build output is `doc_build/` and must not be committed.
 - Every page needs `title` and `description` frontmatter for SEO, local search, and generated `llms.txt` output.
+- Pages describe the current behavior. A change request's reason does not belong in the documentation, and neither does a narration of how a feature came to be.
 - Navigation/sidebar order comes from `_nav.json` and `_meta.json`, not filename prefixes.
 - `rspress.config.ts` strips MDX `style` attributes during rendering; prefer classes/global CSS for styling.
 

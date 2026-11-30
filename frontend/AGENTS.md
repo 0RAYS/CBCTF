@@ -25,6 +25,7 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 - Prettier is enforced as ESLint warnings: single quotes, semicolons, trailing commas, width 120, `endOfLine: auto`.
 - Keep UI bilingual for `en` and `zh-CN`; check CJK text length and wrapping.
 - Keep comments minimal: one short line per exported function, no commented-out code, no pasted JSON request/response samples, and no narration of how the code changed over time.
+- A comment or a hint string documents the behavior, never the request that produced it: the reason of a change request stays out of the code and out of the locales.
 
 ## Structure
 
