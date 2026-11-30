@@ -485,7 +485,7 @@ url: /deploy/helm.md
 CBCTF Chart 位于仓库根目录的 `chart/`。默认会创建应用 Deployment、Service、Ingress、ServiceAccount、ClusterRole、共享 PVC，
 以及内置 PostgreSQL 和 Valkey。PostgreSQL 由 Bitnami 的
 [postgresql Chart](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) 部署，Valkey 由官方 Chart
-[valkey-helm](https://valkey.io/valkey-helm/) 部署，两者都作为子图表引入，本仓库不再自带数据库与缓存模板。
+[valkey-helm](https://valkey.io/valkey-helm/) 部署，两者都作为子图表引入，Chart 本身不含数据库与缓存模板。
 
 ## 前置要求
 
@@ -516,7 +516,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-本文与仓库 Chart `0.1.0` 对应。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；新配置能力需要匹配版本的后端镜像。
+本文描述仓库 `chart/` 目录中的 Chart。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；可配置项需要匹配版本的后端镜像。
 
 运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
 :::
@@ -536,7 +536,7 @@ Chart 发布流水线会自动执行 `helm dependency build`，从 Helm 仓库�
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.1.0
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.2
 helm uninstall cbctf -n cbctf
 ```
 
@@ -571,7 +571,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 | 配置项                                | 说明                                | 示例                        |
 | ---------------------------------- | --------------------------------- | ------------------------- |
-| `cbctf.host`                       | 平台公开访问地址，不要带尾部 `/`                | `https://ctf.example.com` |
+| `cbctf.host`                       | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
 | `cbctf.gorm.log.slow_threshold`    | 慢查询阈值                             | `500ms`                   |
 | `cbctf.gin.mode`                   | Gin 运行模式                          | `release`                 |
 | `cbctf.gin.host`                   | 容器内监听地址                           | `0.0.0.0`                 |
@@ -590,7 +590,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.cheat.ip.whitelist`         | 作弊检测 IP 白名单                       | `10.0.0.0/8`              |
 | `cbctf.webhook.whitelist`          | Webhook 目标白名单                     | `example.com`             |
 
-PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥不再来自部署配置：首次启动自动生成随机值写入数据库并始终以数据库为准，轮换请到「系统管理」页面。
+PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
 管理后台不能修改 PostgreSQL/GORM、缓存与任务队列、数据目录、Gin 监听地址和监听端口。
 
@@ -665,10 +665,9 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 关闭 `postgres.primary.persistence.enabled`，或同时将 `valkey.persistence.enabled` 置为 `false` 并清空 `valkey.persistence.size`，会让对应组件使用 `emptyDir`，Pod 重建会丢失数据。
 
 :::warning 升级内置组件
-0.0.39 起内置 PostgreSQL 由 Bitnami postgresql Chart 部署，数据目录格式与旧的手写 StatefulSet 不兼容：升级前删除旧的 StatefulSet 与 PVC
-`data-<release>-postgres-0`，升级后数据库重新初始化。旧 values 中的 `postgres.persistence.*`、`postgres.extraConfig`、`postgres.service.port`
-改为 `postgres.primary.persistence.*`、`postgres.primary.extendedConfiguration`、`postgres.service.ports.postgresql`；Valkey Chart 1.0 把
-`valkey.dataStorage.*` 与 `valkey.valkeyConfig` 改为 `valkey.persistence.*` 与 `valkey.extraConfig`。
+内置 PostgreSQL 由 Bitnami postgresql Chart 部署，数据目录格式与手写 StatefulSet 不兼容：从手写 StatefulSet 部署的实例需先删除该 StatefulSet 与 PVC
+`data-<release>-postgres-0`，升级后数据库重新初始化。内置 PostgreSQL 的存储、追加配置与服务端口分别使用 `postgres.primary.persistence.*`、
+`postgres.primary.extendedConfiguration`、`postgres.service.ports.postgresql`，Valkey 的存储与追加配置分别使用 `valkey.persistence.*` 与 `valkey.extraConfig`。
 :::
 
 ## 共享数据卷与镜像凭据
@@ -676,7 +675,7 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 - 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
 - `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
-- `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限。Chart 不再创建镜像仓库 Secret，该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
+- `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限，不创建镜像仓库 Secret。该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 
 ## Kubernetes 靶机配置
@@ -850,8 +849,8 @@ CBCTF 的日常推送只更新 `latest` 镜像；发布（release）会额外产
 | Git 标签与 Release 说明 | `cbctf-<版本号>`                      |
 | Chart 包附件          | Release `cbctf-<版本号>` 的附件          |
 
-Chart 默认使用 `appVersion` 作为镜像标签，因此发布后部署方拿到的 Chart 会固定在对应的镜像上，
-不再跟随 `latest` 漂移。生成器镜像 `ghcr.io/0rays/cbctf-generator` 在每次发布时同样打上版本标签，但 Chart 仍使用 `latest`。
+Chart 默认使用 `appVersion` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
+生成器镜像 `ghcr.io/0rays/cbctf-generator` 在每次发布时同样打上版本标签，但 Chart 仍使用 `latest`。
 
 ## 发布流程
 
@@ -861,7 +860,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，因此发布后部署方拿
 4. 流水线生成发布说明并写入 Release，同时把 Chart 包作为附件上传；
 5. 确认 Helm 仓库中出现新版本后再通知部署方。
 
-Chart 版本号必须变化：版本号必须比已发布的版本新，流水线会拒绝发布旧版本号，
+Chart 版本号必须比已发布的版本新，流水线会拒绝发布旧版本号，
 也不会覆盖已经发布的镜像标签。
 
 ## 发布说明
@@ -885,7 +884,7 @@ BREAKING CHANGE: 跳板不再注入题目的 flag 与环境变量
 平台在启动时按版本号顺序执行尚未执行的数据迁移，执行过的版本记录在数据库的 `cbctf_migrations` 表中，每个迁移只执行一次。
 
 - 迁移的版本号即它所属的发布版本。版本号高于运行中版本的迁移会等待对应的发布，不会提前执行。
-- 升级完成后，数据库结构、设置项与该版本的全新部署保持一致：旧版本遗留的列、表、索引和设置项都会被清理。
+- 升级完成后，数据库结构、设置项与该版本的全新部署保持一致：多余的列、表、索引和设置项都会被清理。
 - 只向前升级。平台不支持降级，也不提供数据回滚；`helm rollback` 只会把镜像和 Chart 换回旧版本，数据库保持在新版本的结构上。
 - 迁移失败时平台不会启动，日志中会记录失败的迁移与原因。修复后重新启动即可，已完成的迁移不会重复执行。
 
@@ -895,7 +894,7 @@ BREAKING CHANGE: 跳板不再注入题目的 flag 与环境变量
 
 ```bash
 helm repo update
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.0 --wait --timeout 10m
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.2 --wait --timeout 10m
 ```
 
 回滚到上一个版本：
@@ -935,7 +934,7 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 可在线修改的运行设置在首次启动时采用配置文件中的初始值，之后通过「系统管理」维护。升级 Helm values 不会覆盖已经保存的在线设置，在线修改也不会写回配置文件。
 
-设置项保存在数据库中，只保留当前版本认识的键：旧版本遗留的设置项在启动时会被删除，与全新部署保持一致。版本之间的数据变化由[发布与版本](/deploy/release.md)中的迁移处理。
+设置项保存在数据库中，只保留当前版本认识的键；启动时删除无法识别的设置项，与全新部署保持一致。版本之间的数据变化由[发布与版本](/deploy/release.md)中的迁移处理。
 
 数据库和任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
 
@@ -958,7 +957,7 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 | 配置项                          | 说明                                                 | 示例                          |
 | ---------------------------- | -------------------------------------------------- | --------------------------- |
-| `host`                       | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不要带尾部 `/`          | `https://ctf.example.com`   |
+| `host`                       | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`           | `https://ctf.example.com`   |
 | `path`                       | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库等                    | `./data`                    |
 | `gin.mode`                   | Gin 模式                                             | `release`                   |
 | `gin.host`                   | HTTP 监听地址                                          | `0.0.0.0`                   |
@@ -1469,10 +1468,10 @@ kubectl logs -n cbctf <victim-pod> -c capture
 - 数据库、Valkey、SMTP、OAuth、FRP 使用强密码或随机密钥
 - 使用 HTTPS，并正确配置 Ingress TLS
 - 限制管理后台访问来源，按角色授予最小权限
-- Kubernetes RBAC 不要授予超过平台运行所需的权限
+- Kubernetes RBAC 只授予平台运行所需的权限
 - 为题目容器设置 CPU、内存、网络和命名空间隔离
 - 定期备份 PostgreSQL 和 `/app/data`
-- 不要公开 `config.yaml`、kubeconfig、私有镜像凭据和含敏感信息的日志
+- `config.yaml`、kubeconfig、私有镜像凭据和含敏感信息的日志不对外公开
   :::
 
 
@@ -1692,6 +1691,8 @@ services:
       - "80:80"
 ```
 
+键不以 `FLAG` 开头的变量不会被渲染，也不会注册成题目的 flag。
+
 **容器题：文件**
 
 ### 容器题：文件注入
@@ -1738,6 +1739,23 @@ services:
 ```
 
 申明值就是环境里已经存在的那段文本，可以写成 `flag{...}` 这样的完整 flag，也可以是普通文本；写成 `static{...}` 时取花括号里的字面量。声明 Flag 只支持静态取值，`leet{}` 与 `uuid{}` 会被拒绝。队伍提交的答案就是这段文本，比赛中不加比赛前缀。
+
+## Flag 的落点
+
+| 绑定方式             | 落点                 | 生效条件                        |
+| ---------------- | ------------------ | --------------------------- |
+| 环境变量             | 节点的容器环境变量          | 只有 `FLAG` 前缀的键会被渲染并注册成 flag |
+| `x-volumes` 文件   | 挂进容器的文件内容          | 容器节点；内容里的模板按片段替换            |
+| `x-cloudinit` 文件 | 写进虚拟机 guest 的文件    | 只有 `x-isvm` 的节点会渲染并注册成 flag |
+| `x-flag`         | 不注入，只申明环境里已有的 flag | 答案就是申明值                     |
+
+环境变量的值整体被 flag 覆盖，文件内容里的模板是片段替换，前后的普通文本保留。
+
+虚拟机节点没有环境变量与卷挂载，写在这两处的 flag 模板不会注册成题目的 flag，队伍在 guest 里也拿不到它们。
+
+## Flag 与实例回收
+
+队伍解出一道题的全部生效 flag 后，平台销毁该队伍在这道题上的实例，容器题与靶场题都一样。判定按队伍逐题进行，一道题的 flag 没有全部解出，实例继续保留。
 
 ## Flag 生成时机
 
@@ -1936,7 +1954,7 @@ unzip -o /root/mnt/generator.zip -d /root
 /root/mnt/attachments/{team_id}.zip
 ```
 
-脚本需在 1 分钟内完成 ZIP 写入后退出，不要将生成过程放到后台。输出目录为临时目录，附件交付后会清理；队伍下载的文件名为 `attachment.zip`。
+脚本需在 1 分钟内完成 ZIP 写入后退出，生成过程放在前台完成。输出目录为临时目录，附件交付后会清理；队伍下载的文件名为 `attachment.zip`。
 
 ## 示例脚本
 
@@ -2032,7 +2050,7 @@ services:
 
 这里的 `80:80` 指定容器服务端口，对外端口由平台分配，启动后请使用页面显示的访问地址。题目需使用已构建的镜像；平台支持的 Compose 配置不包含 `build` 和宿主机本地卷。
 
-Pod 模式适合单 Pod 内多容器共享网络命名空间的题目。所有容器在同一个 Kubernetes Pod 中运行，容器之间通过 `localhost:port`
+Pod 模式的所有容器在同一个 Kubernetes Pod 中运行，容器之间通过 `localhost:port`
 通信。出网策略对这个 Pod 内的所有容器统一生效，默认拒绝全部出站，配置方式见[网络策略](/admin/challenges.md)。
 
 适用场景：
@@ -2061,8 +2079,7 @@ VPC 形态在 Compose 顶层写 `x-mode: vpc`，每个 service 都要选一个�
 :::
 
 VPC 模式下使用了同一 subnet 的容器默认互通，跨 subnet 的容器需要在「网络策略」中勾选允许互通，配置方式见[网络策略](/admin/challenges.md)。
-
-跨 subnet 的互通在容器题里由「网络策略」表达；渗透靶场改用网段上的 `x-peers` 声明，平台据此同时放行路由与策略，详见[渗透靶场](/guide/features/range.md)。
+渗透靶场用网段上的 `x-peers` 声明互通，平台据此同时放行路由与策略，详见[渗透靶场](/guide/features/range.md)。
 
 ## KubeVirt VM 模式
 
@@ -2124,10 +2141,11 @@ networks:
 ```
 
 :::warning\{title="VM 模式注意事项"}
-`command`、`working_dir`、普通环境变量和 `x-volumes` 不会被注入到 KubeVirt VM，请使用 `x-cloudinit.write_files` 写入文件和
-Flag
+`command`、`working_dir`、普通环境变量和 `x-volumes` 不会被注入到 KubeVirt VM，文件与 Flag 通过 `x-cloudinit.write_files` 写入
 
 `x-cloudinit.write_files[*].content` 中出现的 `static{}`、`leet{}` 或 `uuid{}` 会被识别为 flag 模板并在启动时替换为实际值
+
+写在 `environment` 与 `x-volumes` 里的 flag 模板不会注册成题目的 flag，队伍在 guest 里也拿不到它们
 
 `ports` 不被使用，虚拟机不可直接暴露端口，访问路径需按题目设计单独设计
 
@@ -2438,7 +2456,7 @@ networks:
 1. 队伍在题目页点「启动」。平台按普通容器题的流程为队伍创建一份实例并排队启动。
 2. 实例就绪后平台按普通端口暴露的规则处理入口容器：启用 FRP 时由 frpc 与 nginx 把端口经 frps 对外暴露，未启用 FRP 时开一个 NodePort。
 3. 页面返回实例的地址。队伍连进入口容器，再从入口容器进入拓扑。拓扑里的节点本身不对外暴露，选手只能在拓扑内访问它们。
-4. 队伍停止或实例超时后平台销毁实例。
+4. 队伍解出该题的全部 flag 后平台销毁该队伍在这道题上的实例；队伍主动停止或实例超时同样销毁实例。
 
 靶场题的实例与普通容器题共用同一套调度：镜像预热、批量开题、时长与启停都走靶机队列，实例时长取比赛批量开题的时长，未指定时为 2 小时，可在题目页延长。靶机列表里标出「靶场」，与容器靶机一起观测。
 
@@ -2456,6 +2474,10 @@ networks:
 | `x-flag`         | 只申明环境里已有的 Flag，平台不注入，答案就是申明值 |
 
 取值在队伍创建答案时渲染并写进实例：`static{}` 所有队伍相同，`leet{}` 按队伍变形，`uuid{}` 每队不同。队伍提交的答案与实例环境里看到的文本始终一致。
+
+环境变量的值整体被 flag 覆盖，键必须以 `FLAG` 开头才会被渲染，其它键保持原样；文件内容里的模板是片段替换，前后的普通文本保留。
+
+虚拟机节点没有环境变量与卷挂载，只有 `x-cloudinit` 的 `write_files` 内容会被渲染，写在 `environment` 与 `x-volumes` 里的 flag 模板不会注册成题目的 flag。
 
 登录凭据由出题人自己在环境里安排：入口容器写什么口令、什么密钥，题目环境里就有什么，平台不额外生成。
 
@@ -2612,7 +2634,7 @@ url: /guide/features/auth.md
 
 ### JWT 配置
 
-JWT 签名密钥在首次启动时自动生成随机值并写入数据库，此后一律以数据库中的值为准——配置文件或部署配置中的值不再生效。轮换密钥请使用「系统管理」页面，保存后立即生效并使所有现存会话失效（用户需重新登录）。
+JWT 签名密钥在首次启动时自动生成随机值并写入数据库，此后一律以数据库中的值为准，配置文件与部署配置中的值不参与签名。轮换密钥请使用「系统管理」页面，保存后立即生效并使所有现存会话失效（用户需重新登录）。
 
 ### 邮箱验证
 
@@ -3079,7 +3101,7 @@ url: /admin/challenges.md
 5. 动态附件题必须填写生成器镜像；容器题必须提供 Compose，顶层用 `x-mode` 声明题目形态（`pod`/`vpc`），Flag 从环境变量、`x-volumes`、`x-cloudinit.write_files` 或 `x-flag` 提取。
 6. 保存题目后上传附件并测试。
 
-容器编辑器支持表单和 YAML 配置。普通容器题至少开放一个端口；请使用编辑器支持的 Compose 配置项。网络、文件注入和 VM 设置见[动态靶机](/guide/features/container.md)。
+容器编辑器支持表单和 YAML 配置。普通容器题至少开放一个端口，Compose 配置项以编辑器支持的为准。网络、文件注入和 VM 设置见[动态靶机](/guide/features/container.md)。
 
 表单按 `x-mode` 只显示该形态用得上的配置项：共享 Pod 形态不提供自定义网段，VPC 形态提供网段、静态地址与网段互通。共享 Pod 形态的靶场题需要在 YAML 模式里配置。
 
@@ -3222,7 +3244,7 @@ url: /admin/contests.md
 
 ## 主要权限
 
-比赛管理使用 `admin:contest:*`；题目使用 `admin:challenge:*`，题目 Flag 使用 `admin:challenge:flag:*`。比赛范围的镜像、靶机、生成器分别使用 `admin:contest_image:pull`、`admin:contest_victim:control`、`admin:contest_generator:control`，不要与全局权限混淆。节点镜像检测使用 `admin:image:detect`，比赛范围的镜像检测使用 `admin:contest_image:detect`。
+比赛管理使用 `admin:contest:*`；题目使用 `admin:challenge:*`，题目 Flag 使用 `admin:challenge:flag:*`。比赛范围的镜像、靶机、生成器分别使用 `admin:contest_image:pull`、`admin:contest_victim:control`、`admin:contest_generator:control`，与全局权限不同。节点镜像检测使用 `admin:image:detect`，比赛范围的镜像检测使用 `admin:contest_image:detect`。
 
 题解列表/下载使用 `admin:team_writeup:list/read`，整场导出使用 `admin:contest_writeup:export`。完整权限名称可在后台「权限」页查看。
 
@@ -3567,7 +3589,7 @@ gin:
 | `postgres_*_scan_total`、`postgres_*_blks_*_total`                                           | 表的扫描次数与块命中/读取计数                                 |
 | `postgres_last_*_timestamp_seconds`                                                         | 表最近一次 vacuum / analyze 时间                       |
 
-PostgreSQL 17 从 `pg_stat_bgwriter` 移除了 checkpoint 与后端写入列，采集器改从 `pg_stat_checkpointer` 和 `pg_stat_io` 读取，指标名与语义不变。
+PostgreSQL 17 的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 和 `pg_stat_io`，指标名与语义不变。
 
 ## PProf 诊断
 

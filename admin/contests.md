@@ -70,6 +70,6 @@
 
 ## 主要权限
 
-比赛管理使用 `admin:contest:*`；题目使用 `admin:challenge:*`，题目 Flag 使用 `admin:challenge:flag:*`。比赛范围的镜像、靶机、生成器分别使用 `admin:contest_image:pull`、`admin:contest_victim:control`、`admin:contest_generator:control`，不要与全局权限混淆。节点镜像检测使用 `admin:image:detect`，比赛范围的镜像检测使用 `admin:contest_image:detect`。
+比赛管理使用 `admin:contest:*`；题目使用 `admin:challenge:*`，题目 Flag 使用 `admin:challenge:flag:*`。比赛范围的镜像、靶机、生成器分别使用 `admin:contest_image:pull`、`admin:contest_victim:control`、`admin:contest_generator:control`，与全局权限不同。节点镜像检测使用 `admin:image:detect`，比赛范围的镜像检测使用 `admin:contest_image:detect`。
 
 题解列表/下载使用 `admin:team_writeup:list/read`，整场导出使用 `admin:contest_writeup:export`。完整权限名称可在后台「权限」页查看。

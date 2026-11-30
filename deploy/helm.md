@@ -5,7 +5,7 @@
 CBCTF Chart 位于仓库根目录的 `chart/`。默认会创建应用 Deployment、Service、Ingress、ServiceAccount、ClusterRole、共享 PVC，
 以及内置 PostgreSQL 和 Valkey。PostgreSQL 由 Bitnami 的
 [postgresql Chart](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) 部署，Valkey 由官方 Chart
-[valkey-helm](https://valkey.io/valkey-helm/) 部署，两者都作为子图表引入，本仓库不再自带数据库与缓存模板。
+[valkey-helm](https://valkey.io/valkey-helm/) 部署，两者都作为子图表引入，Chart 本身不含数据库与缓存模板。
 
 ## 前置要求
 
@@ -36,7 +36,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-本文与仓库 Chart `0.1.0` 对应。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；新配置能力需要匹配版本的后端镜像。
+本文描述仓库 `chart/` 目录中的 Chart。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；可配置项需要匹配版本的后端镜像。
 
 运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
 :::
@@ -56,7 +56,7 @@ Chart 发布流水线会自动执行 `helm dependency build`，从 Helm 仓库�
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.1.0
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.2
 helm uninstall cbctf -n cbctf
 ```
 
@@ -91,7 +91,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 | 配置项                                | 说明                                | 示例                        |
 | ---------------------------------- | --------------------------------- | ------------------------- |
-| `cbctf.host`                       | 平台公开访问地址，不要带尾部 `/`                | `https://ctf.example.com` |
+| `cbctf.host`                       | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
 | `cbctf.gorm.log.slow_threshold`    | 慢查询阈值                             | `500ms`                   |
 | `cbctf.gin.mode`                   | Gin 运行模式                          | `release`                 |
 | `cbctf.gin.host`                   | 容器内监听地址                           | `0.0.0.0`                 |
@@ -110,7 +110,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.cheat.ip.whitelist`         | 作弊检测 IP 白名单                       | `10.0.0.0/8`              |
 | `cbctf.webhook.whitelist`          | Webhook 目标白名单                     | `example.com`             |
 
-PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥不再来自部署配置：首次启动自动生成随机值写入数据库并始终以数据库为准，轮换请到「系统管理」页面。
+PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
 管理后台不能修改 PostgreSQL/GORM、缓存与任务队列、数据目录、Gin 监听地址和监听端口。
 
@@ -185,10 +185,9 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 关闭 `postgres.primary.persistence.enabled`，或同时将 `valkey.persistence.enabled` 置为 `false` 并清空 `valkey.persistence.size`，会让对应组件使用 `emptyDir`，Pod 重建会丢失数据。
 
 :::warning 升级内置组件
-0.0.39 起内置 PostgreSQL 由 Bitnami postgresql Chart 部署，数据目录格式与旧的手写 StatefulSet 不兼容：升级前删除旧的 StatefulSet 与 PVC
-`data-<release>-postgres-0`，升级后数据库重新初始化。旧 values 中的 `postgres.persistence.*`、`postgres.extraConfig`、`postgres.service.port`
-改为 `postgres.primary.persistence.*`、`postgres.primary.extendedConfiguration`、`postgres.service.ports.postgresql`；Valkey Chart 1.0 把
-`valkey.dataStorage.*` 与 `valkey.valkeyConfig` 改为 `valkey.persistence.*` 与 `valkey.extraConfig`。
+内置 PostgreSQL 由 Bitnami postgresql Chart 部署，数据目录格式与手写 StatefulSet 不兼容：从手写 StatefulSet 部署的实例需先删除该 StatefulSet 与 PVC
+`data-<release>-postgres-0`，升级后数据库重新初始化。内置 PostgreSQL 的存储、追加配置与服务端口分别使用 `postgres.primary.persistence.*`、
+`postgres.primary.extendedConfiguration`、`postgres.service.ports.postgresql`，Valkey 的存储与追加配置分别使用 `valkey.persistence.*` 与 `valkey.extraConfig`。
 :::
 
 ## 共享数据卷与镜像凭据
@@ -196,7 +195,7 @@ Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户
 - 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
 - `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
-- `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限。Chart 不再创建镜像仓库 Secret，该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
+- `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限，不创建镜像仓库 Secret。该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 
 ## Kubernetes 靶机配置
