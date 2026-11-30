@@ -1476,13 +1476,13 @@
             "purpose": "Injects environment variables into the container.",
             "usage": "One key and value per row; the key must be unique inside the service.",
             "condition": "Only applies to services that run as a normal container.",
-            "impact": "The variables are visible to the container process; flag values are injected separately by the platform."
+            "impact": "The variables are visible to the container process; a key starting with FLAG has its whole value replaced by the flag rendered for the team, any other key is left alone and registers no flag."
           },
           "volumes": {
             "purpose": "Writes a file into the container, usually to place a flag file.",
             "usage": "Give the mount path and the file content; the content accepts static{}, leet{} and uuid{}.",
             "condition": "Only applies to services that run as a normal container.",
-            "impact": "The file exists before the container starts and its content is rendered per team."
+            "impact": "The file exists before the container starts and its content is rendered per team; a virtual machine service mounts none of these files and registers no flag from them."
           },
           "declaredFlags": {
             "purpose": "Declares the flag that already exists in this challenge; only static flags are supported.",
@@ -1522,9 +1522,9 @@
           },
           "userData": {
             "purpose": "Provides the cloud-init configuration of the virtual machine.",
-            "usage": "Write the users, groups, write_files and ssh_authorized_keys of the guest.",
+            "usage": "Write the users, groups, write_files and ssh_authorized_keys of the guest; only the content of write_files accepts static{}, leet{} and uuid{}.",
             "condition": "Only applies to services that enabled x-isvm.",
-            "impact": "cloud-init runs on the first boot of the guest; the changes stay inside the guest and the platform cannot undo them."
+            "impact": "cloud-init runs on the first boot of the guest; the changes stay inside the guest and the platform cannot undo them; the password and key fields are not rendered."
           },
           "peers": {
             "purpose": "Declares the layer 3 connectivity between the subnets.",

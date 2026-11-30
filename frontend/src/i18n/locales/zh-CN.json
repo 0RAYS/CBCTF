@@ -1476,13 +1476,13 @@
             "purpose": "向容器注入环境变量。",
             "usage": "每行填写键和值，同一服务内键不能重复。",
             "condition": "只对以普通容器运行的服务生效。",
-            "impact": "变量对容器进程可见；Flag 取值由平台另行注入。"
+            "impact": "变量对容器进程可见；键以 FLAG 开头时整个值被平台按队伍渲染的 flag 覆盖，其它键不渲染，也不注册 flag。"
           },
           "volumes": {
             "purpose": "向容器写入文件，通常用于放置 Flag 文件。",
             "usage": "填写挂载路径和文件内容，内容支持 static{}、leet{} 与 uuid{}。",
             "condition": "只对以普通容器运行的服务生效。",
-            "impact": "文件在容器启动前就绪，内容按队伍渲染。"
+            "impact": "文件在容器启动前就绪，内容按队伍渲染；虚拟机服务不挂载这些文件，里面的 flag 也不注册。"
           },
           "declaredFlags": {
             "purpose": "向平台声明此题中存在的 flag，只支持静态 flag。",
@@ -1506,7 +1506,7 @@
             "purpose": "让该服务以 KubeVirt 虚拟机而不是容器运行。",
             "usage": "开启后需要配置固件、内存限额以及网段的 mac_address。",
             "condition": "只在 VPC 模式下可用；Pod 模式下平台会把它关掉。",
-            "impact": "服务变成带独立网卡和地址的虚拟机，端口、环境变量与 x-volumes 都不再生效。"
+            "impact": "服务变成带独立网卡和地址的虚拟机，端口、环境变量与 x-volumes 都不生效。"
           },
           "bootloader": {
             "purpose": "指定虚拟机的启动固件。",
@@ -1522,9 +1522,9 @@
           },
           "userData": {
             "purpose": "提供虚拟机的 cloud-init 配置。",
-            "usage": "填写客户机的 users、groups、write_files 与 ssh_authorized_keys。",
+            "usage": "填写客户机的 users、groups、write_files 与 ssh_authorized_keys；只有 write_files 的内容支持 static{}、leet{} 与 uuid{}。",
             "condition": "只对开启 x-isvm 的服务生效。",
-            "impact": "cloud-init 在客户机首次启动时执行，改动留在客户机内部，平台无法撤销。"
+            "impact": "cloud-init 在客户机首次启动时执行，改动留在客户机内部，平台无法撤销；密码与密钥字段不做渲染。"
           },
           "peers": {
             "purpose": "声明网段之间的三层互通。",
