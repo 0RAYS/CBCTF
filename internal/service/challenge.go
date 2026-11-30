@@ -397,17 +397,20 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		}
 		if cloudInit, ok := app.Extensions[model.XCloudInitExtension].(model.XCloudInit); ok {
 			containerTemplate.UserData = cloudInit.CloudConfig()
-			for _, writeFile := range cloudInit.WriteFiles {
-				for _, value := range extractFlagTemplates(writeFile.Content) {
-					flagOptions = append(flagOptions, model.ChallengeFlag{
-						Value: value,
-						Binding: model.FlagBinding{
-							PodKey:       podKey,
-							ContainerKey: containerKey,
-							Type:         model.CloudInitFileFlagBindingType,
-							Target:       writeFile.Path,
-						},
-					})
+			// cloud-init 只在虚拟机里执行,普通容器拿不到里面的文件,里面的 flag 不成立。
+			if containerTemplate.KubeVirt {
+				for _, writeFile := range cloudInit.WriteFiles {
+					for _, value := range extractFlagTemplates(writeFile.Content) {
+						flagOptions = append(flagOptions, model.ChallengeFlag{
+							Value: value,
+							Binding: model.FlagBinding{
+								PodKey:       podKey,
+								ContainerKey: containerKey,
+								Type:         model.CloudInitFileFlagBindingType,
+								Target:       writeFile.Path,
+							},
+						})
+					}
 				}
 			}
 		}
@@ -417,6 +420,10 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 					continue
 				}
 				containerTemplate.VolumeMounts = append(containerTemplate.VolumeMounts, volume)
+				// 虚拟机没有卷挂载,里面的 flag 不成立。
+				if containerTemplate.KubeVirt {
+					continue
+				}
 				for _, value := range extractFlagTemplates(volume.Content) {
 					flagOptions = append(flagOptions, model.ChallengeFlag{
 						Value: value,
@@ -454,17 +461,20 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 			Networks:     networks,
 			Containers:   []model.ChallengeContainerTemplate{containerTemplate},
 		})
-		for k, v := range app.Environment {
-			if strings.HasPrefix(k, model.EnvFlagPrefix) {
-				flagOptions = append(flagOptions, model.ChallengeFlag{
-					Value: *v,
-					Binding: model.FlagBinding{
-						PodKey:       podKey,
-						ContainerKey: containerKey,
-						Type:         model.EnvFlagBindingType,
-						Target:       k,
-					},
-				})
+		// 虚拟机没有环境变量,里面的 flag 不成立。
+		if !containerTemplate.KubeVirt {
+			for k, v := range app.Environment {
+				if strings.HasPrefix(k, model.EnvFlagPrefix) {
+					flagOptions = append(flagOptions, model.ChallengeFlag{
+						Value: *v,
+						Binding: model.FlagBinding{
+							PodKey:       podKey,
+							ContainerKey: containerKey,
+							Type:         model.EnvFlagBindingType,
+							Target:       k,
+						},
+					})
+				}
 			}
 		}
 	}
