@@ -7,6 +7,7 @@ import CRUDModalFooter from '@/components/common/CRUDModalFooter';
 import DeleteConfirmation from '@/components/common/DeleteConfirmation';
 import { createContest, deleteContest, getContestList, updateContestPicture } from '@/api/admin/contest';
 import { formatDateForInput } from '@/components/features/Admin/Contests/editor/contestForm.js';
+import { useRequestScope } from '@/hooks';
 import { useTranslation } from 'react-i18next';
 
 const CONTEST_DURATION_HOURS = 48;
@@ -36,24 +37,28 @@ function ContestsManagement() {
 
   const fileInputRef = useRef(null);
   const pageSize = 10;
+  const listScope = useRequestScope();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   const fetchContests = async () => {
+    const request = listScope.begin();
     setLoading(true);
     try {
       const response = await getContestList({
         limit: pageSize,
         offset: (currentPage - 1) * pageSize,
       });
+      if (!listScope.isCurrent(request)) return;
       if (response.code === 200) {
         setContests(response.data.contests);
         setTotalCount(response.data.count);
       }
     } catch (error) {
+      if (!listScope.isCurrent(request)) return;
       toast.danger({ description: error.message || t('admin.contests.toast.fetchFailed') });
     } finally {
-      setLoading(false);
+      if (listScope.isCurrent(request)) setLoading(false);
     }
   };
 

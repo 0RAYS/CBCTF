@@ -41,6 +41,16 @@ export function useRef(value) {
   return host.slots[index];
 }
 
+export function useCallback(callback, deps) {
+  const host = rendering;
+  const index = host.cursor++;
+  const previous = host.slots[index];
+  if (!previous || deps.some((dep, i) => !Object.is(dep, previous.deps[i]))) {
+    host.slots[index] = { deps, callback };
+  }
+  return host.slots[index].callback;
+}
+
 export function useEffectEvent(callback) {
   const host = rendering;
   const index = host.cursor++;

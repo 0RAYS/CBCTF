@@ -5,6 +5,7 @@ import AdminFiles from '@/components/features/Admin/AdminFiles';
 import { Modal, ModalFooter } from '@/components/common';
 import DeleteConfirmation from '@/components/common/DeleteConfirmation';
 import { batchDeleteFiles, downloadFile, getFileList, getFileUrl } from '@/api/admin/file.js';
+import { useRequestScope } from '@/hooks';
 import { useTranslation } from 'react-i18next';
 
 function FilesManagement() {
@@ -16,9 +17,11 @@ function FilesManagement() {
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [fileType, setFileType] = useState('file');
   const pageSize = 20;
+  const listScope = useRequestScope();
   const { t } = useTranslation();
 
   const fetchFiles = async () => {
+    const request = listScope.begin();
     setLoading(true);
     try {
       const response = await getFileList({
@@ -26,6 +29,7 @@ function FilesManagement() {
         offset: (currentPage - 1) * pageSize,
         type: fileType,
       });
+      if (!listScope.isCurrent(request)) return;
       if (response.code === 200) {
         const processedFiles = response.data.files.map((file) => ({
           id: file.id,
@@ -43,9 +47,10 @@ function FilesManagement() {
         setTotalCount(response.data.count);
       }
     } catch (error) {
+      if (!listScope.isCurrent(request)) return;
       toast.danger({ description: error.message || t('admin.files.toast.fetchFailed') });
     } finally {
-      setLoading(false);
+      if (listScope.isCurrent(request)) setLoading(false);
     }
   };
 

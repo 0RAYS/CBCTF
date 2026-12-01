@@ -18,7 +18,7 @@ import {
   updateChallenge,
   uploadChallengeFile,
 } from '@/api/admin/challenge';
-import { useDebounce } from '@/hooks';
+import { useDebounce, useRequestScope } from '@/hooks';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_CHALLENGE_CATEGORIES, mergeChallengeCategories } from '@/config/challenges';
 
@@ -41,6 +41,7 @@ function ChallengesManagement() {
   const [initDockerCompose, setInitDockerCompose] = useState([]);
   const fileInputRef = useRef(null);
   const uploadTargetRef = useRef(null);
+  const listScope = useRequestScope();
   const pageSize = 20;
   const { t } = useTranslation();
 
@@ -114,6 +115,7 @@ function ChallengesManagement() {
   };
 
   const fetchChallenges = async () => {
+    const request = listScope.begin();
     setLoading(true);
     try {
       const params = {
@@ -130,6 +132,7 @@ function ChallengesManagement() {
       }
 
       const response = await getChallengeList(params);
+      if (!listScope.isCurrent(request)) return;
       if (response.code === 200) {
         setInitDockerCompose(
           response.data.challenges.map((challenge) => {
@@ -140,11 +143,12 @@ function ChallengesManagement() {
         setTotalCount(response.data.count);
       }
     } catch (error) {
+      if (!listScope.isCurrent(request)) return;
       toast.danger({
         description: error.message || t('admin.challenge.toast.fetchListFailed'),
       });
     } finally {
-      setLoading(false);
+      if (listScope.isCurrent(request)) setLoading(false);
     }
   };
 

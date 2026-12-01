@@ -4,6 +4,7 @@ import { getOAuthProviderList } from '@/api/admin/oauth';
 import AdminOAuthProviders from '@/components/features/Admin/oauth/AdminOAuthProviders';
 import OAuthProviderDialog from '@/components/features/Admin/oauth/OAuthProviderDialog';
 import useProviderPicture from '@/components/features/Admin/oauth/useProviderPicture';
+import { useRequestScope } from '@/hooks';
 import { toast } from '@/utils/toast';
 
 export default function OAuthProvidersManagement() {
@@ -14,19 +15,23 @@ export default function OAuthProvidersManagement() {
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState(null);
   const pageSize = 20;
+  const listScope = useRequestScope();
 
   const fetchProviders = async () => {
+    const request = listScope.begin();
     setLoading(true);
     try {
       const response = await getOAuthProviderList({ limit: pageSize, offset: (currentPage - 1) * pageSize });
+      if (!listScope.isCurrent(request)) return;
       if (response.code === 200) {
         setProviders(response.data.providers);
         setTotalCount(response.data.count);
       }
     } catch (error) {
+      if (!listScope.isCurrent(request)) return;
       toast.danger({ description: error.message || t('admin.oauthProviders.toast.fetchFailed') });
     } finally {
-      setLoading(false);
+      if (listScope.isCurrent(request)) setLoading(false);
     }
   };
 
