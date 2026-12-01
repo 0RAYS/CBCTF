@@ -138,6 +138,20 @@ export function selectableTargetKeys(nodes, images, pullPolicy) {
   return unconfirmedTargetKeys(nodes, images);
 }
 
+// Pairs of nodes that do not hold the image yet.
+export function missingTargetKeys(nodes, images) {
+  return images.flatMap((image) =>
+    nodes.filter((node) => !node.images.includes(image)).map((node) => buildTargetKey(node.node, image))
+  );
+}
+
+// Pairs of nodes that hold an image the registry serves a different digest for.
+export function updatableTargetKeys(nodes, images) {
+  return images
+    .filter((image) => imageCoverage(nodes, image) === IMAGE_COVERAGE_UPDATABLE)
+    .flatMap((image) => nodes.map((node) => buildTargetKey(node.node, image)));
+}
+
 export function completedImageTargetKeys(targets, batch) {
   const completedNodes = new Set(
     batch.items.filter((item) => ['success', 'skipped'].includes(item.status)).map((item) => item.id)

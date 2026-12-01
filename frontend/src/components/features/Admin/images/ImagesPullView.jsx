@@ -72,6 +72,9 @@ export default function ImagesPullView({ scope, loading, onRefresh, ...props }) 
           onFilterChange={setFilterText}
           onTargetToggle={props.onTargetToggle}
           onToggleAllTargets={props.onToggleAllTargets}
+          onSelectMissingTargets={props.onSelectMissingTargets}
+          onSelectUpdatableTargets={props.onSelectUpdatableTargets}
+          onClearTargets={props.onClearTargets}
           onPullFromSelection={props.onPullFromSelection}
           submitting={props.submitting}
         />

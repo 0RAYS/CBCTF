@@ -667,6 +667,9 @@
           "deselectAllNodes": "Deselect All Nodes",
           "selectAllTargets": "Select All Pairs",
           "deselectAllTargets": "Deselect All Pairs",
+          "selectMissingImages": "Unpulled Images ({{count}})",
+          "selectUpdatableImages": "Updatable Images ({{count}})",
+          "clearTargets": "Clear Selection",
           "pullSelection": "Pull Selected Pairs ({{count}})",
           "pullManual": "Pull Manual Pairs ({{count}})"
         },
@@ -694,7 +697,9 @@
           "submitSuccess": "Image pull task submitted",
           "pullFailed": "Pull failed",
           "detectQueued": "Image detection submitted",
-          "detectFailed": "Failed to submit the image detection"
+          "detectFailed": "Failed to submit the image detection",
+          "noUpdatableImages": "No updatable image was detected",
+          "policySwitchedForUpdate": "Switched the pull policy to Always so outdated images are replaced"
         }
       },
       "teams": {

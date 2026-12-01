@@ -6,7 +6,9 @@ import {
   imageCoverage,
   IMAGE_COVERAGE_COLORS,
   imageState,
+  missingTargetKeys,
   selectableTargetKeys,
+  updatableTargetKeys,
 } from '@/components/features/Admin/images/imageModel';
 
 export default function ImageTargetSelection({
@@ -20,12 +22,17 @@ export default function ImageTargetSelection({
   onFilterChange,
   onTargetToggle,
   onToggleAllTargets,
+  onSelectMissingTargets,
+  onSelectUpdatableTargets,
+  onClearTargets,
   onPullFromSelection,
   submitting,
 }) {
   const { t } = useTranslation();
   const selectableKeys = new Set(selectableTargetKeys(nodes, targetImages, pullPolicy));
   const allTargetCount = selectableKeys.size;
+  const missingTargetCount = missingTargetKeys(nodes, targetImages).length;
+  const updatableTargetCount = updatableTargetKeys(nodes, targetImages).length;
 
   return (
     <Card variant="default" padding="md" animate className="flex h-full min-w-0 flex-col">
@@ -34,17 +41,46 @@ export default function ImageTargetSelection({
           <h2 className="text-lg font-mono text-neutral-50">{t(`${scopeKey}.selection.title`)}</h2>
           <p className="mt-2 text-sm font-mono text-neutral-400 leading-6">{t(`${scopeKey}.selection.subtitle`)}</p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onToggleAllTargets}
-          disabled={allTargetCount === 0}
-          className="min-w-fit shrink-0 whitespace-nowrap"
-        >
-          {allTargetCount > 0 && selectedTargetKeys.length === allTargetCount
-            ? t('admin.contests.imagesPull.actions.deselectAllTargets')
-            : t('admin.contests.imagesPull.actions.selectAllTargets')}
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggleAllTargets}
+            disabled={allTargetCount === 0}
+            className="min-w-fit shrink-0 whitespace-nowrap"
+          >
+            {allTargetCount > 0 && selectedTargetKeys.length === allTargetCount
+              ? t('admin.contests.imagesPull.actions.deselectAllTargets')
+              : t('admin.contests.imagesPull.actions.selectAllTargets')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onSelectMissingTargets}
+            disabled={missingTargetCount === 0}
+            className="min-w-fit shrink-0 whitespace-nowrap"
+          >
+            {t('admin.contests.imagesPull.actions.selectMissingImages', { count: missingTargetCount })}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onSelectUpdatableTargets}
+            disabled={updatableTargetCount === 0}
+            className="min-w-fit shrink-0 whitespace-nowrap"
+          >
+            {t('admin.contests.imagesPull.actions.selectUpdatableImages', { count: updatableTargetCount })}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClearTargets}
+            disabled={selectedTargetKeys.length === 0}
+            className="min-w-fit shrink-0 whitespace-nowrap"
+          >
+            {t('admin.contests.imagesPull.actions.clearTargets')}
+          </Button>
+        </div>
       </div>
       <div className="mb-4">
         <Input

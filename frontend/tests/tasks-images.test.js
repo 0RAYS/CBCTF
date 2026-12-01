@@ -25,6 +25,7 @@ import {
     IMAGE_COVERAGE_PRESENT,
     IMAGE_COVERAGE_UPDATABLE,
     imageState,
+    missingTargetKeys,
     normalizeNodes,
     normalizePayload,
     normalizeTargetImages,
@@ -34,6 +35,7 @@ import {
     selectedNodeNames,
     toggleDeselectedNode,
     unconfirmedTargetKeys,
+    updatableTargetKeys,
 } from '@/components/features/Admin/images/imageModel.js';
 
 test('partial warmup clears only submitted images on successfully queued nodes', () => {
@@ -295,4 +297,29 @@ test('the required image coverage separates missing, updatable and present image
     [IMAGE_COVERAGE_PRESENT]: 0,
     [IMAGE_COVERAGE_UPDATABLE]: 1,
   });
+});
+
+test('quick selection separates unpulled pairs from outdated copies', () => {
+  const nodes = normalizeNodes([
+    { node: 'node-a', images: ['old:v1'], missing: [], freshness: { 'old:v1': 'outdated' } },
+    { node: 'node-b', images: [], missing: ['old:v1'] },
+  ]);
+  assert.deepEqual(missingTargetKeys(nodes, ['old:v1', 'app:v1']).map(parseTargetKey), [
+    { node: 'node-b', image: 'old:v1' },
+    { node: 'node-a', image: 'app:v1' },
+    { node: 'node-b', image: 'app:v1' },
+  ]);
+  assert.deepEqual(updatableTargetKeys(nodes, ['old:v1', 'app:v1']), []);
+});
+
+test('quick selection of outdated copies covers every node holding the image', () => {
+  const nodes = normalizeNodes([
+    { node: 'node-a', images: ['old:v1'], missing: [], freshness: { 'old:v1': 'outdated' } },
+    { node: 'node-b', images: ['old:v1'], missing: [], freshness: { 'old:v1': 'outdated' } },
+  ]);
+  assert.deepEqual(updatableTargetKeys(nodes, ['old:v1', 'app:v1']).map(parseTargetKey), [
+    { node: 'node-a', image: 'old:v1' },
+    { node: 'node-b', image: 'old:v1' },
+  ]);
+  assert.deepEqual(missingTargetKeys(nodes, ['old:v1']), []);
 });

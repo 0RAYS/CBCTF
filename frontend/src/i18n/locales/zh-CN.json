@@ -667,6 +667,9 @@
           "deselectAllNodes": "取消全选节点",
           "selectAllTargets": "全选组合",
           "deselectAllTargets": "取消全选组合",
+          "selectMissingImages": "全部未拉取镜像 ({{count}})",
+          "selectUpdatableImages": "全部可更新镜像 ({{count}})",
+          "clearTargets": "清除选择",
           "pullSelection": "拉取所选组合 ({{count}})",
           "pullManual": "拉取手动组合 ({{count}})"
         },
@@ -694,7 +697,9 @@
           "submitSuccess": "镜像拉取任务已提交",
           "pullFailed": "拉取失败",
           "detectQueued": "已提交镜像检测",
-          "detectFailed": "提交镜像检测失败"
+          "detectFailed": "提交镜像检测失败",
+          "noUpdatableImages": "没有检测到可更新的镜像",
+          "policySwitchedForUpdate": "已切换为 Always 拉取策略，以便替换过期镜像"
         }
       },
       "teams": {

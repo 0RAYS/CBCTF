@@ -14,8 +14,10 @@ import {
   parseManualImages,
   parseTargetKey,
   completedImageTargetKeys,
+  missingTargetKeys,
   selectedNodeNames,
   toggleDeselectedNode,
+  updatableTargetKeys,
 } from '@/components/features/Admin/images/imageModel';
 
 const DETECT_POLL_INTERVAL = 2000;
@@ -145,6 +147,28 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
     }
   };
 
+  const handleSelectMissingTargets = () => {
+    setSelectedTargetKeys(missingTargetKeys(nodes, targetImages));
+  };
+
+  const handleSelectUpdatableTargets = () => {
+    const keys = updatableTargetKeys(nodes, targetImages);
+    if (keys.length === 0) {
+      toast.warning({ description: t('admin.contests.imagesPull.toast.noUpdatableImages') });
+      return;
+    }
+    // An outdated copy is only replaced when the pull policy ignores the local tag.
+    if (pullPolicy !== 'Always') {
+      setPullPolicy('Always');
+      toast.info({ description: t('admin.contests.imagesPull.toast.policySwitchedForUpdate') });
+    }
+    setSelectedTargetKeys(keys);
+  };
+
+  const handleClearTargets = () => {
+    setSelectedTargetKeys([]);
+  };
+
   const submitTargets = async (targets, emptyMessageKey, requireNodeSelection = false) => {
     if (requireNodeSelection && selectedNodes.length === 0) {
       toast.warning({ description: t('admin.contests.imagesPull.toast.nodeRequired') });
@@ -220,6 +244,9 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
         onDetect={handleDetect}
         onTargetToggle={handleTargetToggle}
         onToggleAllTargets={handleToggleAllTargets}
+        onSelectMissingTargets={handleSelectMissingTargets}
+        onSelectUpdatableTargets={handleSelectUpdatableTargets}
+        onClearTargets={handleClearTargets}
         onNodeToggle={handleNodeToggle}
         onToggleAllNodes={handleToggleAllNodes}
         onManualImagesChange={setManualImagesText}
