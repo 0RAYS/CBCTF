@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button, Pagination } from '@/components/common';
 import { List, StatusTag } from '@/components/common';
+import { getContestStatus } from '@/config/contest';
 import { useTranslation } from 'react-i18next';
 
 function AdminContests({
@@ -19,18 +20,8 @@ function AdminContests({
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'zh-CN' ? 'zh-CN' : 'en-US';
 
-  const getContestStatus = (contest) => {
-    const now = new Date().getTime() / 1000;
-    const start = new Date(contest.start).getTime() / 1000;
-    const end = start + contest.duration;
-
-    if (now < start) return 'upcoming';
-    if (now > end) return 'ended';
-    return contest.paused ? 'paused' : 'running';
-  };
-
   const getStatusTag = (status) => {
-    if (status === 'running') return { type: 'info', text: t('admin.contests.status.running') };
+    if (status === 'active') return { type: 'info', text: t('admin.contests.status.running') };
     if (status === 'upcoming') return { type: 'success', text: t('admin.contests.status.upcoming') };
     if (status === 'paused') return { type: 'warning', text: t('admin.contests.status.paused') };
     return { type: 'default', text: t('admin.contests.status.ended') };

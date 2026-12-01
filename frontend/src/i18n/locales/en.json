@@ -871,6 +871,7 @@
         "status": {
           "upcoming": "Upcoming",
           "active": "Active",
+          "paused": "Paused",
           "ended": "Ended"
         },
         "actions": {

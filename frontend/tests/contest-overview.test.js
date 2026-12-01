@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {transformContestData} from '@/components/features/CTFGame/OverView/contestModel.js';
-import {DEFAULT_CONTEST_IMAGE} from '@/config/contest.js';
+import {DEFAULT_CONTEST_IMAGE, getContestStatus} from '@/config/contest.js';
 
 const contest = Object.freeze({
   prefix: 'CTF',
@@ -85,4 +85,13 @@ test('a paused contest reports the paused status and the server end time', () =>
   const result = transformContestData(input);
   assert.equal(result.status, 'paused');
   assert.equal(result.endTime, '2024-01-01T09:00:00.000Z');
+});
+
+test('the contest status covers the time window and the paused state', () => {
+  const now = new Date('2024-01-01T10:00:00Z').getTime();
+  assert.equal(getContestStatus({ start: '2024-01-01T09:30:00Z', duration: 3600 }, now), 'active');
+  assert.equal(getContestStatus({ start: '2024-01-01T11:00:00Z', duration: 3600 }, now), 'upcoming');
+  assert.equal(getContestStatus({ start: '2024-01-01T08:00:00Z', duration: 3600 }, now), 'ended');
+  // A paused contest keeps its clock until it is resumed, so it never ends.
+  assert.equal(getContestStatus({ start: '2024-01-01T08:00:00Z', duration: 3600, paused: true }, now), 'paused');
 });

@@ -24,7 +24,7 @@ export function createContestDraft(data) {
     title: data.name,
     description: data.description,
     image: data.picture,
-    status: getContestStatus(data.start, data.duration),
+    status: getContestStatus(data),
     startTime: data.start,
     endTime: getContestTimeRange(data.start, data.duration).endTime,
     participants: data.users,

@@ -23,7 +23,7 @@ function ContestLayout() {
     getContestInfo(contestId).then((res) => {
       if (res.code === 200) {
         const contest = res.data;
-        setContestStatus(contest.paused ? 'paused' : getContestStatus(contest.start, contest.duration));
+        setContestStatus(getContestStatus(contest));
         setContestPicture(contest.picture || '');
         setLeaderboardHidden(!!contest.leaderboard_hidden);
       }

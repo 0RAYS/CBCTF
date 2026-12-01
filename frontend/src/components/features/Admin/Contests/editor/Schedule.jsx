@@ -10,7 +10,7 @@ export default function Schedule({ contest, onChange, errors }) {
         label={t('admin.contests.editor.labels.status')}
         value={contest.status}
         disabled
-        options={['upcoming', 'active', 'ended'].map((status) => ({
+        options={['upcoming', 'active', 'paused', 'ended'].map((status) => ({
           value: status,
           label: t(`admin.contests.editor.status.${status}`),
         }))}

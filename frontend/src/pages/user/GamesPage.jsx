@@ -20,7 +20,7 @@ const transformContestData = (contests) => {
       id: contest.id,
       title: `${contest.prefix} ${contest.name}`,
       description: contest.description,
-      status: contest.paused ? 'paused' : getContestStatus(contest.start, contest.duration),
+      status: getContestStatus(contest),
       startTime,
       // The server reports the effective end, which moves while the contest is paused.
       endTime: contest.end ? new Date(contest.end).toISOString() : endTime,

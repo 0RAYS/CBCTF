@@ -22,7 +22,7 @@ function ContestWriteups({ contestId }) {
         if (!active) return;
         if (response.code === 200) {
           const contest = response.data;
-          if (getContestStatus(contest.start, contest.duration) === 'upcoming') {
+          if (getContestStatus(contest) === 'upcoming') {
             navigate(`/contests/${contestId}/challenges`, { replace: true });
             return;
           }
