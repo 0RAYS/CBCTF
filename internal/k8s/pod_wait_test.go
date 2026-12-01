@@ -9,7 +9,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/watch"
-	clientfeatures "k8s.io/client-go/features"
+	"k8s.io/client-go/features"
 	clientfeaturestesting "k8s.io/client-go/features/testing"
 	"k8s.io/client-go/kubernetes/fake"
 	ktesting "k8s.io/client-go/testing"
@@ -75,7 +75,7 @@ func TestPodStartupComplete(t *testing.T) {
 
 func useFakePods(t *testing.T, pods ...*corev1.Pod) *fake.Clientset {
 	t.Helper()
-	clientfeaturestesting.SetFeatureDuringTest(t, clientfeatures.WatchListClient, false)
+	clientfeaturestesting.SetFeatureDuringTest(t, features.WatchListClient, false)
 	previous, namespace := kubeClient, globalNamespace
 	client := fake.NewClientset()
 	kubeClient, globalNamespace = client, "test"

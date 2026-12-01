@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 
 	"CBCTF/internal/model"
 )
@@ -110,28 +110,28 @@ func (f *detectionCacheFake) stored() string {
 	return f.value
 }
 
-func (f *detectionCacheFake) DialHook(next goredis.DialHook) goredis.DialHook { return next }
+func (f *detectionCacheFake) DialHook(next redis.DialHook) redis.DialHook { return next }
 
-func (f *detectionCacheFake) ProcessHook(next goredis.ProcessHook) goredis.ProcessHook {
-	return func(ctx context.Context, cmd goredis.Cmder) error {
+func (f *detectionCacheFake) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
 		switch cmd.Name() {
 		case "watch", "unwatch":
-			cmd.(*goredis.StatusCmd).SetVal("OK")
+			cmd.(*redis.StatusCmd).SetVal("OK")
 		case "get":
 			f.mu.Lock()
 			value := f.value
 			f.mu.Unlock()
 			if value == "" {
-				return goredis.Nil
+				return redis.Nil
 			}
-			cmd.(*goredis.StringCmd).SetVal(value)
+			cmd.(*redis.StringCmd).SetVal(value)
 		}
 		return nil
 	}
 }
 
-func (f *detectionCacheFake) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
-	return func(ctx context.Context, cmds []goredis.Cmder) error {
+func (f *detectionCacheFake) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return func(ctx context.Context, cmds []redis.Cmder) error {
 		value := ""
 		for _, cmd := range cmds {
 			if cmd.Name() != "set" {
@@ -150,7 +150,7 @@ func (f *detectionCacheFake) ProcessPipelineHook(next goredis.ProcessPipelineHoo
 			f.aborts--
 			// Another writer changed the cache between the read and the write.
 			f.value = f.pending
-			return goredis.TxFailedErr
+			return redis.TxFailedErr
 		}
 		f.value = value
 		f.writes++
@@ -162,7 +162,7 @@ func newDetectionCacheFake(t *testing.T) *detectionCacheFake {
 	t.Helper()
 	previous := RDB
 	fake := &detectionCacheFake{}
-	RDB = goredis.NewClient(&goredis.Options{})
+	RDB = redis.NewClient(&redis.Options{})
 	RDB.AddHook(fake)
 	t.Cleanup(func() { _ = RDB.Close(); RDB = previous })
 	return fake

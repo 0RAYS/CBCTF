@@ -7,30 +7,30 @@ import (
 	"testing"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
 
 	"CBCTF/internal/log"
 )
 
 type logWriteHook struct {
-	commands []goredis.Cmder
+	commands []redis.Cmder
 }
 
-func (h *logWriteHook) DialHook(next goredis.DialHook) goredis.DialHook { return next }
-func (h *logWriteHook) ProcessPipelineHook(_ goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
-	return func(_ context.Context, cmds []goredis.Cmder) error {
+func (h *logWriteHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (h *logWriteHook) ProcessPipelineHook(_ redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return func(_ context.Context, cmds []redis.Cmder) error {
 		h.commands = append(h.commands, cmds...)
 		return nil
 	}
 }
-func (h *logWriteHook) ProcessHook(_ goredis.ProcessHook) goredis.ProcessHook {
-	return func(_ context.Context, _ goredis.Cmder) error { return nil }
+func (h *logWriteHook) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
+	return func(_ context.Context, _ redis.Cmder) error { return nil }
 }
 
 func TestLogHookWritesToLevelBucket(t *testing.T) {
 	oldClient, oldLogger := RDB, log.Logger
-	client := goredis.NewClient(&goredis.Options{})
+	client := redis.NewClient(&redis.Options{})
 	writer := &logWriteHook{}
 	client.AddHook(writer)
 	RDB = client
@@ -58,7 +58,7 @@ func TestLogHookWritesToLevelBucket(t *testing.T) {
 	}
 }
 
-func commandArgs(cmd goredis.Cmder) []string {
+func commandArgs(cmd redis.Cmder) []string {
 	args := cmd.Args()
 	out := make([]string, 0, len(args))
 	for _, arg := range args {
@@ -69,7 +69,7 @@ func commandArgs(cmd goredis.Cmder) []string {
 
 func TestInstallLogHookKeepsSingleMirrorAcrossRestarts(t *testing.T) {
 	oldClient, oldLogger := RDB, log.Logger
-	client := goredis.NewClient(&goredis.Options{})
+	client := redis.NewClient(&redis.Options{})
 	writer := &logWriteHook{}
 	client.AddHook(writer)
 	RDB = client
@@ -139,12 +139,12 @@ func TestLogBucketsSelectRequestedLevelOnly(t *testing.T) {
 }
 
 func TestMergeLogEntriesOrdersByTimestamp(t *testing.T) {
-	newest := goredis.NewZSliceCmd(context.Background())
-	newest.SetVal([]goredis.Z{{Score: 30, Member: `{"line":"newest"}`}})
-	older := goredis.NewZSliceCmd(context.Background())
-	older.SetVal([]goredis.Z{{Score: 10, Member: `{"line":"older"}`}, {Score: 20, Member: `{"line":"middle"}`}})
+	newest := redis.NewZSliceCmd(context.Background())
+	newest.SetVal([]redis.Z{{Score: 30, Member: `{"line":"newest"}`}})
+	older := redis.NewZSliceCmd(context.Background())
+	older.SetVal([]redis.Z{{Score: 10, Member: `{"line":"older"}`}, {Score: 20, Member: `{"line":"middle"}`}})
 
-	entries := mergeLogEntries([]*goredis.ZSliceCmd{newest, older})
+	entries := mergeLogEntries([]*redis.ZSliceCmd{newest, older})
 	if len(entries) != 3 {
 		t.Fatalf("entries = %d, want 3", len(entries))
 	}

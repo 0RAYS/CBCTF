@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 
 	"CBCTF/internal/model"
 )
@@ -15,18 +15,18 @@ type rankingSnapshotHook struct {
 	commands []string
 }
 
-func (*rankingSnapshotHook) DialHook(next goredis.DialHook) goredis.DialHook { return next }
-func (*rankingSnapshotHook) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
+func (*rankingSnapshotHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (*rankingSnapshotHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
 	return next
 }
-func (h *rankingSnapshotHook) ProcessHook(_ goredis.ProcessHook) goredis.ProcessHook {
-	return func(_ context.Context, cmd goredis.Cmder) error {
+func (h *rankingSnapshotHook) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
+	return func(_ context.Context, cmd redis.Cmder) error {
 		h.commands = append(h.commands, cmd.Name())
 		if cmd.Name() == "set" {
 			h.payload = cmd.Args()[2].([]byte)
-			cmd.(*goredis.StatusCmd).SetVal("OK")
+			cmd.(*redis.StatusCmd).SetVal("OK")
 		} else {
-			cmd.(*goredis.StringCmd).SetVal(string(h.payload))
+			cmd.(*redis.StringCmd).SetVal(string(h.payload))
 		}
 		return nil
 	}
@@ -34,7 +34,7 @@ func (h *rankingSnapshotHook) ProcessHook(_ goredis.ProcessHook) goredis.Process
 
 func TestRankingSnapshotPreservesDatabaseOrderAndEmptyLists(t *testing.T) {
 	old := RDB
-	client := goredis.NewClient(&goredis.Options{})
+	client := redis.NewClient(&redis.Options{})
 	RDB = client
 	t.Cleanup(func() { RDB = old; _ = client.Close() })
 	hook := &rankingSnapshotHook{}

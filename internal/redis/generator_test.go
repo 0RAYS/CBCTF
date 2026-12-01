@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
@@ -40,7 +40,7 @@ func TestGeneratorLeaseIntegration(t *testing.T) {
 	}
 	log.Init()
 	previous := RDB
-	RDB = goredis.NewClient(&goredis.Options{Addr: addr})
+	RDB = redis.NewClient(&redis.Options{Addr: addr})
 	t.Cleanup(func() { _ = RDB.Close(); RDB = previous })
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

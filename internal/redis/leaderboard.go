@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 	"github.com/vmihailenco/msgpack/v5"
 
 	"CBCTF/internal/i18n"
@@ -34,7 +34,7 @@ func readRanking[T any](ctx context.Context, key string) ([]T, model.RetVal) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	data, err := RDB.Get(ctx, key).Bytes()
-	if errors.Is(err, goredis.Nil) {
+	if errors.Is(err, redis.Nil) {
 		return nil, model.FailRetVal(i18n.Redis.NotFound, "Cache", key, nil)
 	}
 	var items []T

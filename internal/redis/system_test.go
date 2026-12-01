@@ -6,24 +6,24 @@ import (
 
 	"CBCTF/internal/log"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 )
 
 type metricsReadHook struct{}
 
-func (metricsReadHook) DialHook(next goredis.DialHook) goredis.DialHook { return next }
-func (metricsReadHook) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
+func (metricsReadHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (metricsReadHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
 	return next
 }
-func (metricsReadHook) ProcessHook(_ goredis.ProcessHook) goredis.ProcessHook {
-	return func(_ context.Context, cmd goredis.Cmder) error {
-		cmd.(*goredis.StringSliceCmd).SetVal([]string{`{"timestamp":"first","cpu":1}`, `broken`, `{"timestamp":"last","cpu":2}`})
+func (metricsReadHook) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
+	return func(_ context.Context, cmd redis.Cmder) error {
+		cmd.(*redis.StringSliceCmd).SetVal([]string{`{"timestamp":"first","cpu":1}`, `broken`, `{"timestamp":"last","cpu":2}`})
 		return nil
 	}
 }
 func TestMetricDecodeFailureDoesNotTruncateLaterSamples(t *testing.T) {
 	old, oldLogger := RDB, log.Logger
-	client := goredis.NewClient(&goredis.Options{})
+	client := redis.NewClient(&redis.Options{})
 	client.AddHook(metricsReadHook{})
 	RDB = client
 	log.Init()

@@ -6,7 +6,7 @@ import (
 	"CBCTF/internal/config"
 	"CBCTF/internal/db"
 
-	prom "github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 func TestUnavailableDatabaseEmitsFailureNotZeroBusinessMetrics(t *testing.T) {
@@ -14,7 +14,7 @@ func TestUnavailableDatabaseEmitsFailureNotZeroBusinessMetrics(t *testing.T) {
 	db.DB = nil
 	config.Env = &config.Config{}
 	t.Cleanup(func() { db.DB, config.Env = oldDB, oldConfig })
-	registry := prom.NewRegistry()
+	registry := prometheus.NewRegistry()
 	registry.MustRegister(NewCTFCollector(), NewPostgresCollector())
 	metrics, err := registry.Gather()
 	if err != nil {

@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"CBCTF/internal/config"
-	p "CBCTF/internal/prometheus"
+	"CBCTF/internal/prometheus"
 )
 
 func TestMetricsEndpointExposesRegisteredMetrics(t *testing.T) {
@@ -23,8 +23,8 @@ func TestMetricsEndpointExposesRegisteredMetrics(t *testing.T) {
 	RegisterMetricsRouter(router)
 
 	// Counter vectors only appear in the exposition once they hold a child.
-	p.HttpRequestsTotal.WithLabelValues("GET", "/login", "200", "2xx").Inc()
-	p.TaskQueueDepth.WithLabelValues("tasks:victim:start", "pending").Set(3)
+	prometheus.HttpRequestsTotal.WithLabelValues("GET", "/login", "200", "2xx").Inc()
+	prometheus.TaskQueueDepth.WithLabelValues("tasks:victim:start", "pending").Set(3)
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/metrics", nil)

@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/gopacket/gopacket/layers"
-	pp "github.com/pires/go-proxyproto"
+	"github.com/pires/go-proxyproto"
 )
 
 func TestAnalysisSplitFlagAndKnownValue(t *testing.T) {
@@ -121,7 +121,7 @@ func TestSplitProxyHeader(t *testing.T) {
 
 func TestProxyV2LoopbackAndUntrustedHeader(t *testing.T) {
 	var header bytes.Buffer
-	_, err := pp.HeaderProxyFromAddrs(2, &net.TCPAddr{IP: net.ParseIP("2606:4700::1111"), Port: 12345}, &net.TCPAddr{IP: net.ParseIP("2606:4700::2222"), Port: 80}).WriteTo(&header)
+	_, err := proxyproto.HeaderProxyFromAddrs(2, &net.TCPAddr{IP: net.ParseIP("2606:4700::1111"), Port: 12345}, &net.TCPAddr{IP: net.ParseIP("2606:4700::2222"), Port: 80}).WriteTo(&header)
 	if err != nil {
 		t.Fatal(err)
 	}

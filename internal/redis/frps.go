@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
@@ -122,7 +122,7 @@ func UnlockFrpsPort(host string, port int32, protocol string) model.RetVal {
 // expected 的结构为 host -> protocol -> ports；未出现在 expected 中的 frps:*:* 键会被删除。
 func FrpsRevision(ctx context.Context) (string, model.RetVal) {
 	value, err := RDB.Get(ctx, frpsRevisionKey).Result()
-	if errors.Is(err, goredis.Nil) {
+	if errors.Is(err, redis.Nil) {
 		return "0", model.SuccessRetVal()
 	}
 	if err != nil {

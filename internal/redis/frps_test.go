@@ -7,7 +7,7 @@ import (
 
 	"CBCTF/internal/log"
 
-	goredis "github.com/redis/go-redis/v9"
+	"github.com/redis/go-redis/v9"
 )
 
 type frpsSnapshotHook struct {
@@ -17,9 +17,9 @@ type frpsSnapshotHook struct {
 	destructive   bool
 }
 
-func (*frpsSnapshotHook) DialHook(next goredis.DialHook) goredis.DialHook { return next }
-func (h *frpsSnapshotHook) ProcessPipelineHook(_ goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
-	return func(_ context.Context, cmds []goredis.Cmder) error {
+func (*frpsSnapshotHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (h *frpsSnapshotHook) ProcessPipelineHook(_ redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return func(_ context.Context, cmds []redis.Cmder) error {
 		for _, cmd := range cmds {
 			if cmd.Name() == "del" {
 				h.destructive = true
@@ -31,14 +31,14 @@ func (h *frpsSnapshotHook) ProcessPipelineHook(_ goredis.ProcessPipelineHook) go
 		return nil
 	}
 }
-func (h *frpsSnapshotHook) ProcessHook(_ goredis.ProcessHook) goredis.ProcessHook {
-	return func(_ context.Context, cmd goredis.Cmder) error {
+func (h *frpsSnapshotHook) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
+	return func(_ context.Context, cmd redis.Cmder) error {
 		switch cmd.Name() {
 		case "scan":
-			cmd.(*goredis.ScanCmd).SetVal([]string{"frps:host:tcp", "frps:stale:tcp"}, 0)
+			cmd.(*redis.ScanCmd).SetVal([]string{"frps:host:tcp", "frps:stale:tcp"}, 0)
 		case "eval":
 			h.published = true
-			cmd.(*goredis.Cmd).SetVal(h.publishResult)
+			cmd.(*redis.Cmd).SetVal(h.publishResult)
 		case "del":
 			h.destructive = true
 		}
@@ -48,7 +48,7 @@ func (h *frpsSnapshotHook) ProcessHook(_ goredis.ProcessHook) goredis.ProcessHoo
 
 func TestFrpsStagingFailureKeepsExistingReservations(t *testing.T) {
 	old := RDB
-	client := goredis.NewClient(&goredis.Options{})
+	client := redis.NewClient(&redis.Options{})
 	RDB = client
 	t.Cleanup(func() { RDB = old; _ = client.Close() })
 	hook := &frpsSnapshotHook{failStage: true}
@@ -64,7 +64,7 @@ func TestFrpsConcurrentAllocationDefersSnapshot(t *testing.T) {
 	log.Init()
 	t.Cleanup(func() { log.Logger = oldLogger })
 	old := RDB
-	client := goredis.NewClient(&goredis.Options{})
+	client := redis.NewClient(&redis.Options{})
 	RDB = client
 	t.Cleanup(func() { RDB = old; _ = client.Close() })
 	hook := &frpsSnapshotHook{publishResult: 0}

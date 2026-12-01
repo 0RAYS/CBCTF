@@ -10,7 +10,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"
-	gormLogger "gorm.io/gorm/logger"
+	"gorm.io/gorm/logger"
 	"gorm.io/gorm/utils"
 )
 
@@ -31,7 +31,7 @@ type Config struct {
 	LogLevel                  Level
 }
 
-func NewGormLogger(config Config) gormLogger.Interface {
+func NewGormLogger(config Config) logger.Interface {
 	const (
 		infoStr = "%s\n[info] "
 		warnStr = "%s\n[warn] "
@@ -53,7 +53,7 @@ type gormTraceLogger struct {
 	infoStr, warnStr, errStr string
 }
 
-func (l *gormTraceLogger) LogMode(level gormLogger.LogLevel) gormLogger.Interface {
+func (l *gormTraceLogger) LogMode(level logger.LogLevel) logger.Interface {
 	l.LogLevel = Level(level)
 	return l
 }

@@ -18,7 +18,7 @@ import (
 	"github.com/gopacket/gopacket"
 	"github.com/gopacket/gopacket/layers"
 	"github.com/gopacket/gopacket/pcapgo"
-	pp "github.com/pires/go-proxyproto"
+	"github.com/pires/go-proxyproto"
 )
 
 type Connection struct {
@@ -204,7 +204,7 @@ func extractTrafficConnection(packet gopacket.Packet, processLookup trafficProce
 		connection.RST = tcp.RST
 	}
 	if transport := packet.TransportLayer(); transport != nil {
-		if header, readErr := pp.Read(bufio.NewReader(bytes.NewReader(transport.LayerPayload()))); readErr == nil && header.SourceAddr != nil && header.DestinationAddr != nil {
+		if header, readErr := proxyproto.Read(bufio.NewReader(bytes.NewReader(transport.LayerPayload()))); readErr == nil && header.SourceAddr != nil && header.DestinationAddr != nil {
 			srcIP, _, srcErr := net.SplitHostPort(header.SourceAddr.String())
 			if srcErr == nil {
 				// Preserve the captured network endpoints for internal topology.
@@ -722,7 +722,7 @@ func extractFrpcProxyAccesses(ctx context.Context, path string, proxyPorts map[u
 	accesses := make([]Access, 0)
 	warnings := make(map[string]bool)
 	consume := func(data []byte, evidence Evidence) {
-		header, err := pp.Read(bufio.NewReader(bytes.NewReader(data)))
+		header, err := proxyproto.Read(bufio.NewReader(bytes.NewReader(data)))
 		if err != nil {
 			if bytes.HasPrefix(data, []byte("PROXY ")) || bytes.HasPrefix(data, []byte("\r\n\r\n")) {
 				warnings["proxy_header_incomplete"] = true
