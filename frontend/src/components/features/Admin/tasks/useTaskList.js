@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getLiveTasks } from '@/api/admin/task';
 import { toast } from '@/utils/toast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { startVisiblePolling } from '@/utils/visiblePolling.js';
@@ -12,7 +11,8 @@ import {
   taskQueryReducer,
 } from '@/components/features/Admin/tasks/taskModel';
 
-export default function useLiveTasks(active) {
+// The history and the live tab share the query, the request path and the payload shape.
+export default function useTaskList(active, { fetchTasks, errorKey, poll = false }) {
   const { t } = useTranslation();
   const [query, dispatch] = useReducer(taskQueryReducer, undefined, createTaskQuery);
   const [data, setData] = useState(() => normalizeTaskPayload());
@@ -25,7 +25,7 @@ export default function useLiveTasks(active) {
   // 轮询刷新不会清空表格
   const loading = active && loadedQuery !== requestQuery;
   const reportError = useEffectEvent((error) => {
-    toast.danger({ description: error.message || t('admin.tasks.toast.fetchLiveFailed') });
+    toast.danger({ description: error.message || t(errorKey) });
   });
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function useLiveTasks(active) {
       if (!current) return;
       pending.current = true;
       try {
-        const response = await getLiveTasks(taskQueryParams(requestQuery));
+        const response = await fetchTasks(taskQueryParams(requestQuery));
         if (current && response.code === 200) setData(normalizeTaskPayload(response.data));
       } catch (error) {
         if (current) reportError(error);
@@ -51,15 +51,16 @@ export default function useLiveTasks(active) {
       current = false;
       pending.current = false;
     };
-  }, [active, requestQuery, revision]);
+  }, [active, fetchTasks, requestQuery, revision]);
 
   useEffect(() => {
+    if (!poll) return undefined;
     const delay = livePollingDelay(active, refreshInterval);
-    if (delay === null) return;
+    if (delay === null) return undefined;
     return startVisiblePolling(() => {
       if (!pending.current) refresh();
     }, delay);
-  }, [active, refreshInterval]);
+  }, [poll, active, refreshInterval]);
 
   return { ...data, query, dispatch, refresh, refreshInterval, setRefreshInterval, loading };
 }

@@ -3,15 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/common';
 import TaskFilters from '@/components/features/Admin/tasks/TaskFilters';
 import TaskTable from '@/components/features/Admin/tasks/TaskTable';
-import useHistoryTasks from '@/components/features/Admin/tasks/useHistoryTasks';
-import useLiveTasks from '@/components/features/Admin/tasks/useLiveTasks';
+import useTaskList from '@/components/features/Admin/tasks/useTaskList';
+import { getLiveTasks, getTaskHistory } from '@/api/admin/task';
 
 export default function TasksPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState('history');
   // Keep both queries mounted so switching tabs preserves each filter and page.
-  const history = useHistoryTasks(tab === 'history');
-  const live = useLiveTasks(tab === 'live');
+  const history = useTaskList(tab === 'history', {
+    fetchTasks: getTaskHistory,
+    errorKey: 'admin.tasks.toast.fetchHistoryFailed',
+  });
+  const live = useTaskList(tab === 'live', {
+    fetchTasks: getLiveTasks,
+    errorKey: 'admin.tasks.toast.fetchLiveFailed',
+    poll: true,
+  });
   const state = tab === 'history' ? history : live;
 
   return (
