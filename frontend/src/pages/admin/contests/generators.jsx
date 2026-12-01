@@ -24,5 +24,5 @@ export default function ContestGenerators() {
   };
 
   // key 随 contestId 变化重新挂载 GeneratorManagement
-  return <GeneratorManagement key={contestId} api={api} />;
+  return <GeneratorManagement key={contestId} api={api} contestId={contestId} />;
 }

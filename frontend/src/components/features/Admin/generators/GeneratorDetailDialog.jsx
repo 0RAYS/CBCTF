@@ -1,13 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common';
+import PodDiagnostics from '@/components/features/Admin/workloads/PodDiagnostics';
 import RunLogPanel from '@/components/features/Admin/workloads/RunLogPanel';
+import RunStatusBadge from '@/components/features/Admin/workloads/RunStatusBadge';
 import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
 import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
+import useWorkloadStatus from '@/components/features/Admin/workloads/useWorkloadStatus';
 import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 
-/** 生成器详情对话框,展示单个生成器实例的镜像、题目归属与生成统计。 */
-export default function GeneratorDetailDialog({ generator, onClose, loadRunLogs, runLogRoute, text, t }) {
+/** 生成器详情对话框,展示单个生成器实例的镜像、题目归属、生成统计与 Kubernetes 资源状态。 */
+export default function GeneratorDetailDialog({ generator, onClose, loadStatus, loadRunLogs, runLogRoute, text, t }) {
   const { i18n } = useTranslation();
+  const status = useWorkloadStatus(generator?.id, loadStatus);
   const canReadLogs = useRunLogAccess(runLogRoute);
   const { logs } = useRunLogs({
     fetchLogs: () => loadRunLogs?.(generator?.id),
@@ -33,12 +37,7 @@ export default function GeneratorDetailDialog({ generator, onClose, loadRunLogs,
     <Modal isOpen={!!generator} onClose={onClose} title={text('detail.title', { id: generator.id })} size="lg">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span
-            className="inline-block px-2 py-0.5 rounded border border-geek-400/30 bg-geek-400/10 text-geek-400 text-xs font-mono"
-            title={t(`admin.generators.status.${generator.status}`, generator.status)}
-          >
-            {t(`admin.generators.status.${generator.status}`, generator.status)}
-          </span>
+          <RunStatusBadge status={generator.status} label={text(`status.${generator.status}`, generator.status)} />
           <span className="text-xs font-mono text-neutral-400 break-all">
             {text('detail.image')}: {generator.image || '-'}
           </span>
@@ -52,6 +51,8 @@ export default function GeneratorDetailDialog({ generator, onClose, loadRunLogs,
             </div>
           ))}
         </dl>
+
+        <PodDiagnostics {...status} />
 
         {canReadLogs && (
           <RunLogPanel

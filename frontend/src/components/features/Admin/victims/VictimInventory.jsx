@@ -8,7 +8,6 @@ import { VictimStats } from '@/components/features/Admin/victims/VictimStats';
 import { VictimTable } from '@/components/features/Admin/victims/VictimTable';
 import VictimStopDialog from '@/components/features/Admin/victims/VictimStopDialog';
 import VictimLogDialog from '@/components/features/Admin/victims/VictimLogDialog';
-import VictimStatusBadge from '@/components/features/Admin/victims/VictimStatusBadge';
 import VictimDetailDialog from '@/components/features/Admin/victims/VictimDetailDialog';
 import useVictimList from '@/components/features/Admin/victims/useVictimList';
 import { isVictimStoppable } from '@/components/features/Admin/victims/victimPayload';
@@ -99,7 +98,6 @@ export default function VictimInventory({ scope, renderQuickActions }) {
         formatTime={formatTime}
         formatRemaining={formatRemaining}
         getContainerStatusStyle={getContainerStatusStyle}
-        VictimStatusBadge={VictimStatusBadge}
       />
       <VictimStopDialog
         t={t}

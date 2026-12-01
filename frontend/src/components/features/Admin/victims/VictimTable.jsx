@@ -7,6 +7,7 @@ import useContextMenu from '@/components/common/useContextMenu';
 import RowActions from '@/components/common/RowActions';
 import TruncatedText from '@/components/common/TruncatedText';
 import { CHECKBOX_INPUT_CLASS } from '@/components/common/Checkbox';
+import RunStatusBadge from '@/components/features/Admin/workloads/RunStatusBadge';
 import { VICTIM_MODES, victimMode, victimModeStyle } from '@/components/features/Admin/victims/victimMode';
 
 const CHECKBOX_WIDTH = 48;
@@ -41,7 +42,6 @@ export function VictimTable({
   formatTime,
   formatRemaining,
   getContainerStatusStyle,
-  VictimStatusBadge,
 }) {
   const stoppableCount = containers.filter(isVictimStoppable).length;
   const columnWidths = [80, ...(!contestId ? [100] : []), 180, 180, 180, 256, 176, 136, 136];
@@ -231,7 +231,10 @@ export function VictimTable({
                     </td>
                     <TableCell>{formatTime(container.start)}</TableCell>
                     <td className="p-4 whitespace-nowrap">
-                      <VictimStatusBadge status={container.status} t={t} translationKey={translationKey} />
+                      <RunStatusBadge
+                        status={container.status}
+                        label={t(`${translationKey}.statusBadge.${container.status}`, container.status)}
+                      />
                     </td>
                     <td className="p-4 text-neutral-300 font-mono whitespace-nowrap">
                       <TruncatedText

@@ -1254,18 +1254,33 @@
       "selectChallenges": "选择要启动生成器的题目",
       "startSelected": "启动所选",
       "showDeleted": "显示已删除",
-      "columns": {
-        "id": "ID",
-        "name": "Pod 名称",
-        "image": "镜像",
-        "contestId": "比赛 ID",
-        "challengeId": "题目",
-        "success": "成功次数",
-        "successLast": "最后成功",
-        "failure": "失败次数",
-        "failureLast": "最后失败",
-        "status": "状态",
-        "actions": "操作"
+      "page": {
+        "subtitle": "查看并停止运行中的生成器"
+      },
+      "table": {
+        "title": "生成器",
+        "total": "(共 {{count}} 个生成器)",
+        "empty": "暂无生成器数据",
+        "columns": {
+          "id": "ID",
+          "name": "Pod 名称",
+          "image": "镜像",
+          "contestId": "比赛 ID",
+          "challengeId": "题目",
+          "success": "成功次数",
+          "successLast": "最后成功",
+          "failure": "失败次数",
+          "failureLast": "最后失败",
+          "status": "状态",
+          "actions": "操作"
+        }
+      },
+      "filters": {
+        "title": "筛选条件",
+        "challengeName": "题目名称",
+        "searchChallengePlaceholder": "搜索题目...",
+        "challengeFallback": "题目 {{id}}",
+        "challengeIdLabel": "题目 ID"
       },
       "status": {
         "waiting": "等待中",
@@ -1276,8 +1291,8 @@
       },
       "stats": {
         "total": "生成器总数",
-        "successes": "总成功次数",
-        "failures": "总失败次数"
+        "running": "运行中",
+        "stopped": "已停止"
       },
       "logs": {
         "viewLogs": "查看日志",
@@ -1291,6 +1306,7 @@
         "stopSuccess": "生成器已停止",
         "stopFailed": "停止生成器失败",
         "selectRequired": "请至少选择一个题目",
+        "searchFailed": "搜索题目失败",
         "logFailed": "获取生成器日志失败"
       }
     },

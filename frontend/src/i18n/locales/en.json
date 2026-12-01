@@ -1254,18 +1254,33 @@
       "selectChallenges": "Select challenges to start generators for",
       "startSelected": "Start Selected",
       "showDeleted": "Show Deleted",
-      "columns": {
-        "id": "ID",
-        "name": "Pod Name",
-        "image": "Image",
-        "contestId": "Contest ID",
-        "challengeId": "Challenge",
-        "success": "Successes",
-        "successLast": "Last Success",
-        "failure": "Failures",
-        "failureLast": "Last Failure",
-        "status": "Status",
-        "actions": "Actions"
+      "page": {
+        "subtitle": "View and stop running generators"
+      },
+      "table": {
+        "title": "Generators",
+        "total": "(Total {{count}} generators)",
+        "empty": "No generator data",
+        "columns": {
+          "id": "ID",
+          "name": "Pod Name",
+          "image": "Image",
+          "contestId": "Contest ID",
+          "challengeId": "Challenge",
+          "success": "Successes",
+          "successLast": "Last Success",
+          "failure": "Failures",
+          "failureLast": "Last Failure",
+          "status": "Status",
+          "actions": "Actions"
+        }
+      },
+      "filters": {
+        "title": "Filters",
+        "challengeName": "Challenge name",
+        "searchChallengePlaceholder": "Search challenges...",
+        "challengeFallback": "Challenge {{id}}",
+        "challengeIdLabel": "Challenge ID"
       },
       "status": {
         "waiting": "Waiting",
@@ -1276,8 +1291,8 @@
       },
       "stats": {
         "total": "Total Generators",
-        "successes": "Total Successes",
-        "failures": "Total Failures"
+        "running": "Running",
+        "stopped": "Stopped"
       },
       "logs": {
         "viewLogs": "View Logs",
@@ -1291,6 +1306,7 @@
         "stopSuccess": "Generators stopped",
         "stopFailed": "Failed to stop generators",
         "selectRequired": "Please select at least one challenge",
+        "searchFailed": "Failed to search challenges",
         "logFailed": "Failed to fetch generator logs"
       }
     },

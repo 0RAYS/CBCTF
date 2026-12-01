@@ -6,7 +6,7 @@ import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
 import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
 import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 import VictimAddressList from '@/components/features/Admin/victims/VictimAddressList';
-import VictimStatusBadge from '@/components/features/Admin/victims/VictimStatusBadge';
+import RunStatusBadge from '@/components/features/Admin/workloads/RunStatusBadge';
 import { victimMode, victimModeStyle } from '@/components/features/Admin/victims/victimMode';
 import useVictimPods from '@/components/features/Admin/victims/useVictimPods';
 
@@ -58,7 +58,10 @@ export default function VictimDetailDialog({
           >
             {t(`${translationKey}.mode.${mode}`)}
           </span>
-          <VictimStatusBadge status={victim.status} t={t} translationKey={translationKey} />
+          <RunStatusBadge
+            status={victim.status}
+            label={t(`${translationKey}.statusBadge.${victim.status}`, victim.status)}
+          />
         </div>
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">

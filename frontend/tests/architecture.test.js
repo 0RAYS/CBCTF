@@ -241,6 +241,7 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
     'components/features/Admin/victims/victimPayload.js',
     'components/features/Admin/victims/victimMode.js',
     'components/features/Admin/workloads/runLogModel.js',
+    'components/features/Admin/workloads/runStatus.js',
     'components/features/Admin/webhook/payload.js',
     'utils/address.js',
   ].map((file) => `src/${file}`));

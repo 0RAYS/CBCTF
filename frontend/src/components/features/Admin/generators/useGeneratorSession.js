@@ -9,8 +9,8 @@ import {
   remainingGeneratorCounts,
 } from '@/components/features/Admin/batch/batchModel.js';
 import {
+  buildGeneratorListParams,
   expandStartCounts,
-  GENERATOR_PAGE_SIZE,
   getGeneratorResponseData,
   isGeneratorStoppable,
   retainStoppableSelection,
@@ -20,7 +20,9 @@ export default function useGeneratorSession(api, text) {
   const { t } = useTranslation();
   const [generators, setGenerators] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [runningCount, setRunningCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState({ challenge_id: '' });
   const [selectedIds, setSelectedIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showDeleted, setShowDeleted] = useState(false);
@@ -49,7 +51,7 @@ export default function useGeneratorSession(api, text) {
     let active = true;
     let requestId = 0;
     let inFlight = false;
-    const queryKey = `${currentPage}|${showDeleted}`;
+    const queryKey = `${currentPage}|${showDeleted}|${JSON.stringify(filters)}`;
     const fetchPage = async () => {
       // Polling must not supersede a slow request for this query.
       if (inFlight) return;
@@ -58,21 +60,19 @@ export default function useGeneratorSession(api, text) {
       // Only a new query blanks the list; background polls update in place.
       if (loadedQueryRef.current !== queryKey) setLoading(true);
       try {
-        const response = await queryGenerators({
-          limit: GENERATOR_PAGE_SIZE,
-          offset: (currentPage - 1) * GENERATOR_PAGE_SIZE,
-          ...(showDeleted && { deleted: true }),
-        });
+        const response = await queryGenerators(buildGeneratorListParams(filters, currentPage, showDeleted));
         if (!active || request !== requestId) return;
         const data = getGeneratorResponseData(response);
         const next = data.generators ?? [];
         setGenerators(next);
         setTotalCount(data.count ?? 0);
+        setRunningCount(data.running ?? 0);
         setSelectedIds((ids) => retainStoppableSelection(ids, next));
       } catch {
         if (!active || request !== requestId) return;
         setGenerators([]);
         setTotalCount(0);
+        setRunningCount(0);
         setSelectedIds([]);
         reportFetchError();
       } finally {
@@ -89,7 +89,7 @@ export default function useGeneratorSession(api, text) {
       active = false;
       stopPolling();
     };
-  }, [currentPage, showDeleted, refreshInterval, revision]);
+  }, [currentPage, showDeleted, filters, refreshInterval, revision]);
 
   useEffect(() => {
     if (!startModalOpen) return;
@@ -205,6 +205,7 @@ export default function useGeneratorSession(api, text) {
     generators,
     totalCount,
     currentPage,
+    filters,
     selectedIds,
     loading,
     showDeleted,
@@ -227,5 +228,18 @@ export default function useGeneratorSession(api, text) {
     toggleSelectAll,
     start,
     stop,
+    stats: {
+      totalGenerators: totalCount,
+      runningGenerators: runningCount,
+      stoppedGenerators: totalCount - runningCount,
+    },
+    onFilterChange: (key, value) => {
+      setFilters((previous) => ({ ...previous, [key]: value }));
+      setCurrentPage(1);
+    },
+    onResetFilters: () => {
+      setFilters({ challenge_id: '' });
+      setCurrentPage(1);
+    },
   };
 }

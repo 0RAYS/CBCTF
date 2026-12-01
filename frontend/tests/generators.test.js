@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    buildGeneratorListParams,
     expandStartCounts,
-    getGeneratorPageStats,
     getGeneratorResponseData,
     isGeneratorStoppable,
     normalizeStartCount,
@@ -35,11 +35,15 @@ test('count expansion keeps numeric IDs as strings and ignores nonpositive count
   assert.deepEqual(expandStartCounts({}), []);
 });
 
-test('success and failure statistics aggregate only the supplied page', () => {
-  const page = [{ success: 4, failure: 2 }, { success: 3 }, { failure: 1 }, { success: null, failure: null }];
-  assert.deepEqual(getGeneratorPageStats(page), { successes: 7, failures: 3 });
-  assert.deepEqual(getGeneratorPageStats([{ success: 100, failure: 20 }]), { successes: 100, failures: 20 });
-  assert.deepEqual(getGeneratorPageStats([]), { successes: 0, failures: 0 });
+test('the list request carries the filter, the page and the deleted flag', () => {
+  assert.deepEqual(buildGeneratorListParams({ challenge_id: '' }, 1, false), { limit: 20, offset: 0 });
+  assert.deepEqual(buildGeneratorListParams({ challenge_id: '12' }, 3, true), {
+    challenge_id: '12',
+    limit: 20,
+    offset: 40,
+    deleted: true,
+  });
+  assert.deepEqual(buildGeneratorListParams({ challenge_id: '' }, 1, false, 10), { limit: 10, offset: 0 });
 });
 
 test('only running generators are stoppable', () => {
