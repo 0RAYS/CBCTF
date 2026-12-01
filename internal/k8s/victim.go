@@ -145,6 +145,12 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 				podLabels[ServiceLabel] = serviceName
 			}
 
+			// The pod spec comes from the database, a pod without container is possible.
+			guestAddress := false
+			if len(pod.Spec.Containers) > 0 {
+				guestAddress = pod.Spec.Containers[0].KubeVirt
+			}
+
 			networks := make([]Network, 0)
 			for _, network := range pod.Spec.Networks {
 				networks = append(networks, Network{
@@ -156,12 +162,12 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 					Subnet:       subnetMap[network.Definition.Name].Name,
 					NetAttachDef: netAttachDefMap[network.Definition.Name].Name,
 					Routes:       peerRoutes(victim, network.Definition.Name),
-					GuestAddress: pod.Spec.Containers[0].KubeVirt,
+					GuestAddress: guestAddress,
 				})
 			}
 
 			// In VPC mode a pod carries a single container.
-			if victim.Spec.NetworkPlan.Name != "" && pod.Spec.Containers[0].KubeVirt {
+			if victim.Spec.NetworkPlan.Name != "" && guestAddress {
 				container := pod.Spec.Containers[0]
 				vm, ret := CreateVM(ctx, CreateVMOptions{
 					SubmitOnly:  true,
