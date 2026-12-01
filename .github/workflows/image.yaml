@@ -11,8 +11,6 @@ on:
       - 'go.mod'
       - 'go.sum'
       - 'Dockerfile'
-      # The release commit carries the chart version, the latest image follows it.
-      - 'chart/Chart.yaml'
   workflow_dispatch:
 
 concurrency:
@@ -28,12 +26,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
 
       - name: Set the image name
         id: image
         run: |
           repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
           echo "repo=$repo" >> $GITHUB_OUTPUT
+
+      # A release commit is published by the release workflow, and a commit
+      # that a newer one replaces does not own the latest tag.
+      - name: Decide the image to publish
+        id: decide
+        run: |
+          version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
+          previous=$(git show HEAD^:chart/Chart.yaml 2>/dev/null | sed -n 's/^version: *//p' | tr -d ' "')
+          if [ -n "$previous" ] && [ "$version" != "$previous" ]; then
+            echo "publish=false" >> $GITHUB_OUTPUT
+          elif bash .github/scripts/latest_guard.sh "${{ github.sha }}"; then
+            echo "publish=true" >> $GITHUB_OUTPUT
+          else
+            echo "publish=false" >> $GITHUB_OUTPUT
+          fi
 
       # Release images carry a version tag and must survive, only the untagged
       # leftovers of daily builds are collected.
@@ -59,6 +74,7 @@ jobs:
       # The release image is built by the release workflow, this build follows
       # the main branch with the latest tag.
       - name: Build and push Docker image
+        if: steps.decide.outputs.publish == 'true'
         uses: docker/build-push-action@v7.3.0
         with:
           context: .

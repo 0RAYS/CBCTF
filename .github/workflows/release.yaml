@@ -85,6 +85,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.2.0
@@ -122,6 +124,18 @@ jobs:
             COMMIT=${{ github.sha }}
           cache-from: type=gha,scope=generator
           cache-to: type=gha,scope=generator,mode=max
+
+      # The release image is the newest image, the latest tag points at the
+      # very manifest of the release. A commit that changes the image after
+      # this release owns the latest tag instead.
+      - name: Point latest at the release image
+        run: |
+          if ! bash .github/scripts/latest_guard.sh "${{ github.sha }}"; then
+            exit 0
+          fi
+          docker buildx imagetools create \
+            --tag "ghcr.io/${{ needs.verify.outputs.repo }}:latest" \
+            "ghcr.io/${{ needs.verify.outputs.repo }}:v${{ needs.verify.outputs.version }}"
 
   release:
     needs: [verify, images]
