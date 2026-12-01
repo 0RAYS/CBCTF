@@ -7,6 +7,11 @@ on:
       # The chart version is the only source of truth of a release.
       - 'chart/Chart.yaml'
   workflow_dispatch:
+    inputs:
+      republish:
+        description: 'Restore the images of the listed versions (comma separated), e.g. 0.2.6,0.2.5'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -32,6 +37,9 @@ jobs:
       publish: ${{ steps.version.outputs.publish }}
       notes: ${{ steps.version.outputs.notes }}
       repo: ${{ steps.version.outputs.repo }}
+      versions: ${{ steps.version.outputs.versions }}
+      latest: ${{ steps.version.outputs.latest }}
+      restore: ${{ steps.version.outputs.restore }}
     steps:
       - uses: actions/checkout@v7.0.0
         with:
@@ -39,6 +47,8 @@ jobs:
 
       - name: Check the release version
         id: version
+        env:
+          REPUBLISH: ${{ inputs.republish }}
         run: |
           repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
           version=$(sed -n 's/^version: *//p' chart/Chart.yaml | tr -d ' "')
@@ -51,6 +61,40 @@ jobs:
             echo "::error::the chart appVersion $app must be v$version"
             exit 1
           fi
+
+          # A restore run rebuilds the images of the listed versions. It
+          # publishes nothing else: no chart, no release notes.
+          if [ -n "$REPUBLISH" ]; then
+            versions=$(printf '%s' "$REPUBLISH" | tr ',' '\n' | sed 's/[[:space:]]//g' | grep -v '^$' | sort -u)
+            if [ -z "$versions" ]; then
+              echo "::error::the republish list is empty"
+              exit 1
+            fi
+            for v in $versions; do
+              if ! printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+                echo "::error::$v is not a version"
+                exit 1
+              fi
+            done
+            list=$(printf '%s\n' $versions | sed 's/.*/"&"/' | paste -sd, -)
+            echo "restoring the images of $list"
+            echo "publish=true" >> $GITHUB_OUTPUT
+            echo "notes=false" >> $GITHUB_OUTPUT
+            echo "restore=true" >> $GITHUB_OUTPUT
+            echo "versions=[$list]" >> $GITHUB_OUTPUT
+            # The latest tags belong to the release of the checked out chart.
+            # A restore that leaves the release version out leaves them alone.
+            latest=""
+            if printf '%s\n' $versions | grep -qx "$version"; then
+              latest="$version"
+            fi
+            echo "latest=$latest" >> $GITHUB_OUTPUT
+            echo "version=$version" >> $GITHUB_OUTPUT
+            echo "previous=" >> $GITHUB_OUTPUT
+            echo "repo=$repo" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
           # The version before this one, the range of the release notes.
           previous=$(git tag -l 'cbctf-*' | sed 's/^cbctf-//' | grep -v "^$version\$" | sort -V | tail -1)
           if git tag -l "cbctf-$version" | grep -q .; then
@@ -72,9 +116,12 @@ jobs:
             echo "publish=true" >> $GITHUB_OUTPUT
           fi
           echo "notes=true" >> $GITHUB_OUTPUT
+          echo "restore=false" >> $GITHUB_OUTPUT
           echo "version=$version" >> $GITHUB_OUTPUT
           echo "previous=$previous" >> $GITHUB_OUTPUT
           echo "repo=$repo" >> $GITHUB_OUTPUT
+          echo "versions=[\"$version\"]" >> $GITHUB_OUTPUT
+          echo "latest=$version" >> $GITHUB_OUTPUT
 
   # The images carry the version of the release, so they are built here and
   # nowhere else. The tag is immutable: a published release image is never
@@ -83,10 +130,36 @@ jobs:
     needs: verify
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      # A version that fails to build must not keep the other ones from being
+      # restored.
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.verify.outputs.versions) }}
     steps:
       - uses: actions/checkout@v7.0.0
         with:
           fetch-depth: 0
+
+      # The image of a version is built from the commit of its release, so a
+      # restore reproduces that release and not the branch it runs on.
+      - name: Resolve the release commit
+        id: source
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          tag="cbctf-$VERSION"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            ref="$tag"
+          else
+            ref=$(git log --format=%H -S "version: $VERSION" -- chart/Chart.yaml | tail -n 1)
+          fi
+          if [ -z "$ref" ]; then
+            echo "::error::no release commit found for version $VERSION"
+            exit 1
+          fi
+          git checkout "$ref"
+          echo "ref=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.2.0
@@ -98,70 +171,91 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A restore republishes the tags that exist, it never creates one.
+      - name: Check the published tags
+        id: tags
+        env:
+          REPO: ${{ needs.verify.outputs.repo }}
+          VERSION: ${{ matrix.version }}
+          RESTORE: ${{ needs.verify.outputs.restore }}
+        run: |
+          app=1
+          generator=1
+          if [ "$RESTORE" = "true" ]; then
+            docker buildx imagetools inspect "ghcr.io/$REPO:v$VERSION" >/dev/null 2>&1 || app=0
+            docker buildx imagetools inspect "ghcr.io/$REPO-generator:v$VERSION" >/dev/null 2>&1 || generator=0
+          fi
+          echo "app=$app" >> $GITHUB_OUTPUT
+          echo "generator=$generator" >> $GITHUB_OUTPUT
+
       - name: Build and push the release image
+        if: steps.tags.outputs.app == '1'
         uses: docker/build-push-action@v7.3.0
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ needs.verify.outputs.repo }}:v${{ needs.verify.outputs.version }}
+          tags: ghcr.io/${{ needs.verify.outputs.repo }}:v${{ matrix.version }}
           build-args: |
-            VERSION=${{ needs.verify.outputs.version }}
-            COMMIT=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            VERSION=${{ matrix.version }}
+            COMMIT=${{ steps.source.outputs.ref }}
+          cache-from: type=gha,scope=${{ matrix.version }}
+          cache-to: type=gha,scope=${{ matrix.version }},mode=max
 
       # The generator image is published with the version of the release as
       # well, its latest tag points at the manifest of this release.
       - name: Build and push the release generator image
+        if: steps.tags.outputs.generator == '1'
         uses: docker/build-push-action@v7.3.0
         with:
           context: .
           file: generator/Dockerfile
           push: true
-          tags: ghcr.io/${{ needs.verify.outputs.repo }}-generator:v${{ needs.verify.outputs.version }}
+          tags: ghcr.io/${{ needs.verify.outputs.repo }}-generator:v${{ matrix.version }}
           build-args: |
-            VERSION=${{ needs.verify.outputs.version }}
-            COMMIT=${{ github.sha }}
-          cache-from: type=gha,scope=generator
-          cache-to: type=gha,scope=generator,mode=max
+            VERSION=${{ matrix.version }}
+            COMMIT=${{ steps.source.outputs.ref }}
+          cache-from: type=gha,scope=generator-${{ matrix.version }}
+          cache-to: type=gha,scope=generator-${{ matrix.version }},mode=max
 
-      # The release owns the latest tag of both images: it points at the very
-      # manifest of this release, so the chart pulls the images of the version
-      # it deploys.
+      # The published images are not cleaned up here. On the registry the
+      # platform manifest inside a release index is an untagged version of the
+      # package, so deleting the untagged versions deletes the image of every
+      # release and leaves its tag pointing at a manifest that is gone.
+
+  # The release owns the latest tag of both images: it points at the very
+  # manifest of this release, so the chart pulls the images of the version it
+  # deploys.
+  latest:
+    needs: [verify, images]
+    if: ${{ always() && needs.verify.outputs.publish == 'true' && needs.verify.outputs.latest != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v4.2.0
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Point latest at the release images
+        env:
+          REPO: ${{ needs.verify.outputs.repo }}
+          VERSION: ${{ needs.verify.outputs.latest }}
         run: |
           docker buildx imagetools create \
-            --tag "ghcr.io/${{ needs.verify.outputs.repo }}:latest" \
-            "ghcr.io/${{ needs.verify.outputs.repo }}:v${{ needs.verify.outputs.version }}"
+            --tag "ghcr.io/$REPO:latest" \
+            "ghcr.io/$REPO:v$VERSION"
           docker buildx imagetools create \
-            --tag "ghcr.io/${{ needs.verify.outputs.repo }}-generator:latest" \
-            "ghcr.io/${{ needs.verify.outputs.repo }}-generator:v${{ needs.verify.outputs.version }}"
-
-      # Release images carry a version tag and must survive, only the
-      # leftovers of the earlier releases are collected.
-      - name: Delete old package versions
-        uses: actions/delete-package-versions@v5.0.0
-        with:
-          package-name: ${{ github.event.repository.name }}
-          package-type: container
-          min-versions-to-keep: 1
-          delete-only-untagged-versions: true
-        continue-on-error: true
-
-      - name: Delete old generator package versions
-        uses: actions/delete-package-versions@v5.0.0
-        with:
-          package-name: ${{ github.event.repository.name }}-generator
-          package-type: container
-          min-versions-to-keep: 1
-          delete-only-untagged-versions: true
-        continue-on-error: true
+            --tag "ghcr.io/$REPO-generator:latest" \
+            "ghcr.io/$REPO-generator:v$VERSION"
 
   release:
-    needs: [verify, images]
+    needs: [verify, images, latest]
     # The release follows the image it points at. A published release refreshes
     # its notes without an image, so the skipped image build does not stop it.
-    if: ${{ always() && needs.verify.outputs.notes == 'true' && (needs.verify.outputs.publish != 'true' || needs.images.result == 'success') }}
+    if: ${{ always() && needs.verify.outputs.notes == 'true' && (needs.verify.outputs.publish != 'true' || (needs.images.result == 'success' && needs.latest.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.0
