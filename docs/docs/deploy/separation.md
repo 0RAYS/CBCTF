@@ -15,29 +15,15 @@ CBCTF 默认通过同一个服务地址提供页面和 API。如果需要将页�
 
 ## 前端构建
 
+前端资源由官方仓库的 `frontend/` 目录构建，产物为 `frontend/dist/`。构建前先在 `frontend/src/api/config.js` 中设置 API 地址：`BASE_URL` 为空表示页面与 API 使用同一域名，独立部署时填写 API 服务的完整域名，例如 `https://api.ctf.example.com`，不附加路径。
+
 ```bash
-git clone https://github.com/0RAYS/CBCTF.git
-cd CBCTF/frontend
+cd frontend
 pnpm install
-```
-
-修改 `frontend/src/api/config.js`：
-
-`BASE_URL: ''` 表示页面与 API 使用同一域名。独立部署时填写 API 服务的完整域名，例如 `https://api.ctf.example.com`，不附加路径。
-
-```javascript
-export const API_CONFIG = {
-    BASE_URL: 'https://api.ctf.example.com',
-};
-```
-
-然后构建：
-
-```bash
 pnpm build
 ```
 
-构建完成后，将 `frontend/dist/` 内容部署到静态站点的 `/platform/` 路径。比赛列表地址为 `/platform/#/games`；请保留这一部署路径，以便页面资源和链接正常加载。
+将 `frontend/dist/` 部署到静态站点的 `/platform/` 路径。比赛列表地址为 `/platform/#/games`；请保留这一部署路径，以便页面资源和链接正常加载。
 
 ## 后端配置
 

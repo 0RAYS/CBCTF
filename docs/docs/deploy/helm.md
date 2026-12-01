@@ -5,7 +5,7 @@ description: 通过 Helm Chart 安装 CBCTF，并配置镜像、Ingress、存储
 
 # Helm 部署
 
-CBCTF Chart 位于仓库根目录的 `chart/`。默认会创建应用 Deployment、Service、Ingress、ServiceAccount、ClusterRole、共享 PVC，
+CBCTF 提供官方 Helm Chart，默认会创建应用 Deployment、Service、Ingress、ServiceAccount、ClusterRole、共享 PVC，
 以及内置 PostgreSQL 和 Valkey。PostgreSQL 由 Bitnami 的
 [postgresql Chart](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) 部署，Valkey 由官方 Chart
 [valkey-helm](https://valkey.io/valkey-helm/) 部署，两者都作为子图表引入，Chart 本身不含数据库与缓存模板。
@@ -39,22 +39,8 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-本文描述仓库 `chart/` 目录中的 Chart。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；可配置项需要匹配版本的后端镜像。
-
 运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](./settings)。
 :::
-
-### 从仓库源码安装
-
-Chart 将 Bitnami postgresql 与官方 Valkey 声明为依赖，且只提交 `chart/Chart.lock`，不提交打包后的子图表。直接使用仓库代码前需先解析依赖：
-
-```bash
-helm dependency build chart/
-helm upgrade --install cbctf ./chart -n cbctf --create-namespace -f values.yaml --wait --timeout 10m
-```
-
-未解析依赖时 `helm template` 和 `helm install` 都会报缺少依赖，`chart` 的渲染测试会跳过并提示该命令。
-Chart 发布流水线会自动执行 `helm dependency build`，从 Helm 仓库安装时无需处理。
 
 ## 升级和卸载
 
@@ -115,7 +101,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
-管理后台不能修改 PostgreSQL/GORM、缓存与任务队列、数据目录、Gin 监听地址和监听端口。
+管理后台不能修改数据库连接、缓存与任务队列、数据目录、监听地址和监听端口。
 
 ## PostgreSQL 和 Valkey
 
@@ -181,8 +167,8 @@ cbctf:
 ```
 
 PostgreSQL 需允许安装 `pg_trgm` 扩展，并提供足够的连接数。使用数据库连接代理时，请选择直连或 session pooling；transaction pooling 不适用于平台的任务协调。
-Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户端，与 Redis 协议兼容，但外部服务若启用了 Sentinel 或集群模式，
-仍需按单实例地址接入或先确认客户端配置能否解析。
+Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议兼容的客户端，外部服务若启用了 Sentinel 或集群模式，
+仍需按单实例地址接入。
 
 内置 PostgreSQL 的 `auth` 变量仅初始化空数据目录；对已有 PVC 修改 values 中的密码不会执行数据库 `ALTER ROLE`，应先协调修改数据库凭据。
 关闭 `postgres.primary.persistence.enabled`，或同时将 `valkey.persistence.enabled` 置为 `false` 并清空 `valkey.persistence.size`，会让对应组件使用 `emptyDir`，Pod 重建会丢失数据。
@@ -237,8 +223,6 @@ Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、Confi
 | `kubeovn.io`             | `subnets`                        | `create`, `get`, `deletecollection`                         | VPC 模式下创建和清理 Kube-OVN 子网 |
 | `kubeovn.io`             | `vpcs`                           | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | VPC 资源树及级联删除确认 |
 | `kubeovn.io`             | `ips`                            | `deletecollection`                                          | 清理 Kube-OVN IP 分配       |
-
-Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
 如果使用自定义 ServiceAccount 或外部 RBAC，可以用下面的命令提前检查关键权限：
 

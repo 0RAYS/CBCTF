@@ -50,9 +50,9 @@ DOCS_BASE=/CBCTF/ pnpm build
 
 ## 与实现核对
 
-更新使用文档时，沿前端表单/按钮、`frontend/src/api`、`internal/router/router.go`、DTO 与 service 检查实际操作。安装参数应同时核对 `chart/values.yaml`、模板、`internal/config` 和数据库 settings，不要把后端存在的接口直接写成界面已经提供的操作。
+更新使用文档时，按前端界面实际提供的表单与按钮核对操作，不把后端存在但界面未提供的接口写成用户可用的功能。安装参数同时核对 Chart values、平台配置项与数据库中的运行时设置。
 
-文档对照的版本由 `go.mod`、`frontend/package.json` 和 `chart/Chart.yaml` 决定。部署差异与已知边界写入相关功能页，不依赖旧截图判断行为。Chart 渲染回归检查可从仓库根目录执行 `go test ./chart`，需要 PATH 中存在 Helm，或设置 `HELM_BIN`。
+部署差异与已知边界写入相关功能页，不依赖旧截图判断行为。Chart 渲染回归检查可从仓库根目录执行 `go test ./chart`，需要 PATH 中存在 Helm，或设置 `HELM_BIN`。
 
 ## 调试
 

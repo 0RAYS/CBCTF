@@ -32,7 +32,7 @@ description: 排查 CBCTF 部署、集群组件、容器靶机、动态附件和
 
 ## Valkey 连接失败
 
-Valkey 用于缓存和 Asynq 任务队列，兼容 Redis 协议。连接失败会影响登录状态、限流、后台任务、邮件、Webhook、动态附件和靶机操作。
+Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会影响登录状态、限流、后台任务、邮件、Webhook、动态附件和靶机操作。
 
 排查方向：
 
@@ -40,7 +40,6 @@ Valkey 用于缓存和 Asynq 任务队列，兼容 Redis 协议。连接失败�
 - `valkey.auth.aclUsers.default.password` 是否与 ConfigMap 中的密码一致；使用外部服务或 `valkey.auth.usersExistingSecret` 时改为检查 `valkey.password`
 - 网络策略或命名空间 DNS 是否阻断访问
 - Valkey PVC 是否容量不足
-- 使用仓库源码安装时是否已执行 `helm dependency build chart/`
 
 ## 前端页面无法访问
 
@@ -156,7 +155,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 排查方向：
 
 - 后台 SMTP 配置是否正确
-- Valkey 和 Asynq 邮件队列是否正常
+- Valkey 和邮件任务队列是否正常
 - SMTP 服务是否允许集群出口访问
 - 发件账号、密码、TLS/端口设置是否符合服务商要求
 
