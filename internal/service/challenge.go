@@ -44,6 +44,7 @@ func challengeMode(project *types.Project) (model.ChallengeMode, model.RetVal) {
 	return "", invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s should be pod or vpc", value))
 }
 
+// validateChallengeCompose 校验 compose 项目的网段与 service 声明。
 func validateChallengeCompose(project *types.Project) model.RetVal {
 	if len(project.Services) == 0 {
 		return invalidComposeYamlRetVal("At least one service is required")
@@ -52,251 +53,18 @@ func validateChallengeCompose(project *types.Project) model.RetVal {
 	if !ret.OK {
 		return ret
 	}
-
-	networkSubnets := make(map[string]struct{})
-	networkGateways := make(map[string]struct{})
-	networkCIDRs := make(map[string]netip.Prefix)
-	networkGatewayIPs := make(map[string]netip.Addr)
-	for _, network := range project.Networks {
-		name := strings.TrimSpace(strings.TrimPrefix(network.Name, project.Name+"_"))
-		if name == "" || name == "default" {
-			continue
-		}
-		if len(network.Ipam.Config) == 0 {
-			return invalidComposeYamlRetVal("Empty IPAM")
-		}
-		subnet := strings.TrimSpace(network.Ipam.Config[0].Subnet)
-		gateway := strings.TrimSpace(network.Ipam.Config[0].Gateway)
-		if subnet == "" {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet is required", name))
-		}
-		if _, ok := networkSubnets[subnet]; ok {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet must be unique", name))
-		}
-		networkSubnets[subnet] = struct{}{}
-		prefix, err := netip.ParsePrefix(subnet)
-		if err != nil {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet is invalid", name))
-		}
-		prefix = prefix.Masked()
-		for other, otherPrefix := range networkCIDRs {
-			if prefix.Overlaps(otherPrefix) {
-				return invalidComposeYamlRetVal(fmt.Sprintf("network %s subnet overlaps network %s", name, other))
-			}
-		}
-		networkCIDRs[name] = prefix
-		if gateway == "" {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway is required", name))
-		}
-		if _, ok := networkGateways[gateway]; ok {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway must be unique", name))
-		}
-		networkGateways[gateway] = struct{}{}
-		gatewayAddr, err := netip.ParseAddr(gateway)
-		if err != nil || !gatewayAddr.Is4() {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway is invalid", name))
-		}
-		if !prefix.Contains(gatewayAddr) {
-			return invalidComposeYamlRetVal(fmt.Sprintf("network %s gateway is outside subnet %s", name, subnet))
-		}
-		networkGatewayIPs[name] = gatewayAddr
+	networks, ret := validateComposeNetworks(project, mode)
+	if !ret.OK {
+		return ret
 	}
-	if mode.UsesVpc() && len(networkCIDRs) == 0 {
-		return invalidComposeYamlRetVal(fmt.Sprintf("x-mode %s requires custom networks", mode))
-	}
-	if mode == model.PodMode && len(networkCIDRs) > 0 {
-		return invalidComposeYamlRetVal("x-mode pod does not allow custom networks")
-	}
-
-	serviceNames := make(map[string]struct{})
-	containerNames := make(map[string]struct{})
-	nonKubeVirtServiceCount := 0
-	openPortCount := 0
-	assignedIPs := make(map[string]map[string]struct{})
-	assignedMACs := make(map[string]struct{})
-	sharedPodPorts := make(map[string]string)
-
+	state := newComposeServiceState()
 	for _, service := range project.Services {
-		name := strings.TrimSpace(service.Name)
-		if name == "" {
-			return invalidComposeYamlRetVal("service name is required")
-		}
-		if _, ok := serviceNames[name]; ok {
-			return invalidComposeYamlRetVal(fmt.Sprintf("service %s name must be unique", name))
-		}
-		serviceNames[name] = struct{}{}
-		label := name
-
-		containerName := strings.TrimSpace(service.ContainerName)
-		if containerName != "" {
-			if _, ok := containerNames[containerName]; ok {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s container_name must be unique", label))
-			}
-			containerNames[containerName] = struct{}{}
-		}
-
-		if strings.TrimSpace(service.Image) == "" {
-			return model.FailRetVal(i18n.Model.Challenge.EmptyImage, "Challenge", "service="+label, nil)
-		}
-		kubeVirt, _ := service.Extensions[model.XKubeVirtExtension].(bool)
-		if kubeVirt && !mode.UsesVpc() {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-isvm requires x-mode vpc", label))
-		}
-		if declared, ok := service.Extensions[model.XFlagExtension].([]model.XFlag); ok {
-			declaredNames := make(map[string]struct{})
-			for _, item := range declared {
-				flagName := strings.TrimSpace(item.Name)
-				if flagName == "" {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag name is required", label))
-				}
-				if _, ok := declaredNames[flagName]; ok {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag name %s must be unique", label, flagName))
-				}
-				declaredNames[flagName] = struct{}{}
-				if strings.TrimSpace(item.Value) == "" {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag %s value is required", label, flagName))
-				}
-				if !model.IsStaticFlagValue(item.Value) {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s x-flag %s only supports static flag", label, flagName))
-				}
-			}
-		}
-		if boot, ok := service.Extensions[model.XBootExtension].(model.XBoot); ok {
-			bootloader := strings.TrimSpace(boot.Bootloader)
-			if kubeVirt && bootloader != "" && bootloader != "bios" && bootloader != "efi" {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s bootloader should be bios or efi", label))
-			}
-		}
-		if kubeVirt && service.MemLimit == 0 {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s mem_limit is required when x-isvm is true", label))
-		}
-		if !kubeVirt {
-			nonKubeVirtServiceCount++
-			servicePortTargets := make(map[uint32]struct{})
-			for _, port := range service.Ports {
-				if port.Target == 0 {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s port target is required", label))
-				}
-				if _, ok := servicePortTargets[port.Target]; ok {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s port target must be unique within the same service", label))
-				}
-				servicePortTargets[port.Target] = struct{}{}
-				if strings.TrimSpace(port.Published) != "" && !composePortNameRegex.MatchString(port.Published) {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s port name can only contain letters, numbers, underscores, and hyphens", label))
-				}
-				protocol := strings.TrimSpace(port.Protocol)
-				if protocol != "" && protocol != "tcp" && protocol != "udp" {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s port protocol should be tcp or udp", label))
-				}
-				// 共享 Pod 的容器共用一套网络,端口不能重复。
-				if mode == model.PodMode {
-					key := fmt.Sprintf("%d/%s", port.Target, strings.ToLower(protocol))
-					if other, ok := sharedPodPorts[key]; ok {
-						return invalidComposeYamlRetVal(fmt.Sprintf("%s port %d conflicts with service %s in the shared pod", label, port.Target, other))
-					}
-					sharedPodPorts[key] = label
-				}
-				openPortCount++
-			}
-
-			for key := range service.Environment {
-				if strings.TrimSpace(key) == "" {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s environment variable name is required", label))
-				}
-				if !composeEnvKeyRegex.MatchString(key) {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s environment variable name format is invalid", label))
-				}
-			}
-
-			volumeTargets := make(map[string]struct{})
-			if volumes, ok := service.Extensions[model.XVolumesExtension].([]model.XVolume); ok {
-				for _, volume := range volumes {
-					target := strings.TrimSpace(volume.Path)
-					if target == "" {
-						return invalidComposeYamlRetVal(fmt.Sprintf("%s file Flag mount path is required", label))
-					}
-					if _, ok = volumeTargets[target]; ok {
-						return invalidComposeYamlRetVal(fmt.Sprintf("%s file Flag target must be unique within the same service", label))
-					}
-					volumeTargets[target] = struct{}{}
-				}
-			}
-		}
-
-		if mode.UsesVpc() && !serviceSelectsNetwork(service) {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s choose a network and fill in IP after configuring custom networks", label))
-		}
-		if mode == model.PodMode && serviceSelectsNetwork(service) {
-			return invalidComposeYamlRetVal(fmt.Sprintf("%s x-mode pod does not allow a service to select a network", label))
-		}
-		serviceNetworkNames := make(map[string]struct{})
-		for networkName, network := range service.Networks {
-			// compose-go injects an implicit default network even when the YAML
-			// requests the shared Pod mode. It needs no static IP configuration.
-			if !mode.UsesVpc() && networkName == "default" {
-				continue
-			}
-			if network == nil {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s empty network config", label))
-			}
-			name = strings.TrimSpace(networkName)
-			if name == "" {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s network name is required", label))
-			}
-			if _, ok := serviceNetworkNames[name]; ok {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s network cannot be selected more than once", label))
-			}
-			serviceNetworkNames[name] = struct{}{}
-			ipv4Address := strings.TrimSpace(network.Ipv4Address)
-			if ipv4Address == "" {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is required", label, name))
-			}
-			ip, err := netip.ParseAddr(ipv4Address)
-			if err != nil || !ip.Is4() {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is invalid", label, name))
-			}
-			if _, ok := assignedIPs[name]; !ok {
-				assignedIPs[name] = make(map[string]struct{})
-			}
-			if _, ok := assignedIPs[name][ipv4Address]; ok {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address must be unique within the same network", label, name))
-			}
-			assignedIPs[name][ipv4Address] = struct{}{}
-			if prefix, ok := networkCIDRs[name]; ok {
-				if !prefix.Contains(ip) {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is outside subnet %s", label, name, prefix))
-				}
-				if gatewayAddr, ok := networkGatewayIPs[name]; ok && gatewayAddr == ip {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is the gateway address", label, name))
-				}
-				if ip == prefix.Masked().Addr() || ip == prefixBroadcast(prefix) {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s ipv4_address is a reserved subnet address", label, name))
-				}
-			}
-
-			macAddress := strings.TrimSpace(network.MacAddress)
-			if kubeVirt && macAddress == "" {
-				return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is required when x-isvm is true", label, name))
-			}
-			if macAddress != "" {
-				hw, err := net.ParseMAC(macAddress)
-				if err != nil || len(hw) != 6 {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address is invalid", label, name))
-				}
-				// 组播地址挂不到网关上,内核会拒绝这种 MAC。
-				if hw[0]&0x01 != 0 {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address must be a unicast address", label, name))
-				}
-				if _, ok := assignedMACs[macAddress]; ok {
-					return invalidComposeYamlRetVal(fmt.Sprintf("%s %s mac_address must be unique", label, name))
-				}
-				assignedMACs[macAddress] = struct{}{}
-			}
+		if ret := validateComposeService(service, mode, networks, state); !ret.OK {
+			return ret
 		}
 	}
-
 	// 容器题与靶场题都要有对外端口,选手才进得去;虚拟机节点不发布端口。
-	if openPortCount == 0 && (nonKubeVirtServiceCount > 0 || rangeChallenge(project)) {
+	if state.openPortCount == 0 && (state.containerServiceCount > 0 || rangeChallenge(project)) {
 		return invalidComposeYamlRetVal("Container challenges must expose at least one port")
 	}
 	return model.SuccessRetVal()
