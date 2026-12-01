@@ -1,9 +1,14 @@
 package redis
 
 import (
+	"context"
+	"encoding/json"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
+
+	goredis "github.com/redis/go-redis/v9"
 
 	"CBCTF/internal/model"
 )
@@ -77,5 +82,140 @@ func TestImageLogKeysKeepTheScopesApart(t *testing.T) {
 	}
 	if global == warmup {
 		t.Fatalf("the detection and the warmup share a log: %s", global)
+	}
+}
+
+// detectionCacheFake serves the detection cache from memory. It aborts the
+// transactions it is told to, the way a concurrent writer aborts a watched one.
+type detectionCacheFake struct {
+	mu      sync.Mutex
+	value   string
+	pending string
+	aborts  int
+	writes  int
+}
+
+// abortNext makes the next transactions fail the way a concurrent writer does
+// and leaves the value of that writer in the cache.
+func (f *detectionCacheFake) abortNext(count int, value string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.aborts = count
+	f.pending = value
+}
+
+func (f *detectionCacheFake) stored() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.value
+}
+
+func (f *detectionCacheFake) DialHook(next goredis.DialHook) goredis.DialHook { return next }
+
+func (f *detectionCacheFake) ProcessHook(next goredis.ProcessHook) goredis.ProcessHook {
+	return func(ctx context.Context, cmd goredis.Cmder) error {
+		switch cmd.Name() {
+		case "watch", "unwatch":
+			cmd.(*goredis.StatusCmd).SetVal("OK")
+		case "get":
+			f.mu.Lock()
+			value := f.value
+			f.mu.Unlock()
+			if value == "" {
+				return goredis.Nil
+			}
+			cmd.(*goredis.StringCmd).SetVal(value)
+		}
+		return nil
+	}
+}
+
+func (f *detectionCacheFake) ProcessPipelineHook(next goredis.ProcessPipelineHook) goredis.ProcessPipelineHook {
+	return func(ctx context.Context, cmds []goredis.Cmder) error {
+		value := ""
+		for _, cmd := range cmds {
+			if cmd.Name() != "set" {
+				continue
+			}
+			args := cmd.Args()
+			if len(args) > 2 {
+				if raw, ok := args[2].([]byte); ok {
+					value = string(raw)
+				}
+			}
+		}
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		if f.aborts > 0 {
+			f.aborts--
+			// Another writer changed the cache between the read and the write.
+			f.value = f.pending
+			return goredis.TxFailedErr
+		}
+		f.value = value
+		f.writes++
+		return nil
+	}
+}
+
+func newDetectionCacheFake(t *testing.T) *detectionCacheFake {
+	t.Helper()
+	previous := RDB
+	fake := &detectionCacheFake{}
+	RDB = goredis.NewClient(&goredis.Options{})
+	RDB.AddHook(fake)
+	t.Cleanup(func() { _ = RDB.Close(); RDB = previous })
+	return fake
+}
+
+// A run that reaches the cache while another run writes it merges into the
+// result of that run instead of overwriting it.
+func TestSaveImageDetectionMergesIntoTheResultOfAConcurrentRun(t *testing.T) {
+	fake := newDetectionCacheFake(t)
+	concurrent := model.ImageDetection{
+		DetectedAt: time.Now(),
+		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}},
+	}
+	concurrentData, err := json.Marshal(concurrent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.abortNext(1, string(concurrentData))
+
+	run := model.ImageDetection{
+		DetectedAt: time.Now().Add(time.Minute),
+		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"web:v1"}}},
+	}
+	if err := SaveImageDetection(context.Background(), run); err != nil {
+		t.Fatal(err)
+	}
+
+	var stored model.ImageDetection
+	if err := json.Unmarshal([]byte(fake.stored()), &stored); err != nil {
+		t.Fatal(err)
+	}
+	want := []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1", "web:v1"}}}
+	if !reflect.DeepEqual(stored.Nodes, want) {
+		t.Fatalf("stored nodes = %+v, want %+v", stored.Nodes, want)
+	}
+}
+
+// Without a concurrent writer the run reaches the cache in one write.
+func TestSaveImageDetectionStoresTheRun(t *testing.T) {
+	fake := newDetectionCacheFake(t)
+	run := model.ImageDetection{
+		DetectedAt: time.Now(),
+		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"web:v1"}}},
+	}
+	if err := SaveImageDetection(context.Background(), run); err != nil {
+		t.Fatal(err)
+	}
+	var stored model.ImageDetection
+	if err := json.Unmarshal([]byte(fake.stored()), &stored); err != nil {
+		t.Fatal(err)
+	}
+	want := []model.NodeImageDetection{{Node: "worker-a", Present: []string{"web:v1"}}}
+	if !reflect.DeepEqual(stored.Nodes, want) {
+		t.Fatalf("stored nodes = %+v, want %+v", stored.Nodes, want)
 	}
 }

@@ -28,23 +28,50 @@ const (
 	imageStateUnverified = "unverified"
 )
 
+// imageDetectionMergeAttempts bounds the retries of a merge that lost the race
+// against another detection run.
+const imageDetectionMergeAttempts = 5
+
 // SaveImageDetection merges one detection run into the common cache. A run
 // only covers the images it probed, so the state of the other images stays.
+// The merge runs in a watched transaction, so two runs that reach the cache at
+// the same time merge into the result of each other instead of overwriting it.
 func SaveImageDetection(ctx context.Context, detection model.ImageDetection) error {
-	existing, err := LoadImageDetection(ctx)
-	if err != nil {
-		return err
+	for attempt := 0; attempt < imageDetectionMergeAttempts; attempt++ {
+		err := RDB.Watch(ctx, func(tx *redis.Tx) error {
+			existing, err := loadImageDetection(ctx, tx)
+			if err != nil {
+				return err
+			}
+			data, err := json.Marshal(mergeImageDetection(existing, detection))
+			if err != nil {
+				return err
+			}
+			_, err = tx.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+				pipe.Set(ctx, imageDetectionKey, data, imageDetectionTTL)
+				return nil
+			})
+			return err
+		}, imageDetectionKey)
+		if !errors.Is(err, redis.TxFailedErr) {
+			return err
+		}
 	}
-	data, err := json.Marshal(mergeImageDetection(existing, detection))
-	if err != nil {
-		return err
-	}
-	return RDB.Set(ctx, imageDetectionKey, data, imageDetectionTTL).Err()
+	return fmt.Errorf("the detection cache changed during every merge attempt: %w", redis.TxFailedErr)
 }
 
 // LoadImageDetection returns the common detection result, if any.
 func LoadImageDetection(ctx context.Context) (*model.ImageDetection, error) {
-	data, err := RDB.Get(ctx, imageDetectionKey).Bytes()
+	return loadImageDetection(ctx, RDB)
+}
+
+// detectionReader reads the detection cache.
+type detectionReader interface {
+	Get(ctx context.Context, key string) *redis.StringCmd
+}
+
+func loadImageDetection(ctx context.Context, reader detectionReader) (*model.ImageDetection, error) {
+	data, err := reader.Get(ctx, imageDetectionKey).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, nil
 	}
