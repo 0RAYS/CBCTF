@@ -76,9 +76,9 @@ jobs:
           echo "previous=$previous" >> $GITHUB_OUTPUT
           echo "repo=$repo" >> $GITHUB_OUTPUT
 
-  # The release image carries the version of the release, so it is built here
-  # instead of in the daily build. The tag is immutable: a published release
-  # image is never replaced.
+  # The images carry the version of the release, so they are built here and
+  # nowhere else. The tag is immutable: a published release image is never
+  # replaced.
   images:
     needs: verify
     if: needs.verify.outputs.publish == 'true'
@@ -125,31 +125,37 @@ jobs:
           cache-from: type=gha,scope=generator
           cache-to: type=gha,scope=generator,mode=max
 
-      # The release image is the newest image, the latest tag points at the
-      # very manifest of the release. A commit that changes the image after
-      # this release owns the latest tag instead.
-      - name: Point latest at the release image
+      # The release owns the latest tag of both images: it points at the very
+      # manifest of this release, so the chart pulls the images of the version
+      # it deploys.
+      - name: Point latest at the release images
         run: |
-          status=0
-          bash .github/scripts/latest_guard.sh "${{ github.sha }}" app || status=$?
-          if [ "$status" -eq 1 ]; then
-            exit 0
-          elif [ "$status" -ne 0 ]; then
-            exit "$status"
-          fi
           docker buildx imagetools create \
             --tag "ghcr.io/${{ needs.verify.outputs.repo }}:latest" \
             "ghcr.io/${{ needs.verify.outputs.repo }}:v${{ needs.verify.outputs.version }}"
-
-      # The generator image follows the same rule: the latest tag points at
-      # the very manifest of the release, so the chart pulls the generator of
-      # the version it deploys. The daily build publishes the development
-      # image under its own tag and never touches this one.
-      - name: Point latest at the release generator image
-        run: |
           docker buildx imagetools create \
             --tag "ghcr.io/${{ needs.verify.outputs.repo }}-generator:latest" \
             "ghcr.io/${{ needs.verify.outputs.repo }}-generator:v${{ needs.verify.outputs.version }}"
+
+      # Release images carry a version tag and must survive, only the
+      # leftovers of the earlier releases are collected.
+      - name: Delete old package versions
+        uses: actions/delete-package-versions@v5.0.0
+        with:
+          package-name: ${{ github.event.repository.name }}
+          package-type: container
+          min-versions-to-keep: 1
+          delete-only-untagged-versions: true
+        continue-on-error: true
+
+      - name: Delete old generator package versions
+        uses: actions/delete-package-versions@v5.0.0
+        with:
+          package-name: ${{ github.event.repository.name }}-generator
+          package-type: container
+          min-versions-to-keep: 1
+          delete-only-untagged-versions: true
+        continue-on-error: true
 
   release:
     needs: [verify, images]
