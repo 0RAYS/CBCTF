@@ -1,9 +1,11 @@
 package service
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
+	"regexp"
 	"strings"
 
 	"github.com/compose-spec/compose-go/v2/types"
@@ -11,6 +13,51 @@ import (
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/model"
 )
+
+var (
+	composePortNameRegex = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+	composeEnvKeyRegex   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+)
+
+func invalidComposeYamlRetVal(err string) model.RetVal {
+	return model.FailRetVal(i18n.Model.Docker.InvalidComposeYaml, "DockerCompose", "", errors.New(err))
+}
+
+// validateChallengeCompose 校验 compose 项目的网段与 service 声明。
+func validateChallengeCompose(project *types.Project) model.RetVal {
+	if len(project.Services) == 0 {
+		return invalidComposeYamlRetVal("At least one service is required")
+	}
+	mode, ret := challengeMode(project)
+	if !ret.OK {
+		return ret
+	}
+	networks, ret := validateComposeNetworks(project, mode)
+	if !ret.OK {
+		return ret
+	}
+	state := newComposeServiceState()
+	for _, service := range project.Services {
+		if ret := validateComposeService(service, mode, networks, state); !ret.OK {
+			return ret
+		}
+	}
+	// 容器题与靶场题都要有对外端口,选手才进得去;虚拟机节点不发布端口。
+	if state.openPortCount == 0 && (state.containerServiceCount > 0 || rangeChallenge(project)) {
+		return invalidComposeYamlRetVal("Container challenges must expose at least one port")
+	}
+	return model.SuccessRetVal()
+}
+
+// prefixBroadcast 返回网段的广播地址。
+func prefixBroadcast(prefix netip.Prefix) netip.Addr {
+	mask := net.CIDRMask(prefix.Bits(), 32)
+	addr := prefix.Masked().Addr().As4()
+	for i := range addr {
+		addr[i] |= ^mask[i]
+	}
+	return netip.AddrFrom4(addr)
+}
 
 // composeNetworks 收集 compose 项目里的网段与网关,供 service 的静态地址校验使用。
 type composeNetworks struct {
