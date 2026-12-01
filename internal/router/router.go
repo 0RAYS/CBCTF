@@ -107,7 +107,7 @@ func Init() *gin.Engine {
 		)
 	}
 
-	auth.GET("/users/leaderboard", GetUserRanking)
+	auth.GET("/leaderboard", GetUserRanking)
 
 	contest := auth.Group("/contests/:contestID", middleware.SetContest)
 	{

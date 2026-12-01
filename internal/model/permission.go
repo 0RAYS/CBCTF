@@ -165,7 +165,7 @@ var RoutePermissions = map[string]string{
 	"POST /me/activate":   PermSelfActivate,
 
 	// /users
-	"GET /users/leaderboard": PermUserRank,
+	"GET /leaderboard": PermUserRank,
 
 	// /contests/:contestID
 	"GET /contests/:contestID":                        PermUserContestRead,

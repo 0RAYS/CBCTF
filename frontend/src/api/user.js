@@ -16,7 +16,7 @@ export const getAccessibleRoutes = () => {
 
 export const getUserLeaderboard = (params = { limit: 20, offset: 0 }) => {
   return request({
-    url: '/users/leaderboard',
+    url: '/leaderboard',
     method: 'GET',
     params,
   });
