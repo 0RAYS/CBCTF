@@ -17,15 +17,25 @@ import (
 // formatNodeImages reports the cached detection result per node, limited to
 // the target images. The node list stays live, so a node that joined after
 // the detection is still selectable.
-func formatNodeImages(nodes []string, detection *model.ImageDetection, targetImages []string, freshness map[string]map[string]string) []gin.H {
+func formatNodeImages(nodes []string, detection *model.ImageDetection, targetImages []string) []gin.H {
 	targetSet := make(map[string]struct{}, len(targetImages))
 	for _, image := range targetImages {
 		targetSet[image] = struct{}{}
 	}
 	results := make(map[string]model.NodeImageDetection)
+	freshness := make(map[string]map[string]string)
 	if detection != nil {
 		for _, node := range detection.Nodes {
 			results[node.Node] = node
+		}
+		for node, states := range detection.Freshness {
+			filtered := make(map[string]string, len(states))
+			for image, state := range states {
+				if _, ok := targetSet[image]; ok {
+					filtered[image] = state
+				}
+			}
+			freshness[node] = filtered
 		}
 	}
 	data := make([]gin.H, 0, len(nodes))
@@ -79,9 +89,8 @@ func GetImages(ctx *gin.Context) {
 		return
 	}
 	detection := service.LoadImageDetection(ctx.Request.Context())
-	freshness := service.ImageFreshness(ctx.Request.Context(), detection, targetImages)
 	resp.JSON(ctx, model.SuccessRetVal(gin.H{
-		"nodes":         formatNodeImages(nodes, detection, targetImages, freshness),
+		"nodes":         formatNodeImages(nodes, detection, targetImages),
 		"target_images": targetImages,
 		"detected_at":   detectedAt(detection),
 	}))
@@ -100,9 +109,8 @@ func GetContestImage(ctx *gin.Context) {
 		return
 	}
 	detection := service.LoadImageDetection(ctx.Request.Context())
-	freshness := service.ImageFreshness(ctx.Request.Context(), detection, targetImages)
 	resp.JSON(ctx, model.SuccessRetVal(gin.H{
-		"nodes":         formatNodeImages(nodes, detection, targetImages, freshness),
+		"nodes":         formatNodeImages(nodes, detection, targetImages),
 		"target_images": targetImages,
 		"detected_at":   detectedAt(detection),
 	}))

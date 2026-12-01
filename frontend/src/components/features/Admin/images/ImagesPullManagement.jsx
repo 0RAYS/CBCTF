@@ -20,7 +20,9 @@ import {
 } from '@/components/features/Admin/images/imageModel';
 
 const DETECT_POLL_INTERVAL = 2000;
-const DETECT_POLL_TIMEOUT = 5 * 60 * 1000;
+// The detection run probes the nodes and compares the digests, so it needs the
+// same budget as the task itself.
+const DETECT_POLL_TIMEOUT = 9 * 60 * 1000;
 
 function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, detectImages }) {
   const { t } = useTranslation();

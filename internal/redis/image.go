@@ -61,17 +61,31 @@ func LoadImageDetection(ctx context.Context) (*model.ImageDetection, error) {
 // run answers for the nodes it probed, so the nodes it did not see are gone.
 func mergeImageDetection(cached *model.ImageDetection, detection model.ImageDetection) model.ImageDetection {
 	cachedNodes := make(map[string]model.NodeImageDetection)
+	cachedFreshness := make(map[string]map[string]string)
 	if cached != nil {
 		for _, node := range cached.Nodes {
 			cachedNodes[node.Node] = node
+		}
+		for node, states := range cached.Freshness {
+			cachedFreshness[node] = states
 		}
 	}
 	merged := model.ImageDetection{
 		DetectedAt: detection.DetectedAt,
 		Nodes:      make([]model.NodeImageDetection, 0, len(detection.Nodes)),
+		Freshness:  make(map[string]map[string]string, len(cachedFreshness)),
+	}
+	for node, states := range cachedFreshness {
+		merged.Freshness[node] = states
 	}
 	for _, node := range detection.Nodes {
 		merged.Nodes = append(merged.Nodes, mergeNodeDetection(cachedNodes[node.Node], node))
+		// The run answers for the node, so its freshness replaces the cached one.
+		if states, ok := detection.Freshness[node.Node]; ok {
+			merged.Freshness[node.Node] = states
+		} else {
+			delete(merged.Freshness, node.Node)
+		}
 	}
 	return merged
 }

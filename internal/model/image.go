@@ -21,4 +21,7 @@ type NodeImageDetection struct {
 type ImageDetection struct {
 	DetectedAt time.Time            `json:"detected_at"`
 	Nodes      []NodeImageDetection `json:"nodes"`
+	// Freshness maps a node to the state of every image it holds: whether the
+	// registry still serves the digest the node has.
+	Freshness map[string]map[string]string `json:"freshness,omitempty"`
 }

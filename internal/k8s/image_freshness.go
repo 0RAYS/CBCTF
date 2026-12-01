@@ -1,4 +1,4 @@
-package service
+package k8s
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"sync"
 	"time"
 
-	"CBCTF/internal/k8s"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 	"CBCTF/internal/redis"
@@ -25,23 +24,23 @@ const (
 const imageDigestTTL = 30 * time.Minute
 
 // imageDigestFailureTTL keeps a failed registry lookup short, so an
-// unreachable registry does not slow down every page load.
+// unreachable registry does not slow down the detection run.
 const imageDigestFailureTTL = 5 * time.Minute
 
 // ImageFreshness reports for every node and image whether the node holds the
 // image the registry currently serves. A tag can point to a new image without
 // the node noticing, so the tag alone does not prove the node is up to date.
-func ImageFreshness(ctx context.Context, detection *model.ImageDetection, targetImages []string) map[string]map[string]string {
-	freshness := map[string]map[string]string{}
-	if detection == nil {
+func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, images []string) map[string]map[string]string {
+	freshness := make(map[string]map[string]string, len(nodes))
+	if len(nodes) == 0 {
 		return freshness
 	}
-	targets := make(map[string]struct{}, len(targetImages))
-	for _, image := range targetImages {
+	targets := make(map[string]struct{}, len(images))
+	for _, image := range images {
 		targets[image] = struct{}{}
 	}
-	remote := remoteDigests(ctx, targetImages)
-	for _, node := range detection.Nodes {
+	remote := remoteDigests(ctx, images)
+	for _, node := range nodes {
 		states := make(map[string]string)
 		for _, image := range node.Present {
 			if _, ok := targets[image]; !ok {
@@ -65,7 +64,7 @@ func ImageFreshness(ctx context.Context, detection *model.ImageDetection, target
 // remoteDigests resolves the digests the registries serve for the images.
 func remoteDigests(ctx context.Context, images []string) map[string][]string {
 	digests := make(map[string][]string, len(images))
-	auth, err := k8s.RegistryAuth(ctx)
+	auth, err := RegistryAuth(ctx)
 	if err != nil {
 		log.Logger.Warningf("Failed to read the image pull secret: %v", err)
 	}
@@ -104,7 +103,7 @@ func remoteImageDigests(ctx context.Context, image string, auth map[string]regis
 	}
 	digests, err := registry.Digests(ctx, image, auth[host])
 	if err != nil {
-		// 仓库不可达时短暂记住这次失败, 免得每次打开页面都等一次超时。
+		// 仓库不可达时短暂记住这次失败, 免得每次检测都等一次超时。
 		if saveErr := redis.SaveImageDigests(ctx, image, nil, imageDigestFailureTTL); saveErr != nil {
 			log.Logger.Warningf("Failed to cache the unreachable registry of %s: %v", image, saveErr)
 		}

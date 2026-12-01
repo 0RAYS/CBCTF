@@ -46,7 +46,7 @@ description: 调整定时任务的运行间隔和启动执行设置，立即执�
 | `ClearCheatMutex` | 清理作弊检测锁缓存 | 10 分钟 | 关闭 |
 | `ClearJoinTeamMutes` | 清理队伍加入锁缓存 | 10 分钟 | 关闭 |
 | `ReindexPostgres` | 并发重建 PostgreSQL 索引 | 24 小时 | 关闭 |
-| `DetectImages` | 检测题库与未结束比赛题目的镜像状态，刷新镜像检测缓存 | 30 分钟 | 关闭 |
+| `DetectImages` | 检测题库与未结束比赛题目的镜像状态，比较镜像仓库摘要，刷新镜像检测缓存 | 30 分钟 | 关闭 |
 
 系统指标和日志采集自动运行，无需在此页面设置。
 
