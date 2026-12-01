@@ -1,22 +1,17 @@
-export const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-export const DAY_HEADERS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-
 export function padZero(num) {
   return String(num).padStart(2, '0');
+}
+
+// The calendar names come from the runtime locale, the picker stays bilingual.
+export function monthNames(language) {
+  const formatter = new Intl.DateTimeFormat(language || undefined, { month: 'long' });
+  return Array.from({ length: 12 }, (_, month) => formatter.format(new Date(2020, month, 1)));
+}
+
+// The grid starts on Monday.
+export function weekdayHeaders(language) {
+  const formatter = new Intl.DateTimeFormat(language || undefined, { weekday: 'short' });
+  return Array.from({ length: 7 }, (_, index) => formatter.format(new Date(2020, 5, 1 + index)));
 }
 
 export function formatToDateTimeLocal(date) {

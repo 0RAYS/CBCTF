@@ -72,10 +72,13 @@ function CronJobs() {
   const [selectedCronJob, setSelectedCronJob] = useState(null);
   const [runTarget, setRunTarget] = useState(null);
   const [form, setForm] = useState(DEFAULT_FORM);
+  const generation = useRef(0);
   const pending = useRef(false);
 
   const fetchCronJobs = async (page = currentPage, { silent = false } = {}) => {
-    if (pending.current) return;
+    // 轮询不抢占同一页正在进行的请求,翻页请求则取代更早的响应。
+    if (silent && pending.current) return;
+    const id = ++generation.current;
     pending.current = true;
     if (!silent) setLoading(true);
     try {
@@ -83,17 +86,21 @@ function CronJobs() {
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       });
+      if (id !== generation.current) return;
       if (response.code === 200) {
         setCronJobs(response.data.cronjobs || []);
         setTotalCount(response.data.count || 0);
       }
     } catch (error) {
+      if (id !== generation.current) return;
       toast.danger({
         description: error.message || t('admin.cronjobs.toast.fetchListFailed'),
       });
     } finally {
-      pending.current = false;
-      if (!silent) setLoading(false);
+      if (id === generation.current) {
+        pending.current = false;
+        if (!silent) setLoading(false);
+      }
     }
   };
 

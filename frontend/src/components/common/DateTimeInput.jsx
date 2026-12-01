@@ -3,14 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconClock } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import {
-  DAY_HEADERS,
   formatToDateTimeLocal,
   getCalendarGrid,
   isSameDay,
   isToday,
-  MONTH_NAMES,
+  monthNames,
   padZero,
   parseDateTimeString,
+  weekdayHeaders,
 } from '@/components/common/DateTimeInput.utils';
 
 function DateTimeInput({
@@ -27,7 +27,9 @@ function DateTimeInput({
   className = '',
   ...rest
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const monthLabels = useMemo(() => monthNames(i18n.language), [i18n.language]);
+  const weekdayLabels = useMemo(() => weekdayHeaders(i18n.language), [i18n.language]);
   const generatedId = useId();
   const id = externalId || generatedId;
   const errorId = `${id}-error`;
@@ -288,7 +290,7 @@ function DateTimeInput({
                 <IconChevronLeft size={16} />
               </button>
               <span className="text-sm font-medium text-neutral-200">
-                {MONTH_NAMES[viewMonth]} {viewYear}
+                {monthLabels[viewMonth]} {viewYear}
               </span>
               <button
                 type="button"
@@ -300,7 +302,7 @@ function DateTimeInput({
             </div>
 
             <div className="grid grid-cols-7 px-3 pt-2">
-              {DAY_HEADERS.map((d) => (
+              {weekdayLabels.map((d) => (
                 <div key={d} className="text-center text-xs text-neutral-500 py-1">
                   {d}
                 </div>
