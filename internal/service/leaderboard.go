@@ -19,6 +19,7 @@ func UpdateTeamRanking(tx *gorm.DB, contest model.Contest, limit, offset int) ([
 	var snapshot []model.Team
 	ret := db.WithTransactionDB(tx, func(work *gorm.DB) model.RetVal {
 		repo := db.InitTeamRepo(work.Clauses(clause.Locking{Strength: "UPDATE"}))
+		teamRepo := db.InitTeamRepo(work)
 		teams, ret := repo.FindAll(db.GetOptions{Conditions: map[string]any{"contest_id": contest.ID, "banned": false}, Sort: []string{"id"}})
 		if !ret.OK {
 			return ret
@@ -28,7 +29,7 @@ func UpdateTeamRanking(tx *gorm.DB, contest model.Contest, limit, offset int) ([
 			return ret
 		}
 		for _, team := range teams {
-			if ret := db.InitTeamRepo(work).Update(team.ID, db.UpdateTeamOptions{Score: new(scores[team.ID].Total)}); !ret.OK {
+			if ret := teamRepo.Update(team.ID, db.UpdateTeamOptions{Score: new(scores[team.ID].Total)}); !ret.OK {
 				return ret
 			}
 		}
@@ -37,14 +38,14 @@ func UpdateTeamRanking(tx *gorm.DB, contest model.Contest, limit, offset int) ([
 		if !ret2.OK {
 			return ret2
 		}
+		// The rank follows the order of the snapshot, so it does not need a second query.
 		for i := range snapshot {
 			snapshot[i].Rank = i + 1
-			if ret := db.InitTeamRepo(work).Update(snapshot[i].ID, db.UpdateTeamOptions{Rank: new(i + 1)}); !ret.OK {
+			if ret := teamRepo.Update(snapshot[i].ID, db.UpdateTeamOptions{Rank: new(i + 1)}); !ret.OK {
 				return ret
 			}
 		}
-		snapshot, ret2 = rankedTeams(work, contest.ID)
-		return ret2
+		return model.SuccessRetVal()
 	})
 	if !ret.OK {
 		return nil, 0, ret
