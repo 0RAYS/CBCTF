@@ -17,8 +17,8 @@ import (
 	"CBCTF/internal/xlsx"
 )
 
-// showHiddenTeams 隐藏队伍是否出现在排行榜中。管理员始终可以看到全部队伍。
-func showHiddenTeams(ctx *gin.Context, form dto.LeaderboardForm) bool {
+// showHidden 隐藏队伍或用户是否出现在排行榜中。管理员始终可以看到全部条目。
+func showHidden(ctx *gin.Context, form dto.LeaderboardForm) bool {
 	return middleware.IsFullAccess(ctx) || form.ShowHidden
 }
 
@@ -28,7 +28,7 @@ func GetTeamRanking(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	teams, count, ret := service.GetTeamRankingViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form.Limit, form.Offset, showHiddenTeams(ctx, form))
+	teams, count, ret := service.GetTeamRankingViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form.Limit, form.Offset, showHidden(ctx, form))
 	if !ret.OK {
 		resp.JSON(ctx, ret)
 		return
@@ -48,7 +48,7 @@ func GetLeaderboardMatrix(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	teams, count, ret := service.GetLeaderboardMatrixViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form.Limit, form.Offset, showHiddenTeams(ctx, form))
+	teams, count, ret := service.GetLeaderboardMatrixViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form.Limit, form.Offset, showHidden(ctx, form))
 	if !ret.OK {
 		resp.JSON(ctx, ret)
 		return
@@ -63,7 +63,7 @@ func GetRankTimeline(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	data, ret := service.GetRankTimelineViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), showHiddenTeams(ctx, form))
+	data, ret := service.GetRankTimelineViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), showHidden(ctx, form))
 	if !ret.OK {
 		resp.JSON(ctx, ret)
 		return
@@ -78,7 +78,7 @@ func GetUserRanking(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	users, count, ret := service.GetUserRankingViews(db.DB.WithContext(ctx.Request.Context()), form.Limit, form.Offset, form.ShowHidden)
+	users, count, ret := service.GetUserRankingViews(db.DB.WithContext(ctx.Request.Context()), form.Limit, form.Offset, showHidden(ctx, form))
 	if !ret.OK {
 		resp.JSON(ctx, ret)
 		return
@@ -98,7 +98,7 @@ func ExportLeaderboard(ctx *gin.Context) {
 		return
 	}
 	contest := middleware.GetContest(ctx)
-	data, ret := service.GetLeaderboardExportView(db.DB.WithContext(ctx.Request.Context()), contest, showHiddenTeams(ctx, form))
+	data, ret := service.GetLeaderboardExportView(db.DB.WithContext(ctx.Request.Context()), contest, showHidden(ctx, form))
 	if !ret.OK {
 		resp.JSON(ctx, ret)
 		return

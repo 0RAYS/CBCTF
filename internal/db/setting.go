@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -149,12 +150,28 @@ func defaultSettings() []model.Setting {
 
 // removeObsoleteSettings drops the settings of the older releases, so an
 // upgraded database carries the same configuration as a fresh one.
+// A renamed key loses its value here, so the removed keys are reported.
 func (s *SettingRepo) removeObsoleteSettings(defaults []model.Setting) error {
 	keys := make([]string, 0, len(defaults))
 	for _, setting := range defaults {
 		keys = append(keys, setting.Key)
 	}
-	return s.DB.Unscoped().Where("key NOT IN ?", keys).Delete(&model.Setting{}).Error
+	var obsolete []model.Setting
+	if err := s.DB.Unscoped().Where("key NOT IN ?", keys).Find(&obsolete).Error; err != nil {
+		return err
+	}
+	if len(obsolete) == 0 {
+		return nil
+	}
+	if err := s.DB.Unscoped().Where("key NOT IN ?", keys).Delete(&model.Setting{}).Error; err != nil {
+		return err
+	}
+	removed := make([]string, 0, len(obsolete))
+	for _, setting := range obsolete {
+		removed = append(removed, setting.Key)
+	}
+	log.Logger.Warningf("Removed the obsolete settings, rename them with a migration to keep the value: %s", strings.Join(removed, ", "))
+	return nil
 }
 
 func (s *SettingRepo) ReadSettings() model.RetVal {
