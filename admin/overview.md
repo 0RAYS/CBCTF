@@ -55,7 +55,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 | Images     | 检测节点镜像并预热题目镜像                        |
 | OAuth      | 管理 OAuth2（含手动配置的 OIDC 端点）和 CAS 登录提供商 |
 | SMTP       | 管理邮件发送配置和邮件记录                        |
-| CronJobs   | 查看和更新后台 Cron 任务                      |
+| CronJobs   | 查看、更新和立即执行后台定时任务                     |
 | Webhook    | 管理出站 Webhook 和历史记录                   |
 | Branding   | 配置站点名称、Logo、首页文案等品牌信息                |
 | Files      | 查看、下载、删除平台文件                         |

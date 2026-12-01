@@ -8,7 +8,7 @@
 
 ## 任务队列
 
-在「任务队列」切换历史记录和实时队列，查看排队、正在执行、重试及已结束的任务，需要 `admin:task:read` 权限。批量操作部分失败时，可结合逐项结果中的原因和任务日志排查。
+在「任务队列」切换历史记录和实时队列，查看排队、正在执行、重试及已结束的任务，需要 `admin:task:read` 权限。批量操作部分失败时，可结合提示消息中的失败数量和任务日志排查。
 
 ## 定时任务
 
@@ -34,7 +34,7 @@ gin:
 
 ### 指标内容
 
-平台自身指标统一使用 `cbctf_` 前缀，PostgreSQL 与连接池指标沿用 `postgres_`、`gorm_` 前缀。仓库内的 `grafana/CBCTF-Dashboard.json` 是配套的 Grafana 仪表盘，可直接导入使用。
+平台自身指标统一使用 `cbctf_` 前缀，PostgreSQL 与连接池指标沿用 `postgres_`、`gorm_` 前缀。官方仓库提供配套的 Grafana 仪表盘文件，可直接导入使用。
 
 #### 服务状态
 
@@ -54,7 +54,7 @@ gin:
 | `cbctf_http_response_size_bytes{method,path,status_class}`      | 响应体大小分布                                                                                                              |
 | `cbctf_http_request_size_bytes{method,path}`                    | 请求体大小分布                                                                                                              |
 | `cbctf_http_in_flight_requests`                                 | 当前正在处理的请求数                                                                                                           |
-| `cbctf_http_panics_total{path}`                                 | 被中间件捕获的 panic 次数，任何增长都需要排查                                                                                           |
+| `cbctf_http_panics_total{path}`                                 | 平台捕获的 panic 次数，任何增长都需要排查                                                                                             |
 
 #### CTF 业务
 
@@ -109,7 +109,7 @@ gin:
 
 | 指标                                                                                          | 说明                                              |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `gorm_dbstats_*`                                                                            | GORM 连接池的连接数、等待次数与等待耗时                          |
+| `gorm_dbstats_*`                                                                            | 数据库连接池的连接数、等待次数与等待耗时                            |
 | `cbctf_redis_pool_*`                                                                        | Valkey/Redis 连接池连接数、空闲数、待处理请求、命中与未命中、等待时长       |
 | `cbctf_redis_command_duration_seconds{command}`、`cbctf_redis_command_errors_total{command}` | Redis 命令耗时与错误计数                                 |
 | `postgres_stat_database_*`                                                                  | 事务提交/回滚、死锁与冲突、块命中/读取及块读取耗时、临时文件数与写入量等库级统计       |
@@ -144,7 +144,7 @@ gin:
 
 ### 日志级别
 
-后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `gorm.log.level` 设置，任务日志级别通过 `asynq.log.level` 设置。
+后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `gorm.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
 
 ### 日志持久化
 
@@ -184,7 +184,7 @@ gin:
 
 在「系统管理」修改并保存运行配置。查看、修改和后台重启分别需要 `admin:system:read`、`admin:system:update`、`admin:system:restart` 权限。
 
-PostgreSQL/GORM、Valkey、数据目录、Gin 监听地址和监听端口在页面中只读，只能通过部署配置修改。
+数据库连接、Valkey、数据目录、监听地址和监听端口在页面中只读，只能通过部署配置修改。
 
 共享 PVC 固定为 `{namespace}-shared-volume`，同样由部署决定，修改后需要重新创建平台 Pod。后台「重启」用于重新加载在线设置，不会重新读取磁盘配置文件。各项设置的生效方式见[配置说明](/deploy/settings.md)。
 

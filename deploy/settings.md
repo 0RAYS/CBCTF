@@ -8,21 +8,21 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 以下项目需通过部署配置修改：
 
-- PostgreSQL/GORM 配置：`gorm.*`
+- 数据库连接配置：`gorm.*`
 - 缓存与任务队列连接信息：`redis.*`
 - 数据存储目录：`path`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
-`config.yaml` 中的 `redis.*` 段保持不变，因为后端读取的仍是该键名；Chart 只负责把 `valkey.*` 的地址、端口和密码写入其中。
+配置文件中的 `redis.*` 段保持不变，Chart 只负责把 `valkey.*` 的地址、端口和密码写入其中。
 :::
 
 可在线修改的运行设置在首次启动时采用配置文件中的初始值，之后通过「系统管理」维护。升级 Helm values 不会覆盖已经保存的在线设置，在线修改也不会写回配置文件。
 
 设置项保存在数据库中，只保留当前版本认识的键；启动时删除无法识别的设置项，与全新部署保持一致。版本之间的数据变化由[发布与版本](/deploy/release.md)中的迁移处理。
 
-数据库和任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
+数据库和后台任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
 
 ## 保存与生效
 
@@ -74,18 +74,18 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 ## 异步任务配置
 
-Valkey 同时用于缓存和 Asynq 任务队列。以下配置影响后台任务并发：
+Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务并发：
 
-| 配置项                       | 说明               | 示例        |
-| ------------------------- | ---------------- | --------- |
-| `asynq.log.level`         | Asynq 日志级别       | `warning` |
-| `asynq.queues.victim`     | 靶机启动、停止各自的任务并发   | `8`       |
-| `asynq.queues.traffic`    | 靶机流量解析任务并发       | `2`       |
-| `asynq.queues.generator`  | 动态附件生成器启停任务并发    | `3`       |
-| `asynq.queues.attachment` | 附件 worker 分发并发上限 | `32`      |
-| `asynq.queues.email`      | 邮件任务并发           | `10`      |
-| `asynq.queues.webhook`    | Webhook 任务并发     | `15`      |
-| `asynq.queues.image`      | 图片处理任务并发         | `10`      |
+| 配置项                       | 说明             | 示例        |
+| ------------------------- | -------------- | --------- |
+| `asynq.log.level`         | 后台任务日志级别       | `warning` |
+| `asynq.queues.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
+| `asynq.queues.traffic`    | 靶机流量解析任务并发     | `2`       |
+| `asynq.queues.generator`  | 动态附件生成器启停任务并发  | `3`       |
+| `asynq.queues.attachment` | 附件任务分发并发上限     | `32`      |
+| `asynq.queues.email`      | 邮件任务并发         | `10`      |
+| `asynq.queues.webhook`    | Webhook 任务并发   | `15`      |
+| `asynq.queues.image`      | 图片处理任务并发       | `10`      |
 
 当靶机启动、附件生成或邮件发送堆积时，先检查 Valkey 状态和任务日志，再根据资源情况调整对应队列并发。
 
@@ -132,7 +132,7 @@ Helm 会把以下值渲染进 ConfigMap：
 
 ## 在线配置
 
-管理后台会展示固定部署参数；PostgreSQL/GORM、Valkey、数据目录、Gin 监听地址和监听端口只能通过部署配置修改。
+管理后台会展示固定部署参数；数据库连接、Valkey、数据目录、监听地址和监听端口只能通过部署配置修改。
 
 GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-City.mmdb`。
 

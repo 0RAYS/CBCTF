@@ -6,7 +6,7 @@ url: /guide/start/introduction.md
 
 # 介绍
 
-CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，基于 Go 语言构建，原生支持 Kubernetes
+CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原生支持 Kubernetes
 编排。平台支持动态附件生成、动态容器分发、容器与虚拟机混合部署、网络渗透场景构建等特性。
 
 <img src="/img/homepage.png" width="100%" alt="首页" />
@@ -482,7 +482,7 @@ url: /deploy/helm.md
 
 # Helm 部署
 
-CBCTF Chart 位于仓库根目录的 `chart/`。默认会创建应用 Deployment、Service、Ingress、ServiceAccount、ClusterRole、共享 PVC，
+CBCTF 提供官方 Helm Chart，默认会创建应用 Deployment、Service、Ingress、ServiceAccount、ClusterRole、共享 PVC，
 以及内置 PostgreSQL 和 Valkey。PostgreSQL 由 Bitnami 的
 [postgresql Chart](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) 部署，Valkey 由官方 Chart
 [valkey-helm](https://valkey.io/valkey-helm/) 部署，两者都作为子图表引入，Chart 本身不含数据库与缓存模板。
@@ -516,22 +516,8 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-本文描述仓库 `chart/` 目录中的 Chart。使用仓库代码时可将命令中的 `cbctf/cbctf` 换成 `./chart`；可配置项需要匹配版本的后端镜像。
-
 运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
 :::
-
-### 从仓库源码安装
-
-Chart 将 Bitnami postgresql 与官方 Valkey 声明为依赖，且只提交 `chart/Chart.lock`，不提交打包后的子图表。直接使用仓库代码前需先解析依赖：
-
-```bash
-helm dependency build chart/
-helm upgrade --install cbctf ./chart -n cbctf --create-namespace -f values.yaml --wait --timeout 10m
-```
-
-未解析依赖时 `helm template` 和 `helm install` 都会报缺少依赖，`chart` 的渲染测试会跳过并提示该命令。
-Chart 发布流水线会自动执行 `helm dependency build`，从 Helm 仓库安装时无需处理。
 
 ## 升级和卸载
 
@@ -592,7 +578,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
-管理后台不能修改 PostgreSQL/GORM、缓存与任务队列、数据目录、Gin 监听地址和监听端口。
+管理后台不能修改数据库连接、缓存与任务队列、数据目录、监听地址和监听端口。
 
 ## PostgreSQL 和 Valkey
 
@@ -658,8 +644,8 @@ cbctf:
 ```
 
 PostgreSQL 需允许安装 `pg_trgm` 扩展，并提供足够的连接数。使用数据库连接代理时，请选择直连或 session pooling；transaction pooling 不适用于平台的任务协调。
-Valkey 需提供可直接连接的单实例地址；平台使用 go-redis 客户端，与 Redis 协议兼容，但外部服务若启用了 Sentinel 或集群模式，
-仍需按单实例地址接入或先确认客户端配置能否解析。
+Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议兼容的客户端，外部服务若启用了 Sentinel 或集群模式，
+仍需按单实例地址接入。
 
 内置 PostgreSQL 的 `auth` 变量仅初始化空数据目录；对已有 PVC 修改 values 中的密码不会执行数据库 `ALTER ROLE`，应先协调修改数据库凭据。
 关闭 `postgres.primary.persistence.enabled`，或同时将 `valkey.persistence.enabled` 置为 `false` 并清空 `valkey.persistence.size`，会让对应组件使用 `emptyDir`，Pod 重建会丢失数据。
@@ -714,8 +700,6 @@ Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、Confi
 | `kubeovn.io`           | `subnets`                        | `create`, `get`, `deletecollection`                            | VPC 模式下创建和清理 Kube-OVN 子网     |
 | `kubeovn.io`           | `vpcs`                           | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | VPC 资源树及级联删除确认               |
 | `kubeovn.io`           | `ips`                            | `deletecollection`                                             | 清理 Kube-OVN IP 分配            |
-
-Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
 如果使用自定义 ServiceAccount 或外部 RBAC，可以用下面的命令提前检查关键权限：
 
@@ -810,78 +794,34 @@ url: /deploy/release.md
 
 # 发布与版本
 
-CBCTF 的日常推送只更新 `latest` 镜像；发布（release）会额外产出一份不可变的镜像和一个带版本号的 Chart，
+CBCTF 的日常推送只更新 `latest` 镜像；正式发布会额外产出一份不可变的镜像和一个带版本号的 Chart，
 让部署方可以固定在某个确定的版本上。
 
-## 何时发布
+## 版本产物
 
-发布是一个可部署的批次，需要同时满足：
+一次发布会包含：
 
-- 改动已在目标集群验证通过，题目创建、靶机启动、附件生成等主流程可用；
-- 涉及的数据库改动已经写成版本迁移，并写好了发布说明中的破坏性变更；
-- 文档已同步，破坏性改动在发布说明中写明；
-- Chart 变更已经 bump 版本号。
-
-日常修复不必发布，`latest` 镜像已经包含它们。只有需要给部署方一个可固定、可回滚的版本时才发布。
-
-## 版本号规则
-
-版本号遵循语义化版本 `0.MINOR.PATCH`，`0` 表示项目尚未承诺稳定的公开 API，破坏性改动允许出现在 `MINOR` 递增中。
-
-| 改动类型                    | 版本变化                 |
-| ----------------------- | -------------------- |
-| 新功能                     | `MINOR` 递增           |
-| 缺陷修复                    | `PATCH` 递增           |
-| 重构且行为不变                 | `PATCH` 递增           |
-| 文档、测试、构建改动              | `PATCH` 递增           |
-| 删除或改名了配置项、数据库列、设置键、接口字段 | `MINOR` 递增，并在发布说明中列出 |
-
-版本号在 `chart/Chart.yaml` 中同时写两处：`version` 是 Chart 版本，`appVersion` 是应用镜像标签，必须一起改。
-
-## 发布产物
-
-一次发布包含：
-
-| 产物                 | 位置                                 |
-| ------------------ | ---------------------------------- |
-| 不可变镜像              | `ghcr.io/0rays/cbctf:v<版本号>`       |
-| Chart 包            | Helm 仓库 `https://cbctf.0rays.club` |
-| Git 标签与 Release 说明 | `cbctf-<版本号>`                      |
-| Chart 包附件          | Release `cbctf-<版本号>` 的附件          |
+| 产物        | 位置                                 |
+| --------- | ---------------------------------- |
+| 不可变镜像     | `ghcr.io/0rays/cbctf:v<版本号>`       |
+| Chart 包   | Helm 仓库 `https://cbctf.0rays.club` |
+| 版本说明      | GitHub Release `cbctf-<版本号>`       |
+| Chart 包附件 | Release `cbctf-<版本号>` 的附件          |
 
 Chart 默认使用 `appVersion` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
 生成器镜像 `ghcr.io/0rays/cbctf-generator` 在每次发布时同样打上版本标签，但 Chart 仍使用 `latest`。
 
-## 发布流程
+版本号遵循语义化版本 `0.MINOR.PATCH`。删除或改名了配置项、数据库列、设置键、接口字段的版本会递增 `MINOR`，
+这类破坏性变更会在版本说明中单独列出，升级前请先阅读对应版本的 Release 说明。
 
-1. 在 `chart/Chart.yaml` 中 bump `version` 与 `appVersion`，例如 `0.1.0` 与 `v0.1.0`；
-2. 提交并推送到 `main`，提交信息使用 `chore(release): <版本号>`；
-3. 发布流水线依次完成：校验版本号、构建并推送 `v<版本号>` 镜像、发布 Chart 与 Git 标签；
-4. 流水线生成发布说明并写入 Release，同时把 Chart 包作为附件上传；
-5. 确认 Helm 仓库中出现新版本后再通知部署方。
+## 选择版本
 
-Chart 版本号必须比已发布的版本新，流水线会拒绝发布旧版本号，
-也不会覆盖已经发布的镜像标签。
-
-## 发布说明
-
-发布说明是这个版本的变更日志，由 `.github/scripts/release_notes.py` 根据两次发布之间的提交生成：
-
-- 提交按约定式提交的类型分组，依次是新增、修复、性能、重构、文档、测试、构建与 CI、杂项、回滚；
-- 破坏性变更单独排在最前面，提交信息中类型后带 `!` 或正文中的 `BREAKING CHANGE:` 段落会被归入这一节；
-- 说明开头给出与上一个版本的完整对比链接，结尾给出镜像标签、Chart 版本与升级命令。
-
-提交信息按约定式提交书写，发布说明的分组才准确：
-
-```
-feat(range): 跳板固定为平台容器
-
-BREAKING CHANGE: 跳板不再注入题目的 flag 与环境变量
-```
+不指定版本时 Chart 拉取 `latest` 镜像，得到的是包含全部日常修复的最新构建。需要可固定、可回滚的版本时，
+在升级命令中指定 `--version`，例如 `--version 0.2.2`。
 
 ## 数据迁移
 
-平台在启动时按版本号顺序执行尚未执行的数据迁移，执行过的版本记录在数据库的 `cbctf_migrations` 表中，每个迁移只执行一次。
+平台在启动时按版本号顺序执行尚未执行的数据迁移，执行过的版本记录在数据库的迁移记录表中，每个迁移只执行一次。
 
 - 迁移的版本号即它所属的发布版本。版本号高于运行中版本的迁移会等待对应的发布，不会提前执行。
 - 升级完成后，数据库结构、设置项与该版本的全新部署保持一致：多余的列、表、索引和设置项都会被清理。
@@ -890,7 +830,7 @@ BREAKING CHANGE: 跳板不再注入题目的 flag 与环境变量
 
 ## 升级与回滚
 
-升级时指定版本，Chart 会拉取对应的不可变镜像：
+升级到指定版本，Chart 会拉取对应的不可变镜像：
 
 ```bash
 helm repo update
@@ -922,21 +862,21 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 以下项目需通过部署配置修改：
 
-- PostgreSQL/GORM 配置：`gorm.*`
+- 数据库连接配置：`gorm.*`
 - 缓存与任务队列连接信息：`redis.*`
 - 数据存储目录：`path`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
-`config.yaml` 中的 `redis.*` 段保持不变，因为后端读取的仍是该键名；Chart 只负责把 `valkey.*` 的地址、端口和密码写入其中。
+配置文件中的 `redis.*` 段保持不变，Chart 只负责把 `valkey.*` 的地址、端口和密码写入其中。
 :::
 
 可在线修改的运行设置在首次启动时采用配置文件中的初始值，之后通过「系统管理」维护。升级 Helm values 不会覆盖已经保存的在线设置，在线修改也不会写回配置文件。
 
 设置项保存在数据库中，只保留当前版本认识的键；启动时删除无法识别的设置项，与全新部署保持一致。版本之间的数据变化由[发布与版本](/deploy/release.md)中的迁移处理。
 
-数据库和任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
+数据库和后台任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
 
 ## 保存与生效
 
@@ -988,18 +928,18 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 ## 异步任务配置
 
-Valkey 同时用于缓存和 Asynq 任务队列。以下配置影响后台任务并发：
+Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务并发：
 
-| 配置项                       | 说明               | 示例        |
-| ------------------------- | ---------------- | --------- |
-| `asynq.log.level`         | Asynq 日志级别       | `warning` |
-| `asynq.queues.victim`     | 靶机启动、停止各自的任务并发   | `8`       |
-| `asynq.queues.traffic`    | 靶机流量解析任务并发       | `2`       |
-| `asynq.queues.generator`  | 动态附件生成器启停任务并发    | `3`       |
-| `asynq.queues.attachment` | 附件 worker 分发并发上限 | `32`      |
-| `asynq.queues.email`      | 邮件任务并发           | `10`      |
-| `asynq.queues.webhook`    | Webhook 任务并发     | `15`      |
-| `asynq.queues.image`      | 图片处理任务并发         | `10`      |
+| 配置项                       | 说明             | 示例        |
+| ------------------------- | -------------- | --------- |
+| `asynq.log.level`         | 后台任务日志级别       | `warning` |
+| `asynq.queues.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
+| `asynq.queues.traffic`    | 靶机流量解析任务并发     | `2`       |
+| `asynq.queues.generator`  | 动态附件生成器启停任务并发  | `3`       |
+| `asynq.queues.attachment` | 附件任务分发并发上限     | `32`      |
+| `asynq.queues.email`      | 邮件任务并发         | `10`      |
+| `asynq.queues.webhook`    | Webhook 任务并发   | `15`      |
+| `asynq.queues.image`      | 图片处理任务并发       | `10`      |
 
 当靶机启动、附件生成或邮件发送堆积时，先检查 Valkey 状态和任务日志，再根据资源情况调整对应队列并发。
 
@@ -1046,7 +986,7 @@ Helm 会把以下值渲染进 ConfigMap：
 
 ## 在线配置
 
-管理后台会展示固定部署参数；PostgreSQL/GORM、Valkey、数据目录、Gin 监听地址和监听端口只能通过部署配置修改。
+管理后台会展示固定部署参数；数据库连接、Valkey、数据目录、监听地址和监听端口只能通过部署配置修改。
 
 GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-City.mmdb`。
 
@@ -1080,8 +1020,8 @@ url: /deploy/workloads.md
 
 1. 选择需要预热的节点和镜像，或输入镜像名称。
 2. 选择拉取策略：`IfNotPresent` 拉取缺失镜像，`Always` 重新检查镜像仓库。
-3. 提交后查看逐节点结果。部分提交失败时，核对失败和未执行项后重试。
-4. 在「任务队列」查看预热执行结果，并在镜像页刷新节点清单。
+3. 提交后提示消息给出本次预热的成功与失败数量。部分提交失败时，核对失败和未执行项后重试。
+4. 在「任务队列」查看预热执行结果，并在镜像页刷新节点清单。预热过程中每个节点的处理进展记录在镜像页的日志面板中。
 
 预热面向 Ready、未暂停调度且没有 `NoSchedule` / `NoExecute` 污点的节点。`WarmChallengeImages` 定时任务默认每 15 分钟复查未结束比赛的题目，包括尚未开始的比赛和隐藏题目，也会覆盖新加入的节点。
 
@@ -1099,7 +1039,15 @@ url: /deploy/workloads.md
 
 一次检测只更新它探测到的镜像，其余镜像保留上一次的结果。缓存中的结果至少保留 24 小时，每次检测都会为其续期；节点加入、节点重建或镜像版本变化后，重新检测即可刷新。
 
-节点清单里的镜像带有仓库一致性标签，比较的是节点上镜像的摘要与镜像仓库当前提供的摘要：「最新」表示节点上的镜像就是仓库当前提供的镜像，「有更新」表示仓库已经提供了新的镜像而节点上仍是旧的，「未知」表示无法确认（镜像仓库不可达、私有仓库缺少凭据或节点没有上报摘要）。`latest` 这类浮动标签最容易出现「有更新」，此时用 `Always` 策略重新预热即可更新节点上的镜像。
+检测同时比较节点上镜像的摘要与镜像仓库当前提供的摘要，结果作为节点清单里的仓库一致性标签一并给出：「最新」表示节点上的镜像就是仓库当前提供的镜像，「有更新」表示仓库已经提供了新的镜像而节点上仍是旧的，「未知」表示无法确认（镜像仓库不可达、私有仓库缺少凭据或节点没有上报摘要）。`latest` 这类浮动标签最容易出现「有更新」，此时用 `Always` 策略重新预热即可更新节点上的镜像。
+
+一致性标签来自最近一次检测，页面打开时不会重新查询镜像仓库；想知道仓库当前提供了什么版本，重新检测一次即可。
+
+## 检测与预热日志
+
+「镜像」页面底部显示最近一次检测和预热的过程日志，逐行给出节点、镜像和执行结果，运行中的任务会持续追加，直到任务结束。日志按页面分开保存：系统级镜像页与各比赛的镜像页各自保留自己的日志，不会互相覆盖。
+
+每次检测或预热都会重写该页面的日志，日志只反映最近一次运行。日志随缓存保留 24 小时，之后需要重新检测或预热才能再次看到。
 
 ## 靶机创建与就绪
 
@@ -1211,29 +1159,15 @@ CBCTF 默认通过同一个服务地址提供页面和 API。如果需要将页�
 
 ## 前端构建
 
+前端资源由官方仓库的 `frontend/` 目录构建，产物为 `frontend/dist/`。构建前先在 `frontend/src/api/config.js` 中设置 API 地址：`BASE_URL` 为空表示页面与 API 使用同一域名，独立部署时填写 API 服务的完整域名，例如 `https://api.ctf.example.com`，不附加路径。
+
 ```bash
-git clone https://github.com/0RAYS/CBCTF.git
-cd CBCTF/frontend
+cd frontend
 pnpm install
-```
-
-修改 `frontend/src/api/config.js`：
-
-`BASE_URL: ''` 表示页面与 API 使用同一域名。独立部署时填写 API 服务的完整域名，例如 `https://api.ctf.example.com`，不附加路径。
-
-```javascript
-export const API_CONFIG = {
-    BASE_URL: 'https://api.ctf.example.com',
-};
-```
-
-然后构建：
-
-```bash
 pnpm build
 ```
 
-构建完成后，将 `frontend/dist/` 内容部署到静态站点的 `/platform/` 路径。比赛列表地址为 `/platform/#/games`；请保留这一部署路径，以便页面资源和链接正常加载。
+将 `frontend/dist/` 部署到静态站点的 `/platform/` 路径。比赛列表地址为 `/platform/#/games`；请保留这一部署路径，以便页面资源和链接正常加载。
 
 ## 后端配置
 
@@ -1314,7 +1248,7 @@ url: /deploy/troubleshooting.md
 
 ## Valkey 连接失败
 
-Valkey 用于缓存和 Asynq 任务队列，兼容 Redis 协议。连接失败会影响登录状态、限流、后台任务、邮件、Webhook、动态附件和靶机操作。
+Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会影响登录状态、限流、后台任务、邮件、Webhook、动态附件和靶机操作。
 
 排查方向：
 
@@ -1322,7 +1256,6 @@ Valkey 用于缓存和 Asynq 任务队列，兼容 Redis 协议。连接失败�
 - `valkey.auth.aclUsers.default.password` 是否与 ConfigMap 中的密码一致；使用外部服务或 `valkey.auth.usersExistingSecret` 时改为检查 `valkey.password`
 - 网络策略或命名空间 DNS 是否阻断访问
 - Valkey PVC 是否容量不足
-- 使用仓库源码安装时是否已执行 `helm dependency build chart/`
 
 ## 前端页面无法访问
 
@@ -1438,7 +1371,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 排查方向：
 
 - 后台 SMTP 配置是否正确
-- Valkey 和 Asynq 邮件队列是否正常
+- Valkey 和邮件任务队列是否正常
 - SMTP 服务是否允许集群出口访问
 - 发件账号、密码、TLS/端口设置是否符合服务商要求
 
@@ -2231,11 +2164,11 @@ url: /guide/features/range.md
 
 ## 概念
 
-| 概念   | 载体                        | 说明               |
-| ---- | ------------------------- | ---------------- |
-| 靶场题  | `challenges.range_config` | 出题人声明的网段互通关系     |
-| 靶场实例 | `victims`，`kind=range`    | 一套跑起来的拓扑，归属于一个队伍 |
-| 玩家入口 | 题目里的一个普通容器                | 暴露端口，选手从它进入拓扑    |
+| 概念   | 载体         | 说明               |
+| ---- | ---------- | ---------------- |
+| 靶场题  | 题目的网段互通配置  | 出题人声明的网段互通关系     |
+| 靶场实例 | 靶机列表中的靶场条目 | 一套跑起来的拓扑，归属于一个队伍 |
+| 玩家入口 | 题目里的一个普通容器 | 暴露端口，选手从它进入拓扑    |
 
 靶场题没有平台提供的固定跳板。选手怎么进入拓扑由出题人自己决定：写一个普通的入口容器，用普通端口暴露逻辑，平台按普通容器题的规则为它开 NodePort 或 FRP 隧道。入口容器与题目里的其他容器没有区别，镜像、端口、环境变量都由出题人自己写。
 
@@ -2342,7 +2275,7 @@ guest 里的初始状态由 `x-cloudinit` 声明：
 
 平台按出题人规划的静态地址与路由渲染 cloud-init 的 network-data：网卡按 MAC 匹配，地址与拓扑一致，到互通网段的下一跳是本网段网关。guest 里只有靶场网卡，没有集群默认路由可用，跨网段可达性完全取决于这些静态路由。
 
-写文件的属主由平台放到 cloud-init 的 `runcmd` 里用 `chown` 设置，而不是写进 `write_files`：`write-files` 在部分镜像里先于 `users-groups` 执行，那时目标用户还不存在，cloud-init 会因为改不了属主让整个模块报错，连用户都不会被创建。用户主目录同样会补一次 `chown`，避免被提前建出来的目录留在 root 名下。
+`write_files` 中的文件属主由平台在用户创建之后补写，因此可以在文件内容里直接声明 `owner`，不必担心用户尚未存在。
 
 三层递进的完整例子：选手先进入入口容器，入口容器落在接入网段上，再从入口容器进对外层的堡垒机，堡垒机给出内网核心机的口令，核心机再给出保险箱的口令，每层只在上一层拿到的网段里可达。
 
@@ -2529,7 +2462,7 @@ Helm 对应 `cbctf.k8s.victim.timeout.vpc`。
 | 实例启动失败        | 检查应用日志中的地址校验结果，静态地址没被 CNI 采纳时实例不会进入就绪态                                      |
 | Flag 拿不到      | Flag 落在实例环境里，检查节点容器的环境变量、挂载文件与 guest 文件；固定 Flag 核对申明值                       |
 | 虚拟机节点起不来      | 查虚拟机 Pod 的 `guest-console-log` 容器日志，guest 的启动过程都在这里                         |
-| guest 里用户没建出来 | 查 guest 的 `/var/log/cloud-init.log`，`config-write-files` 报错说明模块顺序与属主声明冲突    |
+| guest 里用户没建出来 | 查 guest 的 `/var/log/cloud-init.log`，确认 `x-cloudinit` 的用户与文件声明格式正确           |
 
 
 
@@ -2736,27 +2669,33 @@ url: /guide/features/cronjobs.md
 
 该设置作用于每个服务器实例的启动，并非整个集群只执行一次。页面中的「下次运行」是根据最近一次完成时间和运行间隔推算的参考值，不代表下次服务器启动时间。
 
+## 立即执行
+
+任务行的操作菜单提供「立即执行」，任务会在后台马上执行一次，原有的运行间隔保持不变。
+
+正在执行的任务会显示「运行中」，页面自动刷新执行状态；同一任务同时只能有一个实例在执行，执行期间再次触发会被拒绝。手动执行和周期触发一样计入成功、失败次数，并更新最近执行时间。
+
 ## 默认任务配置
 
 以下为新建任务记录时的默认值。管理员保存的启动时执行设置会保留，服务器重启不会用默认值覆盖它。
 
-| 任务名称                   | 用途                         | 默认间隔  | 启动时执行 |
-| ---------------------- | -------------------------- | ----- | ----- |
-| `WarmChallengeImages`  | 预热未结束比赛题目的镜像，复查拉取失败节点      | 15 分钟 | 关闭    |
-| `CloseTimeoutVictims`  | 关闭超时靶机                     | 1 分钟  | 开启    |
-| `CloseUnCtrlVictims`   | 清理失控靶机                     | 10 分钟 | 开启    |
-| `SyncFrpsPortLocks`    | 校准 FRPS 端口占用缓存             | 10 分钟 | 关闭    |
-| `ClearEmptyTeam`       | 清理没有成员的空队伍                 | 5 分钟  | 开启    |
-| `UpdateFlagScore`      | 重算 Flag 分数与解题人数            | 5 分钟  | 开启    |
-| `UpdateUserRanking`    | 刷新用户得分与排名                  | 3 小时  | 开启    |
-| `UpdateTeamRanking`    | 刷新队伍得分与排名                  | 5 分钟  | 开启    |
-| `StopUnCtrlGenerator`  | 清理失控附件生成器 Pod              | 10 分钟 | 开启    |
-| `ClearSubmissionMutex` | 清理解题提交锁缓存                  | 10 分钟 | 关闭    |
-| `CheckCheat`           | 扫描比赛作弊事件                   | 10 分钟 | 开启    |
-| `ClearCheatMutex`      | 清理作弊检测锁缓存                  | 10 分钟 | 关闭    |
-| `ClearJoinTeamMutes`   | 清理队伍加入锁缓存                  | 10 分钟 | 关闭    |
-| `ReindexPostgres`      | 并发重建 PostgreSQL 索引         | 24 小时 | 关闭    |
-| `DetectImages`         | 检测题库与未结束比赛题目的镜像状态，刷新镜像检测缓存 | 30 分钟 | 关闭    |
+| 任务名称                   | 用途                                  | 默认间隔  | 启动时执行 |
+| ---------------------- | ----------------------------------- | ----- | ----- |
+| `WarmChallengeImages`  | 预热未结束比赛题目的镜像，复查拉取失败节点               | 15 分钟 | 关闭    |
+| `CloseTimeoutVictims`  | 关闭超时靶机                              | 1 分钟  | 开启    |
+| `CloseUnCtrlVictims`   | 清理失控靶机                              | 10 分钟 | 开启    |
+| `SyncFrpsPortLocks`    | 校准 FRPS 端口占用缓存                      | 10 分钟 | 关闭    |
+| `ClearEmptyTeam`       | 清理没有成员的空队伍                          | 5 分钟  | 开启    |
+| `UpdateFlagScore`      | 重算 Flag 分数与解题人数                     | 5 分钟  | 开启    |
+| `UpdateUserRanking`    | 刷新用户得分与排名                           | 3 小时  | 开启    |
+| `UpdateTeamRanking`    | 刷新队伍得分与排名                           | 5 分钟  | 开启    |
+| `StopUnCtrlGenerator`  | 清理失控附件生成器 Pod                       | 10 分钟 | 开启    |
+| `ClearSubmissionMutex` | 清理解题提交锁缓存                           | 10 分钟 | 关闭    |
+| `CheckCheat`           | 扫描比赛作弊事件                            | 10 分钟 | 开启    |
+| `ClearCheatMutex`      | 清理作弊检测锁缓存                           | 10 分钟 | 关闭    |
+| `ClearJoinTeamMutes`   | 清理队伍加入锁缓存                           | 10 分钟 | 关闭    |
+| `ReindexPostgres`      | 并发重建 PostgreSQL 索引                  | 24 小时 | 关闭    |
+| `DetectImages`         | 检测题库与未结束比赛题目的镜像状态，比较镜像仓库摘要，刷新镜像检测缓存 | 30 分钟 | 关闭    |
 
 系统指标和日志采集自动运行，无需在此页面设置。
 
@@ -2766,7 +2705,7 @@ url: /guide/features/cronjobs.md
 
 修改后查看最近执行时间和成功、失败次数。持续失败时，到「日志」查看对应任务的错误，并检查数据库、集群或外部服务状态。
 
-查看任务需要 `admin:cronjob:list`，修改配置需要 `admin:cronjob:update`。
+查看任务需要 `admin:cronjob:list`，修改配置需要 `admin:cronjob:update`，立即执行需要 `admin:cronjob:run`。
 
 
 
@@ -2919,7 +2858,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 | Images     | 检测节点镜像并预热题目镜像                        |
 | OAuth      | 管理 OAuth2（含手动配置的 OIDC 端点）和 CAS 登录提供商 |
 | SMTP       | 管理邮件发送配置和邮件记录                        |
-| CronJobs   | 查看和更新后台 Cron 任务                      |
+| CronJobs   | 查看、更新和立即执行后台定时任务                     |
 | Webhook    | 管理出站 Webhook 和历史记录                   |
 | Branding   | 配置站点名称、Logo、首页文案等品牌信息                |
 | Files      | 查看、下载、删除平台文件                         |
@@ -3002,19 +2941,19 @@ url: /admin/rbac.md
 
 以下 `*` 只是说明一组权限，不是可提交的通配符：
 
-| 场景        | 主要权限                                                                                                                                                  |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 个人信息与邮箱验证 | `self:read`、`self:update`、`self:activate`                                                                                                             |
-| 参赛        | `user:contest:*`、`user:team:*`、`user:notice:list`、`user:rank:read`                                                                                    |
-| 解题与题解     | `user:challenge:*`、`user:victim:control`、`user:writeup:*`                                                                                             |
-| 题目与测试     | `admin:challenge:*`、`admin:challenge:flag:*`                                                                                                          |
-| 比赛        | `admin:contest:*`                                                                                                                                     |
-| 队伍与题解     | `admin:team:*`、`admin:team_writeup:list/read`、`admin:contest_writeup:export`                                                                          |
-| 全局资源      | `admin:image:pull`、`admin:image:detect`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read`                                         |
-| 比赛资源      | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
-| SMTP      | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test`                                                                                                             |
-| 定时任务      | `admin:cronjob:list`、`admin:cronjob:update`                                                                                                           |
-| 系统配置      | `admin:system:read/update/restart`                                                                                                                    |
+| 场景        | 主要权限                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 个人信息与邮箱验证 | `self:read`、`self:update`、`self:activate`                                                                                                                                       |
+| 参赛        | `user:contest:*`、`user:team:*`、`user:notice:list`、`user:rank:read`                                                                                                              |
+| 解题与题解     | `user:challenge:*`、`user:victim:control`、`user:writeup:*`                                                                                                                       |
+| 题目与测试     | `admin:challenge:*`、`admin:challenge:flag:*`                                                                                                                                    |
+| 比赛        | `admin:contest:*`                                                                                                                                                               |
+| 队伍与题解     | `admin:team:*`、`admin:team_writeup:list/read`、`admin:contest_writeup:export`                                                                                                    |
+| 全局资源      | `admin:image:pull`、`admin:image:detect`、`admin:image:log`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read`                                                 |
+| 比赛资源      | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_image:log`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
+| SMTP      | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test`                                                                                                                                       |
+| 定时任务      | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run`                                                                                                                 |
+| 系统配置      | `admin:system:read/update/restart`                                                                                                                                              |
 
 完整权限名称和用途可在后台「权限」页查看。登录用户需保留 `self:read`，用于读取个人信息和正常使用平台。
 
@@ -3200,7 +3139,7 @@ url: /admin/contests.md
 
 ## 比赛题目与计分
 
-比赛题目可以直接在本比赛新建，也可以从题库中复制。复制时在选择器里跨页勾选题目并按比赛过滤，确认后批量复制到本比赛。若只复制成功一部分，查看逐项结果后重试剩余题目。
+比赛题目可以直接在本比赛新建，也可以从题库中复制。复制时在选择器里跨页勾选题目并按比赛过滤，确认后批量复制到本比赛。复制结果以提示消息汇总成功与失败数量，部分失败时重试剩余题目。
 
 - 可编辑名称、描述、标签、提示、隐藏状态和提交次数（`0` 为不限制）。归属比赛创建后不可更改。
 - 每个 Flag 分别设置内容、计分方式、初始分值、最低分值和衰减参数。
@@ -3230,7 +3169,7 @@ url: /admin/contests.md
 | 生成器 | 为所选动态附件题启动比赛专用生成器；平台也会按池容量自动预建                     |
 | 靶机  | 选择容器题、队伍比例（1–100%）和持续秒数，为随机选择的已有队伍初始化 Flag 并提交启动任务 |
 
-批量启动按所选题目和队伍比例随机抽取已有队伍，已解题或已有实例的项目可能跳过。提交后查看运行状态，等待实例就绪再访问。部分失败时可展开结果查看原因；再次启动会重新随机选择队伍。
+批量启动按所选题目和队伍比例随机抽取已有队伍，已解题或已有实例的项目可能跳过。提交后查看运行状态，等待实例就绪再访问。部分失败时提示消息给出失败数量，具体原因可在任务日志查看；再次启动会重新随机选择队伍。
 
 停止时勾选需要关闭的运行中实例，再确认操作。部分停止失败时，列表会保留剩余选择供核对和重试。更多状态说明见[工作负载调度](/deploy/workloads.md)。
 
@@ -3244,7 +3183,7 @@ url: /admin/contests.md
 
 ## 主要权限
 
-比赛管理使用 `admin:contest:*`；题目使用 `admin:challenge:*`，题目 Flag 使用 `admin:challenge:flag:*`。比赛范围的镜像、靶机、生成器分别使用 `admin:contest_image:pull`、`admin:contest_victim:control`、`admin:contest_generator:control`，与全局权限不同。节点镜像检测使用 `admin:image:detect`，比赛范围的镜像检测使用 `admin:contest_image:detect`。
+比赛管理使用 `admin:contest:*`；题目使用 `admin:challenge:*`，题目 Flag 使用 `admin:challenge:flag:*`。比赛范围的镜像、靶机、生成器分别使用 `admin:contest_image:pull`、`admin:contest_victim:control`、`admin:contest_generator:control`，与全局权限不同。节点镜像检测使用 `admin:image:detect`，比赛范围的镜像检测使用 `admin:contest_image:detect`；检测与预热日志分别使用 `admin:image:log` 和 `admin:contest_image:log`。
 
 题解列表/下载使用 `admin:team_writeup:list/read`，整场导出使用 `admin:contest_writeup:export`。完整权限名称可在后台「权限」页查看。
 
@@ -3317,7 +3256,7 @@ CBCTF 内置多维度自动作弊检测，管理员可查看、确认或驳回�
 
 在比赛作弊记录页选择「检测」，需要 `admin:cheat:create` 权限。赛后可再次检测，复核整场比赛的记录。
 
-检测部分失败时，展开结果查看未完成的规则及原因。已生成的记录仍会显示在列表中，可先行审核，排除故障后再检测。
+检测部分失败时，提示消息给出失败与未执行的规则数量，失败原因可在应用日志查看。已生成的记录仍会显示在列表中，可先行审核，排除故障后再检测。
 
 ## 批量删除
 
@@ -3459,7 +3398,7 @@ url: /admin/smtp.md
 
 创建配置需要 `admin:smtp:create`，发送测试邮件需要 `admin:smtp:test`，查看配置列表需要 `admin:smtp:list`。可从配置行的操作菜单查看该账号的邮件历史，或查看全局邮件历史。
 
-若测试成功但验证邮件失败，检查 Valkey、Asynq 邮件任务、SMTP 启用状态，以及其他启用账号是否连接成功。若账号池为空，可修复配置后重新保存启用状态或重启服务以重新连接。
+若测试成功但验证邮件失败，检查 Valkey、邮件任务队列、SMTP 启用状态，以及其他启用账号是否连接成功。若账号池为空，可修复配置后重新保存启用状态或重启服务以重新连接。
 
 
 
@@ -3477,7 +3416,7 @@ url: /admin/monitoring.md
 
 ## 任务队列
 
-在「任务队列」切换历史记录和实时队列，查看排队、正在执行、重试及已结束的任务，需要 `admin:task:read` 权限。批量操作部分失败时，可结合逐项结果中的原因和任务日志排查。
+在「任务队列」切换历史记录和实时队列，查看排队、正在执行、重试及已结束的任务，需要 `admin:task:read` 权限。批量操作部分失败时，可结合提示消息中的失败数量和任务日志排查。
 
 ## 定时任务
 
@@ -3503,7 +3442,7 @@ gin:
 
 ### 指标内容
 
-平台自身指标统一使用 `cbctf_` 前缀，PostgreSQL 与连接池指标沿用 `postgres_`、`gorm_` 前缀。仓库内的 `grafana/CBCTF-Dashboard.json` 是配套的 Grafana 仪表盘，可直接导入使用。
+平台自身指标统一使用 `cbctf_` 前缀，PostgreSQL 与连接池指标沿用 `postgres_`、`gorm_` 前缀。官方仓库提供配套的 Grafana 仪表盘文件，可直接导入使用。
 
 #### 服务状态
 
@@ -3523,7 +3462,7 @@ gin:
 | `cbctf_http_response_size_bytes{method,path,status_class}`      | 响应体大小分布                                                                                                              |
 | `cbctf_http_request_size_bytes{method,path}`                    | 请求体大小分布                                                                                                              |
 | `cbctf_http_in_flight_requests`                                 | 当前正在处理的请求数                                                                                                           |
-| `cbctf_http_panics_total{path}`                                 | 被中间件捕获的 panic 次数，任何增长都需要排查                                                                                           |
+| `cbctf_http_panics_total{path}`                                 | 平台捕获的 panic 次数，任何增长都需要排查                                                                                             |
 
 #### CTF 业务
 
@@ -3578,7 +3517,7 @@ gin:
 
 | 指标                                                                                          | 说明                                              |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `gorm_dbstats_*`                                                                            | GORM 连接池的连接数、等待次数与等待耗时                          |
+| `gorm_dbstats_*`                                                                            | 数据库连接池的连接数、等待次数与等待耗时                            |
 | `cbctf_redis_pool_*`                                                                        | Valkey/Redis 连接池连接数、空闲数、待处理请求、命中与未命中、等待时长       |
 | `cbctf_redis_command_duration_seconds{command}`、`cbctf_redis_command_errors_total{command}` | Redis 命令耗时与错误计数                                 |
 | `postgres_stat_database_*`                                                                  | 事务提交/回滚、死锁与冲突、块命中/读取及块读取耗时、临时文件数与写入量等库级统计       |
@@ -3613,7 +3552,7 @@ gin:
 
 ### 日志级别
 
-后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `gorm.log.level` 设置，任务日志级别通过 `asynq.log.level` 设置。
+后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `gorm.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
 
 ### 日志持久化
 
@@ -3653,7 +3592,7 @@ gin:
 
 在「系统管理」修改并保存运行配置。查看、修改和后台重启分别需要 `admin:system:read`、`admin:system:update`、`admin:system:restart` 权限。
 
-PostgreSQL/GORM、Valkey、数据目录、Gin 监听地址和监听端口在页面中只读，只能通过部署配置修改。
+数据库连接、Valkey、数据目录、监听地址和监听端口在页面中只读，只能通过部署配置修改。
 
 共享 PVC 固定为 `{namespace}-shared-volume`，同样由部署决定，修改后需要重新创建平台 Pod。后台「重启」用于重新加载在线设置，不会重新读取磁盘配置文件。各项设置的生效方式见[配置说明](/deploy/settings.md)。
 

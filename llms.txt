@@ -11,7 +11,7 @@
 
 - [K8s 集群搭建](/deploy/cluster.md): 搭建满足 CBCTF 动态附件、动态容器和 KubeVirt 靶机要求的 Kubernetes 集群。
 - [Helm 部署](/deploy/helm.md): 通过 Helm Chart 安装 CBCTF，并配置镜像、Ingress、存储、数据库和 Valkey。
-- [发布与版本](/deploy/release.md): CBCTF 的发布时机、版本号规则、发布产物，以及升级与回滚方式。
+- [发布与版本](/deploy/release.md): CBCTF 的版本产物、版本选择方式，以及升级与回滚时的数据处理。
 - [配置说明](/deploy/settings.md): 说明 CBCTF 配置来源、Helm values、配置文件和数据库运行时设置。
 - [工作负载调度](/deploy/workloads.md): 配置镜像预热、靶机启动、附件生成器容量和资源清理，排查等待、超时与生成失败。
 - [前后端分离](/deploy/separation.md): 配置 CBCTF 前后端分离部署、反向代理、静态资源和 API 地址。
@@ -28,7 +28,7 @@
 - [渗透靶场](/guide/features/range.md): 说明 CBCTF 渗透靶场的实例调度、网段互通、玩家入口与出题人配置方式。
 - [比赛配置](/guide/features/contest.md): 创建和配置 CBCTF 比赛时间、队伍、题目、公告、奖项和排行榜规则。
 - [认证与 OAuth](/guide/features/auth.md): 配置 CBCTF 本地认证、邮箱验证、OAuth/OIDC 登录和用户组自动分配。
-- [定时任务](/guide/features/cronjobs.md): 调整定时任务的运行间隔和启动执行设置，查看最近运行时间与成功、失败记录。
+- [定时任务](/guide/features/cronjobs.md): 调整定时任务的运行间隔和启动执行设置，立即执行任务，查看最近运行时间与成功、失败记录。
 - [Webhook](/guide/features/webhook.md): 按实际事件列表、秒级超时与主机白名单配置 Webhook，检查投递历史和重试。
 
 ## 管理员

@@ -17,27 +17,33 @@
 
 该设置作用于每个服务器实例的启动，并非整个集群只执行一次。页面中的「下次运行」是根据最近一次完成时间和运行间隔推算的参考值，不代表下次服务器启动时间。
 
+## 立即执行
+
+任务行的操作菜单提供「立即执行」，任务会在后台马上执行一次，原有的运行间隔保持不变。
+
+正在执行的任务会显示「运行中」，页面自动刷新执行状态；同一任务同时只能有一个实例在执行，执行期间再次触发会被拒绝。手动执行和周期触发一样计入成功、失败次数，并更新最近执行时间。
+
 ## 默认任务配置
 
 以下为新建任务记录时的默认值。管理员保存的启动时执行设置会保留，服务器重启不会用默认值覆盖它。
 
-| 任务名称                   | 用途                         | 默认间隔  | 启动时执行 |
-| ---------------------- | -------------------------- | ----- | ----- |
-| `WarmChallengeImages`  | 预热未结束比赛题目的镜像，复查拉取失败节点      | 15 分钟 | 关闭    |
-| `CloseTimeoutVictims`  | 关闭超时靶机                     | 1 分钟  | 开启    |
-| `CloseUnCtrlVictims`   | 清理失控靶机                     | 10 分钟 | 开启    |
-| `SyncFrpsPortLocks`    | 校准 FRPS 端口占用缓存             | 10 分钟 | 关闭    |
-| `ClearEmptyTeam`       | 清理没有成员的空队伍                 | 5 分钟  | 开启    |
-| `UpdateFlagScore`      | 重算 Flag 分数与解题人数            | 5 分钟  | 开启    |
-| `UpdateUserRanking`    | 刷新用户得分与排名                  | 3 小时  | 开启    |
-| `UpdateTeamRanking`    | 刷新队伍得分与排名                  | 5 分钟  | 开启    |
-| `StopUnCtrlGenerator`  | 清理失控附件生成器 Pod              | 10 分钟 | 开启    |
-| `ClearSubmissionMutex` | 清理解题提交锁缓存                  | 10 分钟 | 关闭    |
-| `CheckCheat`           | 扫描比赛作弊事件                   | 10 分钟 | 开启    |
-| `ClearCheatMutex`      | 清理作弊检测锁缓存                  | 10 分钟 | 关闭    |
-| `ClearJoinTeamMutes`   | 清理队伍加入锁缓存                  | 10 分钟 | 关闭    |
-| `ReindexPostgres`      | 并发重建 PostgreSQL 索引         | 24 小时 | 关闭    |
-| `DetectImages`         | 检测题库与未结束比赛题目的镜像状态，刷新镜像检测缓存 | 30 分钟 | 关闭    |
+| 任务名称                   | 用途                                  | 默认间隔  | 启动时执行 |
+| ---------------------- | ----------------------------------- | ----- | ----- |
+| `WarmChallengeImages`  | 预热未结束比赛题目的镜像，复查拉取失败节点               | 15 分钟 | 关闭    |
+| `CloseTimeoutVictims`  | 关闭超时靶机                              | 1 分钟  | 开启    |
+| `CloseUnCtrlVictims`   | 清理失控靶机                              | 10 分钟 | 开启    |
+| `SyncFrpsPortLocks`    | 校准 FRPS 端口占用缓存                      | 10 分钟 | 关闭    |
+| `ClearEmptyTeam`       | 清理没有成员的空队伍                          | 5 分钟  | 开启    |
+| `UpdateFlagScore`      | 重算 Flag 分数与解题人数                     | 5 分钟  | 开启    |
+| `UpdateUserRanking`    | 刷新用户得分与排名                           | 3 小时  | 开启    |
+| `UpdateTeamRanking`    | 刷新队伍得分与排名                           | 5 分钟  | 开启    |
+| `StopUnCtrlGenerator`  | 清理失控附件生成器 Pod                       | 10 分钟 | 开启    |
+| `ClearSubmissionMutex` | 清理解题提交锁缓存                           | 10 分钟 | 关闭    |
+| `CheckCheat`           | 扫描比赛作弊事件                            | 10 分钟 | 开启    |
+| `ClearCheatMutex`      | 清理作弊检测锁缓存                           | 10 分钟 | 关闭    |
+| `ClearJoinTeamMutes`   | 清理队伍加入锁缓存                           | 10 分钟 | 关闭    |
+| `ReindexPostgres`      | 并发重建 PostgreSQL 索引                  | 24 小时 | 关闭    |
+| `DetectImages`         | 检测题库与未结束比赛题目的镜像状态，比较镜像仓库摘要，刷新镜像检测缓存 | 30 分钟 | 关闭    |
 
 系统指标和日志采集自动运行，无需在此页面设置。
 
@@ -47,4 +53,4 @@
 
 修改后查看最近执行时间和成功、失败次数。持续失败时，到「日志」查看对应任务的错误，并检查数据库、集群或外部服务状态。
 
-查看任务需要 `admin:cronjob:list`，修改配置需要 `admin:cronjob:update`。
+查看任务需要 `admin:cronjob:list`，修改配置需要 `admin:cronjob:update`，立即执行需要 `admin:cronjob:run`。
