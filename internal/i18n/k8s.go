@@ -1,6 +1,6 @@
 package i18n
 
-// Kubernetes 资源的文案。每类资源一套，调用点直接引用该对象的键。
+// K8SPod Kubernetes 资源的文案。每类资源一套，调用点直接引用该对象的键。
 type K8SPod struct {
 	CreateError string
 	GetError    string

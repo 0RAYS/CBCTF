@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// The scopes of the image operations. The system-wide scope belongs to the
+// ImageScopeGlobal The scopes of the image operations. The system-wide scope belongs to the
 // global image management, every contest scope belongs to one contest, so the
 // pages show their own logs.
 const (

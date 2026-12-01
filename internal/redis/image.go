@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -67,18 +68,14 @@ func mergeImageDetection(cached *model.ImageDetection, detection model.ImageDete
 		for _, node := range cached.Nodes {
 			cachedNodes[node.Node] = node
 		}
-		for node, states := range cached.Freshness {
-			cachedFreshness[node] = states
-		}
+		maps.Copy(cachedFreshness, cached.Freshness)
 	}
 	merged := model.ImageDetection{
 		DetectedAt: detection.DetectedAt,
 		Nodes:      make([]model.NodeImageDetection, 0, len(detection.Nodes)),
 		Freshness:  make(map[string]map[string]string, len(cachedFreshness)),
 	}
-	for node, states := range cachedFreshness {
-		merged.Freshness[node] = states
-	}
+	maps.Copy(merged.Freshness, cachedFreshness)
 	for _, node := range detection.Nodes {
 		merged.Nodes = append(merged.Nodes, mergeNodeDetection(cachedNodes[node.Node], node))
 		// The run answers for the node, so its freshness replaces the cached one.
@@ -96,12 +93,8 @@ func mergeImageDetection(cached *model.ImageDetection, detection model.ImageDete
 func mergeNodeDetection(cached model.NodeImageDetection, node model.NodeImageDetection) model.NodeImageDetection {
 	states := nodeImageStates(cached)
 	digests := make(map[string]string, len(cached.Digests)+len(node.Digests))
-	for image, digest := range cached.Digests {
-		digests[image] = digest
-	}
-	for image, digest := range node.Digests {
-		digests[image] = digest
-	}
+	maps.Copy(digests, cached.Digests)
+	maps.Copy(digests, node.Digests)
 	for image, state := range nodeImageStates(node) {
 		// A probe that never answered proves nothing, so a known state stays.
 		if state == imageStateUnverified {

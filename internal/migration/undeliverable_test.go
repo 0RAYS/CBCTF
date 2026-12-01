@@ -14,14 +14,14 @@ func TestUndeliverableFlagIDs(t *testing.T) {
 		},
 	}
 	flags := []model.ChallengeFlag{
-		{BaseModel: model.BaseModel{ID: 1}, Binding: model.FlagBinding{ContainerKey: "guest", Type: model.EnvFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 2}, Binding: model.FlagBinding{ContainerKey: "guest", Type: model.FileFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 3}, Binding: model.FlagBinding{ContainerKey: "guest", Type: model.CloudInitFileFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 4}, Binding: model.FlagBinding{ContainerKey: "web", Type: model.EnvFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 5}, Binding: model.FlagBinding{ContainerKey: "web", Type: model.FileFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 6}, Binding: model.FlagBinding{ContainerKey: "web", Type: model.CloudInitFileFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 7}, Binding: model.FlagBinding{ContainerKey: "web", Type: model.DeclaredFlagBindingType}},
-		{BaseModel: model.BaseModel{ID: 8}, Binding: model.FlagBinding{ContainerKey: "gone", Type: model.EnvFlagBindingType}},
+		{ID: 1, Binding: model.FlagBinding{ContainerKey: "guest", Type: model.EnvFlagBindingType}},
+		{ID: 2, Binding: model.FlagBinding{ContainerKey: "guest", Type: model.FileFlagBindingType}},
+		{ID: 3, Binding: model.FlagBinding{ContainerKey: "guest", Type: model.CloudInitFileFlagBindingType}},
+		{ID: 4, Binding: model.FlagBinding{ContainerKey: "web", Type: model.EnvFlagBindingType}},
+		{ID: 5, Binding: model.FlagBinding{ContainerKey: "web", Type: model.FileFlagBindingType}},
+		{ID: 6, Binding: model.FlagBinding{ContainerKey: "web", Type: model.CloudInitFileFlagBindingType}},
+		{ID: 7, Binding: model.FlagBinding{ContainerKey: "web", Type: model.DeclaredFlagBindingType}},
+		{ID: 8, Binding: model.FlagBinding{ContainerKey: "gone", Type: model.EnvFlagBindingType}},
 	}
 	removed := undeliverableFlagIDs(template, flags)
 	want := []uint{1, 2, 6}
@@ -37,7 +37,7 @@ func TestUndeliverableFlagIDs(t *testing.T) {
 
 func TestUndeliverableFlagIDsKeepsFlagsWithoutATemplate(t *testing.T) {
 	flags := []model.ChallengeFlag{
-		{BaseModel: model.BaseModel{ID: 1}, Binding: model.FlagBinding{ContainerKey: "web", Type: model.EnvFlagBindingType}},
+		{ID: 1, Binding: model.FlagBinding{ContainerKey: "web", Type: model.EnvFlagBindingType}},
 	}
 	if removed := undeliverableFlagIDs(model.ChallengeTemplate{}, flags); len(removed) != 0 {
 		t.Fatalf("removed %v from a challenge without a template", removed)

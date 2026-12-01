@@ -38,7 +38,7 @@ func TestEveryMessageKeyIsDeclaredInEveryLocale(t *testing.T) {
 
 // declaredKeys collects every message key the package declares.
 func declaredKeys() []string {
-	keys := []string{}
+	var keys []string
 	for _, value := range []any{Common, K8S, Model, DB, Redis, Response, Task, Cron} {
 		keys = append(keys, collectKeys(reflect.ValueOf(value))...)
 	}
@@ -53,11 +53,12 @@ func collectKeys(value reflect.Value) []string {
 		}
 		return []string{value.String()}
 	case reflect.Struct:
-		keys := []string{}
-		for i := 0; i < value.NumField(); i++ {
-			keys = append(keys, collectKeys(value.Field(i))...)
+		var keys []string
+		for _, field := range value.Fields() {
+			keys = append(keys, collectKeys(field)...)
 		}
 		return keys
+	default:
+		return nil
 	}
-	return nil
 }

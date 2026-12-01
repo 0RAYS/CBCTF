@@ -126,12 +126,10 @@ func RunNow(name string) model.RetVal {
 	if !acquire(name) {
 		return model.FailRetVal(i18n.Cron.AlreadyRunning, "CronJob", name, nil)
 	}
-	manualRuns.Add(1)
-	go func() {
-		defer manualRuns.Done()
+	manualRuns.Go(func() {
 		defer runningJobs.Delete(name)
 		execute(name, def.run)
-	}()
+	})
 	return model.SuccessRetVal()
 }
 

@@ -3,6 +3,7 @@ package k8s
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -137,12 +138,12 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 		for i := 0; i < len(unresolved); i += detectionChunkSize {
 			chunk := unresolved[i:min(i+detectionChunkSize, len(unresolved))]
 			_, ret := CreateJob(ctx, CreateJobOptions{
-				Name:                 "detect-" + utils.RandHexStr(20),
-				Labels:               map[string]string{detectLabel: batch},
-				Images:               chunk,
-				PullPolicy:           string(corev1.PullNever),
-				SelectedNode:         node.Name,
-				ServiceAccountName:   runtimeServiceAccount(),
+				Name:                  "detect-" + utils.RandHexStr(20),
+				Labels:                map[string]string{detectLabel: batch},
+				Images:                chunk,
+				PullPolicy:            string(corev1.PullNever),
+				SelectedNode:          node.Name,
+				ServiceAccountName:    runtimeServiceAccount(),
 				ActiveDeadlineSeconds: detectionProbeDeadline,
 			})
 			if !ret.OK {
@@ -208,9 +209,7 @@ func buildDetections(detections []model.NodeImageDetection, probes []string, pre
 	for i := range detections {
 		node := detections[i].Node
 		digests := make(map[string]string, len(reported[node]))
-		for image, digest := range reported[node] {
-			digests[image] = digest
-		}
+		maps.Copy(digests, reported[node])
 		for _, image := range probes {
 			if result, ok := answers[pullTarget{node: node, image: image}]; ok && result.digest != "" {
 				digests[image] = result.digest
