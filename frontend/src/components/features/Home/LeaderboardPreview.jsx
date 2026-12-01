@@ -92,7 +92,7 @@ function LeaderboardPreview({ topUsers, isLoading }) {
 
         {!isLoading && (
           <div className="mt-6">
-            <Button variant="outline" size="sm" onClick={() => navigate('/games')}>
+            <Button variant="outline" size="sm" onClick={() => navigate('/leaderboard')}>
               {home.leaderboard.action}
             </Button>
           </div>
