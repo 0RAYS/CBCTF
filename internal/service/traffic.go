@@ -130,7 +130,61 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 	topTalkers := make([]trafficRankingAggregate, 0)
 	topEdges := make([]trafficRankingAggregate, 0)
 
-	for _, connection := range windowConnections {
+	aggregateTrafficConnections(windowConnections, internalIPs, servicesByIP, nodes, edges, &summary, allFlows)
+
+	summary.PeakTimeMs, summary.PeakBytes = computeTrafficPeak(timelineBuckets)
+
+	nodeList, topTalkers, internalNodeCount, externalNodeCount := buildTrafficNodeList(nodes)
+	maxEdgeBytes := maxTrafficEdgeBytes(edges)
+	edgeList, topEdges := buildTrafficEdgeList(edges, maxEdgeBytes)
+	timeline := buildTrafficTimeline(timelineBuckets)
+
+	summary.InternalNodes = internalNodeCount
+	summary.ExternalNodes = externalNodeCount
+	summary.VisibleEdges = len(edgeList)
+	summary.VisibleNodes = len(nodeList)
+	summary.ProcessCount = countTrafficProcesses(windowConnections)
+	summary.TotalConnections = len(allFlows)
+
+	return resp.TrafficTopologyResp{
+		StartedAt:        connections[0].Time.UTC().Format(time.RFC3339Nano),
+		SourceIssues:     snapshot.SourceIssues,
+		Files:            snapshot.Files,
+		TimelineBucketMs: bucketSize,
+		Window: resp.TrafficWindowResp{
+			Start:      start,
+			End:        end,
+			Duration:   end - start,
+			Total:      totalDuration,
+			TotalCount: totalPackets,
+		},
+		TotalDuration:   totalDuration,
+		AvailableSlices: availableTrafficSlices(totalDuration),
+		Center: resp.TrafficCenterResp{
+			Label:   buildTrafficCenterLabel(victim),
+			Exposed: victim.RemoteAddr(),
+		},
+		Summary:    summary,
+		Nodes:      nodeList,
+		Edges:      edgeList,
+		Timeline:   timeline,
+		TopTalkers: buildTrafficRankingResp(topTalkers, 6),
+		TopEdges:   buildTrafficRankingResp(topEdges, 6),
+		IPs:        ips,
+	}, model.SuccessRetVal()
+}
+
+// aggregateTrafficConnections 把窗口内的连接汇总进节点、边与流量统计。
+func aggregateTrafficConnections(
+	connections []traffic.Connection,
+	internalIPs map[string]bool,
+	servicesByIP map[string][]string,
+	nodes map[string]*trafficNodeAggregate,
+	edges map[string]*trafficEdgeAggregate,
+	summary *resp.TrafficSummaryResp,
+	allFlows map[string]bool,
+) {
+	for _, connection := range connections {
 		packetBytes := int64(connection.Size)
 		summary.TotalBytes += packetBytes
 		summary.TotalPackets++
@@ -139,13 +193,14 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 		dstInternal := internalIPs[connection.DstIP]
 
 		direction := trafficDirection(srcInternal, dstInternal)
-		if direction == "ingress" {
+		switch direction {
+		case "ingress":
 			summary.IngressBytes += packetBytes
-		} else if direction == "egress" {
+		case "egress":
 			summary.EgressBytes += packetBytes
-		} else if direction == "internal" {
+		case "internal":
 			summary.InternalBytes += packetBytes
-		} else {
+		default:
 			summary.ExternalBytes += packetBytes
 		}
 
@@ -207,10 +262,12 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 			addTrafficProcess(node.processes, connection.Process, packetBytes)
 		}
 	}
+}
 
-	summary.PeakTimeMs, summary.PeakBytes = computeTrafficPeak(timelineBuckets)
-
+// buildTrafficNodeList 把节点汇总渲染成响应,并挑出外部节点里的流量排行。
+func buildTrafficNodeList(nodes map[string]*trafficNodeAggregate) ([]resp.TrafficNodeResp, []trafficRankingAggregate, int, int) {
 	nodeList := make([]resp.TrafficNodeResp, 0, len(nodes))
+	topTalkers := make([]trafficRankingAggregate, 0)
 	internalNodeCount := 0
 	externalNodeCount := 0
 	for _, node := range nodes {
@@ -236,19 +293,19 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 		})
 		if node.Kind == "victim" {
 			internalNodeCount++
-		} else {
-			externalNodeCount++
-			topTalkers = append(topTalkers, trafficRankingAggregate{
-				Label:         node.Label,
-				IP:            node.IP,
-				Bytes:         node.Bytes,
-				Packets:       node.Packets,
-				Connections:   node.Connections,
-				DominantProto: dominantTrafficKey(node.protocolBytes),
-				DominantProc:  dominantProc,
-				Processes:     processes,
-			})
+			continue
 		}
+		externalNodeCount++
+		topTalkers = append(topTalkers, trafficRankingAggregate{
+			Label:         node.Label,
+			IP:            node.IP,
+			Bytes:         node.Bytes,
+			Packets:       node.Packets,
+			Connections:   node.Connections,
+			DominantProto: dominantTrafficKey(node.protocolBytes),
+			DominantProc:  dominantProc,
+			Processes:     processes,
+		})
 	}
 	slices.SortFunc(nodeList, func(a, b resp.TrafficNodeResp) int {
 		if a.Kind != b.Kind {
@@ -259,15 +316,30 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 		}
 		return cmp.Compare(a.IP, b.IP)
 	})
+	slices.SortFunc(topTalkers, func(a, b trafficRankingAggregate) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
+		}
+		return cmp.Compare(a.IP, b.IP)
+	})
+	return nodeList, topTalkers, internalNodeCount, externalNodeCount
+}
 
-	maxEdgeBytes := int64(1)
+// maxTrafficEdgeBytes 是边上流量最大的那条,边的权重以它为基准。
+func maxTrafficEdgeBytes(edges map[string]*trafficEdgeAggregate) int64 {
+	maxBytes := int64(1)
 	for _, edge := range edges {
-		if edge.Bytes > maxEdgeBytes {
-			maxEdgeBytes = edge.Bytes
+		if edge.Bytes > maxBytes {
+			maxBytes = edge.Bytes
 		}
 	}
+	return maxBytes
+}
 
+// buildTrafficEdgeList 把边汇总渲染成响应,并挑出流量排行。
+func buildTrafficEdgeList(edges map[string]*trafficEdgeAggregate, maxEdgeBytes int64) ([]resp.TrafficEdgeResp, []trafficRankingAggregate) {
 	edgeList := make([]resp.TrafficEdgeResp, 0, len(edges))
+	topEdges := make([]trafficRankingAggregate, 0, len(edges))
 	for _, edge := range edges {
 		protocols := sortTrafficProtocolKeys(edge.protocolBytes)
 		dominantProto := dominantTrafficKey(edge.protocolBytes)
@@ -312,15 +384,25 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 		}
 		return cmp.Compare(a.ID, b.ID)
 	})
+	slices.SortFunc(topEdges, func(a, b trafficRankingAggregate) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
+		}
+		return cmp.Compare(a.Label, b.Label)
+	})
+	return edgeList, topEdges
+}
 
-	timeline := make([]resp.TrafficTimelineBucketResp, 0, len(timelineBuckets))
-	timestamps := make([]int64, 0, len(timelineBuckets))
-	for timestampMs := range timelineBuckets {
+// buildTrafficTimeline 按时间排列流量分桶。
+func buildTrafficTimeline(buckets map[int64]*trafficBucketAggregate) []resp.TrafficTimelineBucketResp {
+	timeline := make([]resp.TrafficTimelineBucketResp, 0, len(buckets))
+	timestamps := make([]int64, 0, len(buckets))
+	for timestampMs := range buckets {
 		timestamps = append(timestamps, timestampMs)
 	}
 	slices.Sort(timestamps)
 	for _, timestampMs := range timestamps {
-		bucket := timelineBuckets[timestampMs]
+		bucket := buckets[timestampMs]
 		timeline = append(timeline, resp.TrafficTimelineBucketResp{
 			TimestampMs:  bucket.TimestampMs,
 			Bytes:        bucket.Bytes,
@@ -329,53 +411,7 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 			EgressBytes:  bucket.EgressBytes,
 		})
 	}
-
-	slices.SortFunc(topTalkers, func(a, b trafficRankingAggregate) int {
-		if a.Bytes != b.Bytes {
-			return cmp.Compare(b.Bytes, a.Bytes)
-		}
-		return cmp.Compare(a.IP, b.IP)
-	})
-	slices.SortFunc(topEdges, func(a, b trafficRankingAggregate) int {
-		if a.Bytes != b.Bytes {
-			return cmp.Compare(b.Bytes, a.Bytes)
-		}
-		return cmp.Compare(a.Label, b.Label)
-	})
-
-	summary.InternalNodes = internalNodeCount
-	summary.ExternalNodes = externalNodeCount
-	summary.VisibleEdges = len(edgeList)
-	summary.VisibleNodes = len(nodeList)
-	summary.ProcessCount = countTrafficProcesses(windowConnections)
-	summary.TotalConnections = len(allFlows)
-
-	return resp.TrafficTopologyResp{
-		StartedAt:        connections[0].Time.UTC().Format(time.RFC3339Nano),
-		SourceIssues:     snapshot.SourceIssues,
-		Files:            snapshot.Files,
-		TimelineBucketMs: bucketSize,
-		Window: resp.TrafficWindowResp{
-			Start:      start,
-			End:        end,
-			Duration:   end - start,
-			Total:      totalDuration,
-			TotalCount: totalPackets,
-		},
-		TotalDuration:   totalDuration,
-		AvailableSlices: availableTrafficSlices(totalDuration),
-		Center: resp.TrafficCenterResp{
-			Label:   buildTrafficCenterLabel(victim),
-			Exposed: victim.RemoteAddr(),
-		},
-		Summary:    summary,
-		Nodes:      nodeList,
-		Edges:      edgeList,
-		Timeline:   timeline,
-		TopTalkers: buildTrafficRankingResp(topTalkers, 6),
-		TopEdges:   buildTrafficRankingResp(topEdges, 6),
-		IPs:        ips,
-	}, model.SuccessRetVal()
+	return timeline
 }
 
 func loadTrafficSnapshot(ctx context.Context, victim model.Victim) (traffic.PcapDirResult, model.RetVal) {
