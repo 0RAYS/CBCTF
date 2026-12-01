@@ -16,8 +16,7 @@ import (
 
 func GetEmails(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	emails, count, ret := service.ListEmails(db.DB.WithContext(ctx.Request.Context()), middleware.GetSmtp(ctx), form)
@@ -34,8 +33,7 @@ func GetEmails(ctx *gin.Context) {
 
 func VerifyEmail(ctx *gin.Context) {
 	var form dto.VerifyEmail
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.VerifyEmailEventType)

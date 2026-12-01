@@ -83,8 +83,7 @@ func Register(ctx *gin.Context) {
 		return
 	}
 	var form dto.RegisterForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	if ret := redis.VerifyCaptcha(ctx.Request.Context(), form.CaptchaID, form.Captcha); !ret.OK {
@@ -115,9 +114,8 @@ func Register(ctx *gin.Context) {
 
 func Login(ctx *gin.Context) {
 	var form dto.LoginForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
+	if !bindForm(ctx, &form) {
 		prometheus.RecordUserLogin(oa.LocalProvider, false)
-		resp.JSON(ctx, ret)
 		return
 	}
 	if form.CaptchaID == "" || form.Captcha == "" {
@@ -168,8 +166,7 @@ func Logout(ctx *gin.Context) {
 // ForgotPassword 接收邮箱地址，发送密码重置链接
 func ForgotPassword(ctx *gin.Context) {
 	var form dto.ForgotPasswordForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	if ret := redis.VerifyCaptcha(ctx.Request.Context(), form.CaptchaID, form.Captcha); !ret.OK {
@@ -186,9 +183,8 @@ func ForgotPassword(ctx *gin.Context) {
 // ResetPassword 验证重置 token 并设置新密码，同时将邮箱置为已验证
 func ResetPassword(ctx *gin.Context) {
 	var form dto.ResetPasswordForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
+	if !bindForm(ctx, &form) {
 		prometheus.RecordPasswordReset(false)
-		resp.JSON(ctx, ret)
 		return
 	}
 	ret := service.ResetUserPassword(db.DB.WithContext(ctx.Request.Context()), form)

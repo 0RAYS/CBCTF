@@ -14,8 +14,7 @@ import (
 
 func GetCronJobs(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	cronJobs, count, ret := service.ListCronJobs(db.DB.WithContext(ctx.Request.Context()), form)
@@ -36,8 +35,7 @@ func GetCronJob(ctx *gin.Context) {
 
 func UpdateCronJob(ctx *gin.Context) {
 	var form dto.UpdateCronJobForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateCronJobEventType)

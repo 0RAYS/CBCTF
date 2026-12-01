@@ -18,8 +18,7 @@ func GetGroup(ctx *gin.Context) {
 
 func GetGroupUsers(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	group := middleware.GetGroup(ctx)
@@ -37,8 +36,7 @@ func GetGroupUsers(ctx *gin.Context) {
 
 func GetGroupAvailableUsers(ctx *gin.Context) {
 	var form dto.ListUsersForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	group := middleware.GetGroup(ctx)
@@ -56,8 +54,7 @@ func GetGroupAvailableUsers(ctx *gin.Context) {
 
 func GetGroups(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	groups, count, ret := service.ListGroups(db.DB.WithContext(ctx.Request.Context()), form)
@@ -74,8 +71,7 @@ func GetGroups(ctx *gin.Context) {
 
 func CreateGroup(ctx *gin.Context) {
 	var form dto.CreateGroupForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateGroupEventType)
@@ -91,8 +87,7 @@ func CreateGroup(ctx *gin.Context) {
 
 func UpdateGroup(ctx *gin.Context) {
 	var form dto.UpdateGroupForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateGroupEventType)
@@ -110,8 +105,7 @@ func DeleteGroup(ctx *gin.Context) {
 
 func AssignUserToGroup(ctx *gin.Context) {
 	var form dto.AssignUserGroupForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.AssignUserGroupEventType)
@@ -126,8 +120,7 @@ func AssignUserToGroup(ctx *gin.Context) {
 
 func RemoveUserFromGroup(ctx *gin.Context) {
 	var form dto.AssignUserGroupForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.RemoveUserGroupEventType)

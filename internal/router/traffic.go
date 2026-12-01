@@ -12,8 +12,7 @@ import (
 
 func GetTraffics(ctx *gin.Context) {
 	var form dto.GetTrafficForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	victim := middleware.GetVictim(ctx)

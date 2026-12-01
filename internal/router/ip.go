@@ -17,8 +17,7 @@ import (
 
 func SearchIP(ctx *gin.Context) {
 	var form dto.SearchIP
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ip, err := utils.SearchIP(form.IP, filepath.Join(config.Env.Path, "GeoLite2-City.mmdb"))

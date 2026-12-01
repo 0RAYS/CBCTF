@@ -30,8 +30,7 @@ func GetChallengeFlag(ctx *gin.Context) {
 
 func UpdateChallengeFlag(ctx *gin.Context) {
 	var form dto.UpdateChallengeFlagForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateChallengeFlagEventType)
@@ -59,8 +58,7 @@ func GetChallengeFlagSolvers(ctx *gin.Context) {
 
 func SubmitFlag(ctx *gin.Context) {
 	var form dto.SubmitFlagForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.SubmitFlagEventType)

@@ -33,8 +33,7 @@ var DefaultPicture = map[string][]byte{
 
 func DefaultAssets(ctx *gin.Context) {
 	var form dto.GetAssetForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	file, ok := DefaultPicture[form.Filename]
@@ -182,8 +181,7 @@ func UploadWriteup(ctx *gin.Context) {
 
 func GetFiles(ctx *gin.Context) {
 	var form dto.GetFilesForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	files, count, ret := service.ListFiles(db.DB.WithContext(ctx.Request.Context()), form)
@@ -200,8 +198,7 @@ func GetFiles(ctx *gin.Context) {
 
 func GetWriteUPs(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	writeups, count, ret := service.ListWriteups(db.DB.WithContext(ctx.Request.Context()), middleware.GetTeam(ctx), form)
@@ -239,8 +236,7 @@ func ExportContestWriteups(ctx *gin.Context) {
 
 func DeleteFiles(ctx *gin.Context) {
 	var form dto.DeleteFileForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.DeleteFileEventType)

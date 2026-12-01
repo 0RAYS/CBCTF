@@ -13,8 +13,7 @@ import (
 
 func GetSubmissions(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	submissions, count, ret := service.ListTeamSubmissions(db.DB.WithContext(ctx.Request.Context()), middleware.GetTeam(ctx), form)

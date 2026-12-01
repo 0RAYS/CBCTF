@@ -22,8 +22,7 @@ func GetBranding(ctx *gin.Context) {
 
 func UpdateBranding(ctx *gin.Context) {
 	var form dto.UpdateBrandingForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateBrandingEventType)

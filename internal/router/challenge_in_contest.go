@@ -14,8 +14,7 @@ import (
 // GetChallengesInContest 返回比赛对选手可见的题目。
 func GetChallengesInContest(ctx *gin.Context) {
 	var form dto.GetChallengesInContestForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	challenges, count, ret := service.ListChallengesInContest(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), middleware.GetTeam(ctx), form)
@@ -33,8 +32,7 @@ func GetChallengesInContest(ctx *gin.Context) {
 // GetChallengeCategoriesInContest 返回比赛内的题目分类。
 func GetChallengeCategoriesInContest(ctx *gin.Context) {
 	var form dto.GetCategoriesForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	categories, ret := service.ListChallengeCategoriesInContest(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
@@ -62,8 +60,7 @@ func GetChallengeStatus(ctx *gin.Context) {
 // GetAllChallengesInContest 返回比赛下的全部题目，供管理员管理。
 func GetAllChallengesInContest(ctx *gin.Context) {
 	var form dto.GetAllChallengesInContestForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	challenges, count, ret := service.ListAllChallengesInContest(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
@@ -81,8 +78,7 @@ func GetAllChallengesInContest(ctx *gin.Context) {
 // CopyChallengesToContest 把已有题目复制到本比赛，副本与源题互不关联。
 func CopyChallengesToContest(ctx *gin.Context) {
 	var form dto.CopyChallengesToContestForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CopyChallengeEventType)

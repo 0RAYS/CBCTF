@@ -13,8 +13,7 @@ import (
 
 func GetPermissions(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	permissions, count, ret := service.ListPermissions(db.DB.WithContext(ctx.Request.Context()), form)
@@ -31,8 +30,7 @@ func GetPermissions(ctx *gin.Context) {
 
 func UpdatePermission(ctx *gin.Context) {
 	var form dto.UpdatePermissionForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdatePermissionEventType)

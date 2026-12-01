@@ -13,8 +13,7 @@ import (
 
 func GetNotices(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	notices, count, ret := service.ListNotices(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
@@ -31,8 +30,7 @@ func GetNotices(ctx *gin.Context) {
 
 func CreateNotice(ctx *gin.Context) {
 	var form dto.CreateNoticeForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateNoticeEventType)
@@ -47,8 +45,7 @@ func CreateNotice(ctx *gin.Context) {
 
 func UpdateNotice(ctx *gin.Context) {
 	var form dto.UpdateNoticeForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateNoticeEventType)

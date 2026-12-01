@@ -18,8 +18,7 @@ func GetContest(ctx *gin.Context) {
 
 func GetContests(ctx *gin.Context) {
 	var form dto.GetContestsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	contests, count, ret := service.ListContests(db.DB.WithContext(ctx.Request.Context()), form, middleware.IsFullAccess(ctx))
@@ -36,8 +35,7 @@ func GetContests(ctx *gin.Context) {
 
 func CreateContest(ctx *gin.Context) {
 	var form dto.CreateContestForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateContestEventType)
@@ -52,8 +50,7 @@ func CreateContest(ctx *gin.Context) {
 
 func UpdateContest(ctx *gin.Context) {
 	var form dto.UpdateContestForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateContestEventType)
@@ -77,8 +74,7 @@ func DeleteContest(ctx *gin.Context) {
 // UpdateContestLeaderboard 开启或关闭排行榜黑灯模式。
 func UpdateContestLeaderboard(ctx *gin.Context) {
 	var form dto.UpdateContestLeaderboardForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateContestLeaderboardEventType)
@@ -95,8 +91,7 @@ func UpdateContestLeaderboard(ctx *gin.Context) {
 // UpdateContestPause 暂停或恢复比赛。
 func UpdateContestPause(ctx *gin.Context) {
 	var form dto.UpdateContestPauseForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateContestPauseEventType)

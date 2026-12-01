@@ -23,8 +23,7 @@ var errGeneratorNotActive = errors.New("generator is not active")
 
 func GetGenerators(ctx *gin.Context) {
 	var form dto.ListGeneratorsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	generators, count, ret := service.ListGenerators(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
@@ -41,8 +40,7 @@ func GetGenerators(ctx *gin.Context) {
 
 func StartGenerator(ctx *gin.Context) {
 	var form dto.StartGeneratorsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.StartGeneratorEventType)
@@ -54,8 +52,7 @@ func StartGenerator(ctx *gin.Context) {
 
 func StopGenerator(ctx *gin.Context) {
 	var form dto.StopGeneratorsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.StopGeneratorEventType)
@@ -75,8 +72,7 @@ func GetGeneratorLogs(ctx *gin.Context) {
 	}
 
 	var form dto.GetGeneratorLogsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 

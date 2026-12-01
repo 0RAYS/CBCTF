@@ -34,8 +34,7 @@ func GetAccessibleRoutes(ctx *gin.Context) {
 
 func GetUsers(ctx *gin.Context) {
 	var form dto.ListUsersForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	users, count, ret := service.ListUsers(db.DB.WithContext(ctx.Request.Context()), form)
@@ -52,8 +51,7 @@ func GetUsers(ctx *gin.Context) {
 
 func CreateUser(ctx *gin.Context) {
 	var form dto.CreateUserForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateUserEventType)
@@ -68,8 +66,7 @@ func CreateUser(ctx *gin.Context) {
 
 func ChangePwd(ctx *gin.Context) {
 	var form dto.ChangePasswordForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateUserEventType)
@@ -87,8 +84,7 @@ func UpdateUser(ctx *gin.Context) {
 	)
 	if middleware.IsFullAccess(ctx) {
 		var form dto.UpdateUserForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		ctx.Set(middleware.CTXEventTypeKey, model.UpdateUserEventType)
@@ -96,8 +92,7 @@ func UpdateUser(ctx *gin.Context) {
 		ret = service.UpdateUser(db.DB.WithContext(ctx.Request.Context()), user, form)
 	} else {
 		var form dto.UpdateSelfForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		ctx.Set(middleware.CTXEventTypeKey, model.UpdateUserEventType)
@@ -115,8 +110,7 @@ func DeleteUser(ctx *gin.Context) {
 	var user model.User
 	if !middleware.IsFullAccess(ctx) {
 		var form dto.DeleteSelfForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		ctx.Set(middleware.CTXEventTypeKey, model.DeleteUserEventType)

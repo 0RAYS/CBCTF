@@ -74,8 +74,7 @@ func StopVictim(ctx *gin.Context) {
 
 func GetVictimHistories(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	victims, count, ret := service.ListVictimHistories(db.DB.WithContext(ctx.Request.Context()), middleware.GetTeam(ctx), form)
@@ -92,8 +91,7 @@ func GetVictimHistories(ctx *gin.Context) {
 
 func GetVictims(ctx *gin.Context) {
 	var form dto.GetVictimsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	contest := middleware.GetContest(ctx)
@@ -117,8 +115,7 @@ func GetVictims(ctx *gin.Context) {
 
 func StartVictims(ctx *gin.Context) {
 	var form dto.StartVictimsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.StartVictimEventType)
@@ -132,8 +129,7 @@ func StartVictims(ctx *gin.Context) {
 
 func StopVictims(ctx *gin.Context) {
 	var form dto.StopVictimsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.StopVictimEventType)
@@ -183,8 +179,7 @@ func GetVictimPodLogs(ctx *gin.Context) {
 	}
 
 	var form dto.GetVictimPodLogsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 

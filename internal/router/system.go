@@ -61,8 +61,7 @@ func SystemStatus(ctx *gin.Context) {
 
 func GetLogs(ctx *gin.Context) {
 	var form dto.ListLogForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	data, ret := redis.GetLogs(ctx.Request.Context(), int64(form.Offset), int64(form.Offset+form.Limit-1), form.Level)
@@ -152,8 +151,7 @@ func SystemConfig(ctx *gin.Context) {
 
 func UpdateSystem(ctx *gin.Context) {
 	var form dto.UpdateSettingForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateSettingEventType)

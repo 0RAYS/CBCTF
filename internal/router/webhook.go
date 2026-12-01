@@ -13,8 +13,7 @@ import (
 
 func GetWebhooks(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	webhooks, count, ret := service.ListWebhooks(db.DB.WithContext(ctx.Request.Context()), form)
@@ -35,8 +34,7 @@ func ReadWebhook(ctx *gin.Context) {
 
 func CreateWebhook(ctx *gin.Context) {
 	var form dto.CreateWebhookForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateWebhookEventType)
@@ -51,8 +49,7 @@ func CreateWebhook(ctx *gin.Context) {
 
 func UpdateWebhook(ctx *gin.Context) {
 	var form dto.UpdateWebhookForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateWebhookEventType)

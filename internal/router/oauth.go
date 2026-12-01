@@ -157,8 +157,7 @@ func ExchangeOauthCode(ctx *gin.Context) {
 
 func GetOauthProviders(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	oauthProviders, count, ret := service.ListOauthProviders(db.DB.WithContext(ctx.Request.Context()), form)
@@ -183,15 +182,13 @@ func CreateOauthProvider(ctx *gin.Context) {
 	var ret model.RetVal
 	if ctx.Query("protocol") == model.OauthProtocolCAS {
 		var form dto.CreateCASProviderForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		provider, ret = service.CreateCASProvider(db.DB.WithContext(ctx.Request.Context()), form)
 	} else {
 		var form dto.CreateOauthProviderForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		provider, ret = service.CreateOauthProvider(db.DB.WithContext(ctx.Request.Context()), form)
@@ -211,15 +208,13 @@ func UpdateOauthProvider(ctx *gin.Context) {
 	var ret model.RetVal
 	if ctx.Query("protocol") == model.OauthProtocolCAS {
 		var form dto.UpdateCASProviderForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		newOauth, ret = service.UpdateCASProvider(db.DB.WithContext(ctx.Request.Context()), oldOauth, form)
 	} else {
 		var form dto.UpdateOauthProviderForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		newOauth, ret = service.UpdateOauthProvider(db.DB.WithContext(ctx.Request.Context()), oldOauth, form)

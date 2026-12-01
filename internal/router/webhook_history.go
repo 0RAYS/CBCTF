@@ -13,8 +13,7 @@ import (
 
 func GetWebhookHistory(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	histories, count, ret := service.ListWebhookHistories(db.DB.WithContext(ctx.Request.Context()), middleware.GetWebhook(ctx), form)

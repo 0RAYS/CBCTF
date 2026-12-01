@@ -13,8 +13,7 @@ import (
 
 func GetCheats(ctx *gin.Context) {
 	var form dto.GetCheatsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	cheats, count, checked, ret := service.ListCheats(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
@@ -36,8 +35,7 @@ func GetCheat(ctx *gin.Context) {
 
 func UpdateCheat(ctx *gin.Context) {
 	var form dto.UpdateCheatForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateCheatEventType)

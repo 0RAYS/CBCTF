@@ -32,8 +32,7 @@ func GetTeam(ctx *gin.Context) {
 
 func GetTeams(ctx *gin.Context) {
 	var form dto.ListTeamForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	teams, count, ret := service.ListTeams(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
@@ -73,16 +72,14 @@ func UpdateTeam(ctx *gin.Context) {
 	)
 	if middleware.IsFullAccess(ctx) {
 		var form dto.AdminUpdateTeamForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		ctx.Set(middleware.CTXEventTypeKey, model.UpdateTeamEventType)
 		ret = service.AdminUpdateTeam(db.DB.WithContext(ctx.Request.Context()), team, form)
 	} else {
 		var form dto.UpdateTeamForm
-		if ret = dto.Bind(ctx, &form); !ret.OK {
-			resp.JSON(ctx, ret)
+		if !bindForm(ctx, &form) {
 			return
 		}
 		ctx.Set(middleware.CTXEventTypeKey, model.UpdateTeamEventType)
@@ -110,8 +107,7 @@ func UpdateCaptcha(ctx *gin.Context) {
 // UpdateTeamScore 管理员人工调整队伍分数，变动分数计入队伍显示分数。
 func UpdateTeamScore(ctx *gin.Context) {
 	var form dto.UpdateTeamScoreForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateTeamScoreEventType)
@@ -157,8 +153,7 @@ func DeleteTeam(ctx *gin.Context) {
 
 func KickMember(ctx *gin.Context) {
 	var form dto.KickMemberForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.KickMemberEventType)
@@ -174,8 +169,7 @@ func KickMember(ctx *gin.Context) {
 
 func JoinTeam(ctx *gin.Context) {
 	var form dto.JoinTeamForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.JoinTeamEventType)
@@ -191,8 +185,7 @@ func JoinTeam(ctx *gin.Context) {
 
 func CreateTeam(ctx *gin.Context) {
 	var form dto.CreateTeamForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateTeamEventType)

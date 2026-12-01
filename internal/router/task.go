@@ -13,8 +13,7 @@ import (
 
 func GetTasks(ctx *gin.Context) {
 	var form dto.ListTasksForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	tasks, count, queues, ret := service.ListTasks(db.DB.WithContext(ctx.Request.Context()), form)
@@ -31,8 +30,7 @@ func GetTasks(ctx *gin.Context) {
 
 func GetLiveTasks(ctx *gin.Context) {
 	var form dto.ListLiveTasksForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	live, count, queues, types, ret := task.ListLiveTasks(form.Status, form.Queue, form.TaskID, form.Limit, form.Offset)

@@ -31,8 +31,7 @@ func GetRolePermissions(ctx *gin.Context) {
 
 func GetRoles(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	roles, count, ret := service.ListRoles(db.DB.WithContext(ctx.Request.Context()), form)
@@ -49,8 +48,7 @@ func GetRoles(ctx *gin.Context) {
 
 func CreateRole(ctx *gin.Context) {
 	var form dto.CreateRoleForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateRoleEventType)
@@ -66,8 +64,7 @@ func CreateRole(ctx *gin.Context) {
 
 func UpdateRole(ctx *gin.Context) {
 	var form dto.UpdateRoleForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateRoleEventType)
@@ -85,8 +82,7 @@ func DeleteRole(ctx *gin.Context) {
 
 func AssignPermission(ctx *gin.Context) {
 	var form dto.AssignPermissionForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.AssignPermissionEventType)
@@ -97,8 +93,7 @@ func AssignPermission(ctx *gin.Context) {
 
 func RevokePermission(ctx *gin.Context) {
 	var form dto.AssignPermissionForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.RevokePermissionEventType)

@@ -17,8 +17,7 @@ import (
 
 func GetChallenges(ctx *gin.Context) {
 	var form dto.GetChallengesForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	challenges, count, ret := service.ListChallengeViews(db.DB.WithContext(ctx.Request.Context()), form)
@@ -35,8 +34,7 @@ func GetChallenges(ctx *gin.Context) {
 
 func GetChallengeCategories(ctx *gin.Context) {
 	var form dto.GetCategoriesForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	categories, ret := service.ListChallengeCategories(db.DB.WithContext(ctx.Request.Context()), form)
@@ -58,8 +56,7 @@ func GetChallenge(ctx *gin.Context) {
 
 func CreateChallenge(ctx *gin.Context) {
 	var form dto.CreateChallengeForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateChallengeEventType)
@@ -79,8 +76,7 @@ func CreateChallenge(ctx *gin.Context) {
 
 func UpdateChallenge(ctx *gin.Context) {
 	var form dto.UpdateChallengeForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateChallengeEventType)
@@ -113,8 +109,7 @@ func DeleteChallenge(ctx *gin.Context) {
 // CopyChallenge 把题目复制成目标比赛下的一道新题，副本与源题互不关联。
 func CopyChallenge(ctx *gin.Context) {
 	var form dto.CopyChallengeForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CopyChallengeEventType)

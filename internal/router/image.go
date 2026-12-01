@@ -158,8 +158,7 @@ func GetContestImageLogs(ctx *gin.Context) {
 
 func PullImages(ctx *gin.Context) {
 	var form dto.PullImageForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.PullImageEventType)

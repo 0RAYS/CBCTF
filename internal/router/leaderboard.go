@@ -24,8 +24,7 @@ func showHidden(ctx *gin.Context, form dto.LeaderboardForm) bool {
 
 func GetTeamRanking(ctx *gin.Context) {
 	var form dto.LeaderboardForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	teams, count, ret := service.GetTeamRankingViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form.Limit, form.Offset, showHidden(ctx, form))
@@ -44,8 +43,7 @@ func GetTeamRanking(ctx *gin.Context) {
 
 func GetLeaderboardMatrix(ctx *gin.Context) {
 	var form dto.LeaderboardForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	teams, count, ret := service.GetLeaderboardMatrixViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form.Limit, form.Offset, showHidden(ctx, form))
@@ -59,8 +57,7 @@ func GetLeaderboardMatrix(ctx *gin.Context) {
 
 func GetRankTimeline(ctx *gin.Context) {
 	var form dto.LeaderboardForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	data, ret := service.GetRankTimelineViews(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), showHidden(ctx, form))
@@ -74,8 +71,7 @@ func GetRankTimeline(ctx *gin.Context) {
 // GetUserRanking 全局用户总分榜，登录用户可见。
 func GetUserRanking(ctx *gin.Context) {
 	var form dto.LeaderboardForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	users, count, ret := service.GetUserRankingViews(db.DB.WithContext(ctx.Request.Context()), form.Limit, form.Offset, showHidden(ctx, form))
@@ -93,8 +89,7 @@ func GetUserRanking(ctx *gin.Context) {
 // ExportLeaderboard 导出比赛排行榜为 xlsx，一行一支队伍，含每道题的得分与解题时间。
 func ExportLeaderboard(ctx *gin.Context) {
 	var form dto.LeaderboardForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	contest := middleware.GetContest(ctx)

@@ -13,8 +13,7 @@ import (
 
 func GetSmtps(ctx *gin.Context) {
 	var form dto.ListModelsForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	smtps, count, ret := service.ListSmtps(db.DB.WithContext(ctx.Request.Context()), form)
@@ -35,8 +34,7 @@ func ReadSmtp(ctx *gin.Context) {
 
 func CreateSmtp(ctx *gin.Context) {
 	var form dto.CreateSmtpForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.CreateSmtpEventType)
@@ -51,8 +49,7 @@ func CreateSmtp(ctx *gin.Context) {
 
 func UpdateSmtp(ctx *gin.Context) {
 	var form dto.UpdateSmtpForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UpdateSmtpEventType)
@@ -76,8 +73,7 @@ func DeleteSmtp(ctx *gin.Context) {
 
 func TestSmtp(ctx *gin.Context) {
 	var form dto.TestSmtpForm
-	if ret := dto.Bind(ctx, &form); !ret.OK {
-		resp.JSON(ctx, ret)
+	if !bindForm(ctx, &form) {
 		return
 	}
 	if ret := service.TestSmtp(middleware.GetSmtp(ctx), form); !ret.OK {
