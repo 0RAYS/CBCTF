@@ -48,7 +48,7 @@ export const getContestGeneratorRunLogs = (contestId, generatorId) =>
 // getAdminVictimRuns 返回最近的靶机与测试实例运行记录。
 export const getAdminVictimRuns = () =>
   request({
-    url: '/admin/run-logs/victims',
+    url: '/admin/victims/run-logs',
     method: 'GET',
     noLoading: true,
     noToast: true,
@@ -57,7 +57,7 @@ export const getAdminVictimRuns = () =>
 // getAdminGeneratorRuns 返回最近的生成器运行记录。
 export const getAdminGeneratorRuns = () =>
   request({
-    url: '/admin/run-logs/generators',
+    url: '/admin/generators/run-logs',
     method: 'GET',
     noLoading: true,
     noToast: true,

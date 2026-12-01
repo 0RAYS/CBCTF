@@ -55,8 +55,8 @@ test('every run log wrapper addresses one target', () => {
       '/admin/challenges/7/test/run-logs',
       '/admin/generators/5/run-logs',
       '/admin/contests/3/generators/5/run-logs',
-      '/admin/run-logs/victims',
-      '/admin/run-logs/generators',
+      '/admin/victims/run-logs',
+      '/admin/generators/run-logs',
     ]
   );
 });

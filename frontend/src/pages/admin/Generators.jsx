@@ -26,7 +26,7 @@ const api = {
 
 export default function AdminGenerators() {
   const { t } = useTranslation();
-  const canReadLogs = useRunLogAccess('GET /admin/run-logs/generators');
+  const canReadLogs = useRunLogAccess('GET /admin/generators/run-logs');
   const { logs } = useRunLogs({
     fetchLogs: getAdminGeneratorRuns,
     reloadKey: 'generator-runs',

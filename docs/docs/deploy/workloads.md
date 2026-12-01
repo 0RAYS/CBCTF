@@ -60,11 +60,11 @@ description: 配置镜像预热、靶机启动、附件生成器容量和资源�
 
 | 接口 | 内容 |
 | --- | --- |
+| `GET /admin/victims/run-logs` | 最近的靶机与测试实例运行记录 |
 | `GET /admin/victims/:victimID/run-logs` | 指定靶机实例的启停日志 |
 | `GET /admin/challenges/:challengeID/test/run-logs` | 指定题目的后台测试实例启停日志 |
+| `GET /admin/generators/run-logs` | 最近的生成器运行记录 |
 | `GET /admin/generators/:generatorID/run-logs` | 指定生成器实例的启停日志 |
-| `GET /admin/run-logs/victims` | 最近的靶机与测试实例运行记录 |
-| `GET /admin/run-logs/generators` | 最近的生成器运行记录 |
 
 比赛范围内的实例另有对应的比赛级接口，权限见[角色权限](../admin/rbac)。
 

@@ -314,6 +314,7 @@ var RoutePermissions = map[string]string{
 	"GET /admin/victims/:victimID/pods":             PermAdminVictimControl,
 	"GET /admin/victims/:victimID/pods/logs":        PermAdminVictimControl,
 	"GET /admin/victims/:victimID/run-logs":         PermAdminRunLog,
+	"GET /admin/victims/run-logs":                   PermAdminRunLog,
 
 	"GET /admin/generators":                       PermAdminGeneratorControl,
 	"POST /admin/generators":                      PermAdminGeneratorControl,
@@ -321,16 +322,13 @@ var RoutePermissions = map[string]string{
 	"GET /admin/generators/:generatorID/logs":     PermAdminGeneratorControl,
 	"GET /admin/generators/:generatorID/status":   PermAdminGeneratorControl,
 	"GET /admin/generators/:generatorID/run-logs": PermAdminRunLog,
+	"GET /admin/generators/run-logs":              PermAdminRunLog,
 
 	// /admin/images
 	"GET /admin/images":         PermAdminImagePull,
 	"GET /admin/images/logs":    PermAdminImageLog,
 	"POST /admin/images":        PermAdminImagePull,
 	"POST /admin/images/detect": PermAdminImageDetect,
-
-	// /admin/run-logs
-	"GET /admin/run-logs/victims":    PermAdminRunLog,
-	"GET /admin/run-logs/generators": PermAdminRunLog,
 
 	// /admin/contests
 	"GET /admin/contests":                                   PermAdminContestList,

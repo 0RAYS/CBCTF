@@ -33,7 +33,7 @@ const scope = {
 
 export default function AdminVictims() {
   const { t } = useTranslation();
-  const canReadLogs = useRunLogAccess('GET /admin/run-logs/victims');
+  const canReadLogs = useRunLogAccess('GET /admin/victims/run-logs');
   const { logs } = useRunLogs({
     fetchLogs: getAdminVictimRuns,
     reloadKey: 'victim-runs',

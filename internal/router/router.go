@@ -337,6 +337,7 @@ func Init() *gin.Engine {
 		{
 			adminVictims.GET("", GetVictims)
 			adminVictims.DELETE("", StopVictims)
+			adminVictims.GET("/run-logs", GetVictimRuns)
 			adminVictim := adminVictims.Group("/:victimID", middleware.SetVictim)
 			{
 				adminTraffic := adminVictim.Group("/traffic")
@@ -356,6 +357,7 @@ func Init() *gin.Engine {
 			adminGenerator.GET("", GetGenerators)
 			adminGenerator.POST("", middleware.RateLimit("test_generators", 1, time.Minute), StartGenerator)
 			adminGenerator.DELETE("", StopGenerator)
+			adminGenerator.GET("/run-logs", GetGeneratorRuns)
 			adminGenerator.GET("/:generatorID/logs", middleware.SetGenerator, GetGeneratorLogs)
 			adminGenerator.GET("/:generatorID/status", middleware.SetGenerator, GetGeneratorStatus)
 			adminGenerator.GET("/:generatorID/run-logs", middleware.SetGenerator, GetGeneratorRunLogs)
@@ -368,9 +370,6 @@ func Init() *gin.Engine {
 			adminImages.POST("", middleware.RateLimit("warmup_images", 1, time.Minute), PullImages)
 			adminImages.POST("/detect", middleware.RateLimit("detect_images", 1, time.Minute), DetectImages)
 		}
-
-		admin.GET("/run-logs/victims", GetVictimRuns)
-		admin.GET("/run-logs/generators", GetGeneratorRuns)
 
 		admin.GET("/contests", GetContests)
 		admin.POST("/contests", CreateContest)
