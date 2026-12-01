@@ -111,7 +111,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       # The generator image is published with the version of the release as
-      # well, the chart keeps pointing at its latest tag.
+      # well, its latest tag points at the manifest of this release.
       - name: Build and push the release generator image
         uses: docker/build-push-action@v7.3.0
         with:
@@ -131,7 +131,7 @@ jobs:
       - name: Point latest at the release image
         run: |
           status=0
-          bash .github/scripts/latest_guard.sh "${{ github.sha }}" || status=$?
+          bash .github/scripts/latest_guard.sh "${{ github.sha }}" app || status=$?
           if [ "$status" -eq 1 ]; then
             exit 0
           elif [ "$status" -ne 0 ]; then
@@ -140,6 +140,16 @@ jobs:
           docker buildx imagetools create \
             --tag "ghcr.io/${{ needs.verify.outputs.repo }}:latest" \
             "ghcr.io/${{ needs.verify.outputs.repo }}:v${{ needs.verify.outputs.version }}"
+
+      # The generator image follows the same rule: the latest tag points at
+      # the very manifest of the release, so the chart pulls the generator of
+      # the version it deploys. The daily build publishes the development
+      # image under its own tag and never touches this one.
+      - name: Point latest at the release generator image
+        run: |
+          docker buildx imagetools create \
+            --tag "ghcr.io/${{ needs.verify.outputs.repo }}-generator:latest" \
+            "ghcr.io/${{ needs.verify.outputs.repo }}-generator:v${{ needs.verify.outputs.version }}"
 
   release:
     needs: [verify, images]

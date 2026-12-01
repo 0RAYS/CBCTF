@@ -21,7 +21,8 @@ CBCTF 的日常推送只更新 `latest` 镜像；正式发布会产出一份不�
 
 Chart 默认使用 `appVersion` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
 发布后 `latest` 与 `v<版本号>` 指向同一份镜像，跟随最新版本的部署方拿到的就是这次发布的内容。
-生成器镜像 `ghcr.io/0rays/cbctf-generator` 在每次发布时同样打上版本标签，但 Chart 仍使用 `latest`。
+生成器镜像 `ghcr.io/0rays/cbctf-generator` 在每次发布时同样打上版本标签，`latest` 指向该版本的镜像清单，
+Chart 仍使用 `latest`，拿到的就是最近一次发布的生成器镜像。日常构建的生成器镜像发布在 `dev` 标签下。
 
 版本号遵循语义化版本 `0.MINOR.PATCH`。删除或改名了配置项、数据库列、设置键、接口字段的版本会递增 `MINOR`，
 这类破坏性变更会在版本说明中单独列出，升级前请先阅读对应版本的 Release 说明。

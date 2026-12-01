@@ -3,9 +3,16 @@ WORKDIR /src
 
 COPY go.mod go.sum ./
 COPY internal/generator/ ./internal/generator/
+COPY internal/version/ ./internal/version/
 COPY generator/main.go ./generator/main.go
 
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -trimpath -o /out/generator ./generator
+ARG VERSION=dev
+ARG COMMIT=unknown
+RUN CGO_ENABLED=0 go build \
+    -ldflags="-s -w \
+      -X CBCTF/internal/version.Version=${VERSION} \
+      -X CBCTF/internal/version.Commit=${COMMIT}" \
+    -trimpath -o /out/generator ./generator
 
 FROM scratch
 COPY --from=builder /out/generator /app/generator

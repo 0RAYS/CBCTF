@@ -6,6 +6,7 @@ on:
     paths:
       - 'generator/**'
       - 'internal/generator/**'
+      - 'internal/version/**'
       - 'go.mod'
       - 'go.sum'
       - '.dockerignore'
@@ -25,12 +26,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
 
       - name: Set the image name
         id: image
         run: |
           repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')-generator
           echo "repo=$repo" >> $GITHUB_OUTPUT
+
+      # A commit that a newer one replaces does not own the development tag.
+      - name: Decide the image to publish
+        id: decide
+        run: |
+          status=0
+          bash .github/scripts/latest_guard.sh "${{ github.sha }}" generator || status=$?
+          case "$status" in
+            0) echo "publish=true" >> $GITHUB_OUTPUT ;;
+            1) echo "publish=false" >> $GITHUB_OUTPUT ;;
+            *) echo "::error::the latest guard failed" ; exit "$status" ;;
+          esac
 
       # Release images carry a version tag and must survive, only the untagged
       # leftovers of daily builds are collected.
@@ -53,15 +68,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The release generator image is built by the release workflow, this build
-      # follows the main branch with the latest tag.
+      # The release workflow owns the latest tag, it points at the generator
+      # image of the release. This build publishes the development image of
+      # the main branch.
       - name: Build and push generator image
+        if: steps.decide.outputs.publish == 'true'
         uses: docker/build-push-action@v7.3.0
         with:
           context: .
           file: generator/Dockerfile
           push: true
-          tags: ghcr.io/${{ steps.image.outputs.repo }}:latest
+          tags: ghcr.io/${{ steps.image.outputs.repo }}:dev
           build-args: |
             VERSION=dev
             COMMIT=${{ github.sha }}

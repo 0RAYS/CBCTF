@@ -194,7 +194,7 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 | `serviceAccount.create` | 是否创建应用 ServiceAccount | `true`                            |
 | `cbctf.k8s.capture.image`     | 流量捕获镜像                | `ghcr.io/domcyrus/rustnet:latest` |
 | `cbctf.k8s.capture.enabled` | 是否开启抓包容器 | `true` |
-| `cbctf.k8s.generator.image` | 独立生成器镜像地址，与主程序版本分开配置 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `cbctf.k8s.generator.image` | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
 | `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量 | `2` |
 | `cbctf.k8s.frp.on`      | 是否启用 FRP 端口暴露         | `false`                           |
 | `cbctf.k8s.frp.frpc`    | FRP client 镜像         | `ghcr.io/fatedier/frpc:v0.72.0`   |

@@ -152,7 +152,8 @@ cbctf:
       image: "ghcr.io/domcyrus/rustnet:latest"
       enabled: true
     generator:
-      # Docker image of the attachment generators.
+      # Docker image of the attachment generators. The latest tag points at
+      # the generator image of the last release.
       image: "ghcr.io/0rays/cbctf-generator:latest"
       pool_size: 2
     victim:

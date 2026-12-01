@@ -47,7 +47,7 @@ jobs:
             exit 0
           fi
           status=0
-          bash .github/scripts/latest_guard.sh "${{ github.sha }}" || status=$?
+          bash .github/scripts/latest_guard.sh "${{ github.sha }}" app || status=$?
           case "$status" in
             0) echo "publish=true" >> $GITHUB_OUTPUT ;;
             1) echo "publish=false" >> $GITHUB_OUTPUT ;;

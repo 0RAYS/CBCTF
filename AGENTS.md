@@ -128,7 +128,8 @@ The traps below cost debugging time once; they come back in the same shape.
 ## CI And Design
 
 - The daily build publishes `ghcr.io/0rays/cbctf:latest` on `main` pushes that touch backend/frontend build paths; a release publishes the immutable `v<version>` image and points `latest` at the very same manifest. The docs deployment is a separate `main` workflow scoped to `docs/**`.
-- `.github/scripts/latest_guard.sh` decides whether a commit still owns the `latest` tag: it succeeds when no newer commit on `main` changes the image inputs.
+- The generator image follows the same release rule: the release publishes `ghcr.io/0rays/cbctf-generator:v<version>` and points its `latest` at the very same manifest. The daily generator build publishes the development image of the branch under the `dev` tag and leaves `latest` to the release.
+- `.github/scripts/latest_guard.sh` decides whether a commit still owns the tag of an image: it takes the image scope, `app` or `generator`, and succeeds when no newer commit on `main` changes the inputs of that image.
 - The release workflow is scoped to `chart/Chart.yaml`, because the chart version is the only source of truth of a release.
 - `chart/Chart.yaml` is the chart version source of truth; update it with chart changes.
 
@@ -140,6 +141,6 @@ The traps below cost debugging time once; they come back in the same shape.
 - A release produces the immutable image `ghcr.io/0rays/cbctf:v<version>`, the chart package `cbctf-<version>` and the GitHub release `cbctf-<version>`; the release workflow refuses to publish a version that is not newer than the released one, so the version must change.
 - The release workflow runs in three jobs: it verifies the version, builds the release images, then publishes the chart and the release notes. The release image is also the `latest` image, the daily build publishes `latest` for the commits that are not releases. A published version tag is never rebuilt.
 - The release notes are the changelog of the version: `.github/scripts/release_notes.py` groups the commits between the previous release tag and the new one by their conventional commit type. A commit that breaks the compatibility belongs to the `破坏性变更` section, so it has to be marked with a `!` after the type or with a `BREAKING CHANGE:` paragraph.
-- The generator image is published with the same version tag on every release, but the chart keeps it on `latest`.
+- The generator image is published with the same version tag on every release, and its `latest` tag points at the manifest of that release, so the chart keeps it on `latest` and deploys the generator of its own version.
 - `chart/values.yaml` leaves `image.tag` empty so the chart renders the `appVersion` tag.
-- The backend reports `version` and `commit` in `/admin/system/status` and in `cbctf_build_info`; the admin system page shows them.
+- The backend reports `version` and `commit` in `/admin/system/status` and in `cbctf_build_info`; the admin system page shows them. The generator binary carries the same identity and prints it with `--version`.
