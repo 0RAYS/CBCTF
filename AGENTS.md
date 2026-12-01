@@ -25,6 +25,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Entry flow is `main.go` -> `cmd.Cmd()` -> `preInit()` -> `run()` in `cmd/run.go`.
 - Startup is intentionally two-phase: config/log/db from file first, then DB-backed system settings reload log/db before Redis, Kubernetes clients, email, webhook, Asynq tasks, cron, and Gin router start.
 - Routes are registered centrally in `internal/router/router.go`; per-domain router files call service packages, which use GORM models in `internal/model`.
+- A route behind the permission check declares its permission in `model.RoutePermissions`. A test pins that table against the registered routes, so a route without a declaration fails the build instead of answering 403 for everybody.
 - DB init in `internal/db/db.go` auto-runs `AutoMigrate`, sets join tables, ensures `pg_trgm`, applies the pending migrations, then seeds settings, branding, permissions, roles, groups, cron jobs, admin, and default OAuth providers.
 - Asynq workers live in `internal/task`; queue names/concurrency come from `asynq.queues` config.
 - Kubernetes code assumes either in-cluster config or `k8s.config` kubeconfig, then initializes Kubernetes, Multus NetworkAttachmentDefinition, Kube-OVN, and KubeVirt clients.
@@ -61,7 +62,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - ESLint runs with `--fix`; Prettier is enforced as warnings with single quotes, semicolons, trailing commas, width 120, and `endOfLine: auto`.
 - Hooks rules are disabled in the current ESLint config; do not assume lint catches invalid hook usage.
 - UI must remain bilingual: frontend i18n supports `en` and `zh-CN`; CJK text length and wrapping are first-class constraints. A date picker that spells the month or the weekday in the source language breaks that rule, the names come from i18n.
-- A list request carries a generation. A response of an older generation never writes the state, and a page change is never dropped by the guard of a running poll.
+- A list request carries a generation. A response of an older generation never writes the state, and a page change is never dropped by the guard of a running poll. `useRequestScope` provides that generation.
 - `List` renders the actions column only when it gets `actionsColumn`; `getRowActions` alone fills the context menu.
 
 ## Comments
