@@ -54,6 +54,10 @@ const (
 	FirstBloodRate  float64 = 0.05
 	SecondBloodRate float64 = 0.03
 	ThirdBloodRate  float64 = 0.01
+
+	DefaultFlagScore    float64 = 1000
+	DefaultFlagDecay    float64 = 100
+	DefaultFlagMinScore float64 = 100
 )
 
 // ChallengeFlag 题目上的 flag 定义，同时承载计分参数。
@@ -71,12 +75,30 @@ type ChallengeFlag struct {
 	Active       bool         `gorm:"default:true;index:idx_challenge_flags_challenge_active,priority:2" json:"active"`
 	Score        float64      `gorm:"default:1000" json:"score"`
 	CurrentScore float64      `gorm:"default:1000" json:"current_score"`
-	Decay        float64      `gorm:"default:50" json:"decay"`
+	Decay        float64      `gorm:"default:100" json:"decay"`
 	MinScore     float64      `gorm:"default:100" json:"min_score"`
 	ScoreType    ScoreType    `gorm:"default:0" json:"score_type"`
 	Solvers      int64        `json:"solvers"`
 	Last         time.Time    `gorm:"default:null" json:"last"`
 	BaseModel
+}
+
+// NewChallengeFlag 构造带默认计分参数的 flag。
+// 所有写入题库的 flag 都从这里取默认值,计分参数才不会随创建路径分叉。
+func NewChallengeFlag(challengeID uint, value string, binding FlagBinding) ChallengeFlag {
+	return ChallengeFlag{
+		ChallengeID:  challengeID,
+		Value:        value,
+		Binding:      binding,
+		Generation:   1,
+		Active:       true,
+		Score:        DefaultFlagScore,
+		CurrentScore: DefaultFlagScore,
+		Decay:        DefaultFlagDecay,
+		MinScore:     DefaultFlagMinScore,
+		ScoreType:    StaticScoreType,
+		Last:         time.Now(),
+	}
 }
 
 // IsDeclared 判断这个 flag 是申明在环境里的 flag。

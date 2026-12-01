@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/compose-spec/compose-go/v2/types"
 	"gorm.io/gorm"
@@ -401,15 +400,12 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 			if containerTemplate.KubeVirt {
 				for _, writeFile := range cloudInit.WriteFiles {
 					for _, value := range extractFlagTemplates(writeFile.Content) {
-						flagOptions = append(flagOptions, model.ChallengeFlag{
-							Value: value,
-							Binding: model.FlagBinding{
-								PodKey:       podKey,
-								ContainerKey: containerKey,
-								Type:         model.CloudInitFileFlagBindingType,
-								Target:       writeFile.Path,
-							},
-						})
+						flagOptions = append(flagOptions, model.NewChallengeFlag(0, value, model.FlagBinding{
+							PodKey:       podKey,
+							ContainerKey: containerKey,
+							Type:         model.CloudInitFileFlagBindingType,
+							Target:       writeFile.Path,
+						}))
 					}
 				}
 			}
@@ -425,15 +421,12 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 					continue
 				}
 				for _, value := range extractFlagTemplates(volume.Content) {
-					flagOptions = append(flagOptions, model.ChallengeFlag{
-						Value: value,
-						Binding: model.FlagBinding{
-							PodKey:       podKey,
-							ContainerKey: containerKey,
-							Type:         model.FileFlagBindingType,
-							Target:       volume.Path,
-						},
-					})
+					flagOptions = append(flagOptions, model.NewChallengeFlag(0, value, model.FlagBinding{
+						PodKey:       podKey,
+						ContainerKey: containerKey,
+						Type:         model.FileFlagBindingType,
+						Target:       volume.Path,
+					}))
 				}
 			}
 		}
@@ -443,15 +436,12 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 				if item.Name == "" || item.Value == "" {
 					continue
 				}
-				flagOptions = append(flagOptions, model.ChallengeFlag{
-					Value: model.DeclaredFlagValue(item.Value),
-					Binding: model.FlagBinding{
-						PodKey:       podKey,
-						ContainerKey: containerKey,
-						Type:         model.DeclaredFlagBindingType,
-						Target:       item.Name,
-					},
-				})
+				flagOptions = append(flagOptions, model.NewChallengeFlag(0, model.DeclaredFlagValue(item.Value), model.FlagBinding{
+					PodKey:       podKey,
+					ContainerKey: containerKey,
+					Type:         model.DeclaredFlagBindingType,
+					Target:       item.Name,
+				}))
 			}
 		}
 		template.Pods = append(template.Pods, model.ChallengePodTemplate{
@@ -465,15 +455,12 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		if !containerTemplate.KubeVirt {
 			for k, v := range app.Environment {
 				if strings.HasPrefix(k, model.EnvFlagPrefix) {
-					flagOptions = append(flagOptions, model.ChallengeFlag{
-						Value: *v,
-						Binding: model.FlagBinding{
-							PodKey:       podKey,
-							ContainerKey: containerKey,
-							Type:         model.EnvFlagBindingType,
-							Target:       k,
-						},
-					})
+					flagOptions = append(flagOptions, model.NewChallengeFlag(0, *v, model.FlagBinding{
+						PodKey:       podKey,
+						ContainerKey: containerKey,
+						Type:         model.EnvFlagBindingType,
+						Target:       k,
+					}))
 				}
 			}
 		}
@@ -623,8 +610,7 @@ func CreateChallenge(tx *gorm.DB, form dto.CreateChallengeForm) (model.Challenge
 			}
 		case model.PodsChallengeType:
 			for _, flag := range podFlagOptions {
-				flag.ChallengeID = challenge.ID
-				if _, ret = challengeFlagRepo.Create(flag); !ret.OK {
+				if _, ret = challengeFlagRepo.Create(model.NewChallengeFlag(challenge.ID, flag.Value, flag.Binding)); !ret.OK {
 					return ret
 				}
 			}
@@ -642,18 +628,7 @@ func CreateChallenge(tx *gorm.DB, form dto.CreateChallengeForm) (model.Challenge
 
 // newChallengeFlag 返回带默认计分参数的 flag。
 func newChallengeFlag(challengeID uint, value string) model.ChallengeFlag {
-	return model.ChallengeFlag{
-		ChallengeID:  challengeID,
-		Value:        value,
-		Generation:   1,
-		Active:       true,
-		Score:        1000,
-		CurrentScore: 1000,
-		Decay:        100,
-		MinScore:     100,
-		ScoreType:    model.StaticScoreType,
-		Last:         time.Now(),
-	}
+	return model.NewChallengeFlag(challengeID, value, model.FlagBinding{})
 }
 
 func UpdateChallenge(tx *gorm.DB, challenge model.Challenge, form dto.UpdateChallengeForm) model.RetVal {

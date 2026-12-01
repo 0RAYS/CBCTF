@@ -73,11 +73,7 @@ func ReconcileChallengeFlags(tx *gorm.DB, challenge model.Challenge, derived []m
 	matches, removed := matchChallengeFlags(challenge.ChallengeFlags, derived)
 	for _, match := range matches {
 		if match.Created {
-			if _, ret := repo.Create(model.ChallengeFlag{
-				ChallengeID: challenge.ID,
-				Value:       match.Value,
-				Binding:     match.Binding,
-			}); !ret.OK {
+			if _, ret := repo.Create(model.NewChallengeFlag(challenge.ID, match.Value, match.Binding)); !ret.OK {
 				return ret
 			}
 			continue

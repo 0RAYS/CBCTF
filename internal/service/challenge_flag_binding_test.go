@@ -82,3 +82,15 @@ func TestContainerOnlyRegistersEnvironmentAndFileFlags(t *testing.T) {
 		t.Fatalf("cloudinit flag registered for a container: %+v", types)
 	}
 }
+
+func TestDerivedFlagsCarryCanonicalScoringDefaults(t *testing.T) {
+	_, flags, _, ret := buildChallengeTemplate(containerFlagCompose)
+	if !ret.OK {
+		t.Fatalf("compose load: %+v", ret)
+	}
+	for _, flag := range flags {
+		if flag.Decay != model.DefaultFlagDecay || flag.Score != model.DefaultFlagScore || flag.MinScore != model.DefaultFlagMinScore {
+			t.Fatalf("derived flag scoring defaults: %+v", flag)
+		}
+	}
+}

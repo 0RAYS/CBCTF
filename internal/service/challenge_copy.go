@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -45,19 +44,7 @@ func CopyChallenge(tx *gorm.DB, source model.Challenge, contestID uint) (model.C
 	}
 	flagRepo := db.InitChallengeFlagRepo(tx)
 	for _, flag := range source.ChallengeFlags {
-		if _, ret = flagRepo.Create(model.ChallengeFlag{
-			ChallengeID:  challenge.ID,
-			Value:        flag.Value,
-			Binding:      flag.Binding,
-			Generation:   1,
-			Active:       true,
-			Score:        1000,
-			CurrentScore: 1000,
-			Decay:        100,
-			MinScore:     100,
-			ScoreType:    model.StaticScoreType,
-			Last:         time.Now(),
-		}); !ret.OK {
+		if _, ret = flagRepo.Create(model.NewChallengeFlag(challenge.ID, flag.Value, flag.Binding)); !ret.OK {
 			return model.Challenge{}, ret
 		}
 	}
