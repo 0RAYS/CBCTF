@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -9,6 +10,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -36,22 +38,19 @@ func resizeImage(path string, width, height int) error {
 	} else {
 		width = int(float64(oldWidth) * (float64(height) / float64(oldHeight)))
 	}
-	if err = os.Rename(path, fmt.Sprintf("%s.bak", path)); err != nil {
-		return err
-	}
-	return saveImage(resizeImageWithFilter(img, width, height, lanczosFilter), path)
+	return replaceFile(path, func(w io.Writer) error {
+		return encodeImage(resizeImageWithFilter(img, width, height, lanczosFilter), path, w)
+	})
 }
 
 func resizeGIF(path string, width, height int) error {
-	file, err := os.Open(path)
+	// The source is read into memory so that it is closed before the result
+	// replaces it, which Windows refuses to do on an open file.
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
-	defer func(file *os.File) {
-		_ = file.Close()
-	}(file)
-
-	img, err := gif.DecodeAll(file)
+	img, err := gif.DecodeAll(bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
@@ -116,18 +115,9 @@ func resizeGIF(path string, width, height int) error {
 		}
 	}
 
-	if err = os.Rename(path, fmt.Sprintf("%s.bak", path)); err != nil {
-		return err
-	}
-	out, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer func(out *os.File) {
-		_ = out.Close()
-	}(out)
-
-	return gif.EncodeAll(out, resized)
+	return replaceFile(path, func(w io.Writer) error {
+		return gif.EncodeAll(w, resized)
+	})
 }
 
 // Resize adapted from github.com/disintegration/imaging (MIT).
@@ -166,27 +156,39 @@ func openImage(path string) (image.Image, error) {
 	return img, err
 }
 
-func saveImage(img image.Image, path string) error {
+// encodeImage writes img to w in the format the path extension names.
+func encodeImage(img image.Image, path string, w io.Writer) error {
 	format := strings.ToLower(strings.TrimPrefix(filepath.Ext(path), "."))
-	if format != "jpg" && format != "jpeg" && format != "png" {
+	switch format {
+	case "png":
+		return png.Encode(w, img)
+	case "jpg", "jpeg":
+		return jpeg.Encode(w, img, &jpeg.Options{Quality: 95})
+	default:
 		return fmt.Errorf("unsupported image format: %s", format)
 	}
+}
 
-	file, err := os.Create(path)
+// replaceFile writes the new content next to path and renames it over the
+// original, so a failed encode leaves the original file intact.
+func replaceFile(path string, encode func(io.Writer) error) error {
+	temp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
 	if err != nil {
 		return err
 	}
+	tempPath := temp.Name()
+	defer func() {
+		_ = temp.Close()
+		_ = os.Remove(tempPath)
+	}()
 
-	if format == "png" {
-		err = png.Encode(file, img)
-	} else {
-		err = jpeg.Encode(file, img, &jpeg.Options{Quality: 95})
+	if err := encode(temp); err != nil {
+		return err
 	}
-
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
+	if err := temp.Close(); err != nil {
+		return err
 	}
-	return err
+	return os.Rename(tempPath, path)
 }
 
 func resizeImageWithFilter(img image.Image, width, height int, filter resizeFilter) *image.NRGBA {
