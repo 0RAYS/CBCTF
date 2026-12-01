@@ -338,7 +338,10 @@ func randomBaseColor() color.RGBA {
 
 func randomDarkColor() color.RGBA {
 	c, n := randomBaseColor(), float64(30+randomInt(255))
-	return color.RGBA{R: uint8(math.Abs(math.Min(float64(c.R)-n, 255))), G: uint8(math.Abs(math.Min(float64(c.G)-n, 255))), B: uint8(math.Abs(math.Min(float64(c.B)-n, 255))), A: 255}
+	darken := func(channel uint8) uint8 {
+		return uint8(math.Max(0, math.Min(float64(channel)-n, 255)))
+	}
+	return color.RGBA{R: darken(c.R), G: darken(c.G), B: darken(c.B), A: 255}
 }
 
 func randomLightColor() color.RGBA {
