@@ -237,13 +237,26 @@ func unregisterGenerator(generator model.Generator) error {
 	return redis.UnregisterGenerator(ctx, generator)
 }
 
-func ListGenerators(tx *gorm.DB, contest model.Contest, form dto.ListGeneratorsForm) ([]model.Generator, int64, model.RetVal) {
-	options := db.GetOptions{
-		Deleted: form.Deleted,
-		Sort:    []string{"id DESC"},
-	}
+func ListGenerators(tx *gorm.DB, contest model.Contest, form dto.ListGeneratorsForm) ([]model.Generator, int64, int64, model.RetVal) {
+	conditions := make(map[string]any)
 	if contest.ID > 0 {
-		options.Conditions = map[string]any{"contest_id": contest.ID}
+		conditions["contest_id"] = contest.ID
 	}
-	return db.InitGeneratorRepo(tx).List(form.Limit, form.Offset, options)
+	if form.ChallengeID > 0 {
+		conditions["challenge_id"] = form.ChallengeID
+	}
+	generators, count, ret := db.InitGeneratorRepo(tx).List(form.Limit, form.Offset, db.GetOptions{
+		Conditions: conditions,
+		Deleted:    form.Deleted,
+		Sort:       []string{"id DESC"},
+	})
+	if !ret.OK {
+		return nil, 0, 0, ret
+	}
+	conditions["status"] = model.RunningGeneratorStatus
+	running, ret := db.InitGeneratorRepo(tx).Count(db.CountOptions{Conditions: conditions, Deleted: form.Deleted})
+	if !ret.OK {
+		return nil, 0, 0, ret
+	}
+	return generators, running, count, ret
 }

@@ -26,7 +26,7 @@ func GetGenerators(ctx *gin.Context) {
 	if !bindForm(ctx, &form) {
 		return
 	}
-	generators, count, ret := service.ListGenerators(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
+	generators, running, count, ret := service.ListGenerators(db.DB.WithContext(ctx.Request.Context()), middleware.GetContest(ctx), form)
 	if !ret.OK {
 		resp.JSON(ctx, ret)
 		return
@@ -35,7 +35,7 @@ func GetGenerators(ctx *gin.Context) {
 	for _, generator := range generators {
 		data = append(data, resp.GetGeneratorResp(generator))
 	}
-	resp.JSON(ctx, model.SuccessRetVal(gin.H{"count": count, "generators": data}))
+	resp.JSON(ctx, model.SuccessRetVal(gin.H{"count": count, "running": running, "generators": data}))
 }
 
 func StartGenerator(ctx *gin.Context) {

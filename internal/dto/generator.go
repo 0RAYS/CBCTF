@@ -8,7 +8,8 @@ import (
 
 type ListGeneratorsForm struct {
 	ListModelsForm
-	Deleted bool `form:"deleted" json:"deleted"`
+	ChallengeID uint `form:"challenge_id" json:"challenge_id"`
+	Deleted     bool `form:"deleted" json:"deleted"`
 }
 
 func (f *ListGeneratorsForm) Validate(ctx *gin.Context) model.RetVal {
