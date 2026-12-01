@@ -2,7 +2,8 @@ package traffic
 
 import (
 	"bytes"
-	"sort"
+	"cmp"
+	"slices"
 
 	"github.com/gopacket/gopacket/layers"
 )
@@ -85,7 +86,9 @@ func (s *streamCollector) emit(stream *tcpStream) {
 		return
 	}
 	base := stream.segments[0].seq
-	sort.SliceStable(stream.segments, func(i, j int) bool { return int32(stream.segments[i].seq-base) < int32(stream.segments[j].seq-base) })
+	slices.SortStableFunc(stream.segments, func(x, y tcpSegment) int {
+		return cmp.Compare(int32(x.seq-base), int32(y.seq-base))
+	})
 	var data []byte
 	next := stream.segments[0].seq
 	if stream.syn && next != stream.initial+1 {
@@ -132,7 +135,7 @@ func (s *streamCollector) flush() {
 	for key := range s.streams {
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	for _, key := range keys {
 		s.emit(s.streams[key])
 		delete(s.streams, key)

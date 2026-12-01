@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -187,8 +187,10 @@ func AnalyzeDir(ctx context.Context, path string, options AnalysisOptions) (Anal
 		}
 	}
 	a.finishActivity()
-	sort.SliceStable(a.report.Flags, func(i, j int) bool { return a.report.Flags[i].Evidence.Time.Before(a.report.Flags[j].Evidence.Time) })
-	sort.Strings(a.report.Warnings)
+	slices.SortStableFunc(a.report.Flags, func(x, y FlagFinding) int {
+		return x.Evidence.Time.Compare(y.Evidence.Time)
+	})
+	slices.Sort(a.report.Warnings)
 	return a.report, nil
 }
 

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -117,7 +117,7 @@ func extraFields(entry *logrus.Entry) []string {
 		}
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	fields := make([]string, 0, len(keys))
 	for _, key := range keys {
 		fields = append(fields, fmt.Sprintf("%s=%v", key, entry.Data[key]))

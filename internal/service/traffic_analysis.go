@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"sort"
+	"slices"
 	"time"
 
 	"CBCTF/internal/db"
@@ -57,7 +57,7 @@ func GetTrafficAnalysis(ctx context.Context, victim model.Victim) (TrafficAnalys
 	for ip := range ipSet {
 		ips = append(ips, ip)
 	}
-	sort.Strings(ips)
+	slices.Sort(ips)
 	if ret = repo.ReplaceAnalysis(victim.ID, ips, accesses, &report, record.Archived); !ret.OK {
 		return TrafficAnalysisResult{}, ret
 	}

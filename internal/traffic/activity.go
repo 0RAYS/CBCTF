@@ -1,9 +1,10 @@
 package traffic
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
-	"sort"
+	"slices"
 	"time"
 )
 
@@ -138,17 +139,16 @@ func (a *analyzer) finishActivity() {
 			a.indicator("connection_resets", "info", fmt.Sprintf("%d TCP resets", session.RST), session.Evidence)
 		}
 	}
-	sort.Slice(a.report.Sessions, func(i, j int) bool {
-		if a.report.Sessions[i].Bytes != a.report.Sessions[j].Bytes {
-			return a.report.Sessions[i].Bytes > a.report.Sessions[j].Bytes
+	slices.SortFunc(a.report.Sessions, func(x, y SessionSummary) int {
+		if x.Bytes != y.Bytes {
+			return cmp.Compare(y.Bytes, x.Bytes)
 		}
-		return a.report.Sessions[i].ID < a.report.Sessions[j].ID
+		return cmp.Compare(x.ID, y.ID)
 	})
-	sort.Slice(a.report.Indicators, func(i, j int) bool {
-		x, y := a.report.Indicators[i], a.report.Indicators[j]
+	slices.SortFunc(a.report.Indicators, func(x, y AttackIndicator) int {
 		if !x.Evidence.Time.Equal(y.Evidence.Time) {
-			return x.Evidence.Time.Before(y.Evidence.Time)
+			return x.Evidence.Time.Compare(y.Evidence.Time)
 		}
-		return x.Rule+"|"+evidenceKey(x.Evidence) < y.Rule+"|"+evidenceKey(y.Evidence)
+		return cmp.Compare(x.Rule+"|"+evidenceKey(x.Evidence), y.Rule+"|"+evidenceKey(y.Evidence))
 	})
 }

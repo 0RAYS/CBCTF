@@ -1,8 +1,8 @@
 package task
 
 import (
+	"cmp"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -28,7 +28,7 @@ func ListLiveTasks(status, queue, taskID string, limit, offset int) ([]*asynq.Ta
 	if err != nil {
 		return nil, 0, nil, nil, model.FailRetVal(i18n.Common.UnknownError, "TaskQueue", "", err)
 	}
-	sort.Strings(queues)
+	slices.Sort(queues)
 	if queue != "" {
 		if !slices.Contains(queues, queue) {
 			return []*asynq.TaskInfo{}, 0, queues, []string{}, model.SuccessRetVal()
@@ -55,19 +55,19 @@ func ListLiveTasks(status, queue, taskID string, limit, offset int) ([]*asynq.Ta
 		}
 	}
 
-	sort.SliceStable(allTasks, func(i, j int) bool {
-		ti := liveTaskSortTime(allTasks[i], status)
-		tj := liveTaskSortTime(allTasks[j], status)
-		if ti.Equal(tj) {
-			if allTasks[i].Queue == allTasks[j].Queue {
-				return allTasks[i].ID > allTasks[j].ID
+	slices.SortStableFunc(allTasks, func(a, b *asynq.TaskInfo) int {
+		ta := liveTaskSortTime(a, status)
+		tb := liveTaskSortTime(b, status)
+		if ta.Equal(tb) {
+			if a.Queue == b.Queue {
+				return cmp.Compare(b.ID, a.ID)
 			}
-			return allTasks[i].Queue < allTasks[j].Queue
+			return cmp.Compare(a.Queue, b.Queue)
 		}
 		if status == "scheduled" {
-			return ti.Before(tj)
+			return ta.Compare(tb)
 		}
-		return ti.After(tj)
+		return tb.Compare(ta)
 	})
 
 	total := int64(len(allTasks))
@@ -83,7 +83,7 @@ func ListLiveTasks(status, queue, taskID string, limit, offset int) ([]*asynq.Ta
 	for key := range typeSet {
 		types = append(types, key)
 	}
-	sort.Strings(types)
+	slices.Sort(types)
 	return allTasks, total, queues, types, model.SuccessRetVal()
 }
 

@@ -1,12 +1,13 @@
 package redis
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -209,11 +210,11 @@ func mergeLogEntries(cmds []*redis.ZSliceCmd) []logEntryRef {
 			entries = append(entries, logEntryRef{score: value.Score, member: member})
 		}
 	}
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].score != entries[j].score {
-			return entries[i].score > entries[j].score
+	slices.SortFunc(entries, func(a, b logEntryRef) int {
+		if a.score != b.score {
+			return cmp.Compare(b.score, a.score)
 		}
-		return entries[i].member > entries[j].member
+		return cmp.Compare(b.member, a.member)
 	})
 	return entries
 }

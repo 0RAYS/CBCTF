@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/netip"
@@ -249,14 +250,14 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 			})
 		}
 	}
-	sort.Slice(nodeList, func(i, j int) bool {
-		if nodeList[i].Kind != nodeList[j].Kind {
-			return nodeList[i].Kind < nodeList[j].Kind
+	slices.SortFunc(nodeList, func(a, b resp.TrafficNodeResp) int {
+		if a.Kind != b.Kind {
+			return cmp.Compare(a.Kind, b.Kind)
 		}
-		if nodeList[i].Bytes != nodeList[j].Bytes {
-			return nodeList[i].Bytes > nodeList[j].Bytes
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
 		}
-		return nodeList[i].IP < nodeList[j].IP
+		return cmp.Compare(a.IP, b.IP)
 	})
 
 	maxEdgeBytes := int64(1)
@@ -305,11 +306,11 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 			Processes:     processes,
 		})
 	}
-	sort.Slice(edgeList, func(i, j int) bool {
-		if edgeList[i].Bytes != edgeList[j].Bytes {
-			return edgeList[i].Bytes > edgeList[j].Bytes
+	slices.SortFunc(edgeList, func(a, b resp.TrafficEdgeResp) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
 		}
-		return edgeList[i].ID < edgeList[j].ID
+		return cmp.Compare(a.ID, b.ID)
 	})
 
 	timeline := make([]resp.TrafficTimelineBucketResp, 0, len(timelineBuckets))
@@ -329,17 +330,17 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 		})
 	}
 
-	sort.Slice(topTalkers, func(i, j int) bool {
-		if topTalkers[i].Bytes != topTalkers[j].Bytes {
-			return topTalkers[i].Bytes > topTalkers[j].Bytes
+	slices.SortFunc(topTalkers, func(a, b trafficRankingAggregate) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
 		}
-		return topTalkers[i].IP < topTalkers[j].IP
+		return cmp.Compare(a.IP, b.IP)
 	})
-	sort.Slice(topEdges, func(i, j int) bool {
-		if topEdges[i].Bytes != topEdges[j].Bytes {
-			return topEdges[i].Bytes > topEdges[j].Bytes
+	slices.SortFunc(topEdges, func(a, b trafficRankingAggregate) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
 		}
-		return topEdges[i].Label < topEdges[j].Label
+		return cmp.Compare(a.Label, b.Label)
 	})
 
 	summary.InternalNodes = internalNodeCount
@@ -405,7 +406,7 @@ func emptyTrafficTopology(victim model.Victim, form dto.GetTrafficForm) resp.Tra
 		nodes = append(nodes, resp.TrafficNodeResp{ID: ip, IP: ip, Label: buildTrafficNodeLabel(ip, true, services[ip]),
 			Kind: "victim", Side: "center", Zone: "victim", Service: dominantTrafficService(services[ip]), Services: services[ip], Protocols: []string{}})
 	}
-	sort.Slice(nodes, func(i, j int) bool { return nodes[i].IP < nodes[j].IP })
+	slices.SortFunc(nodes, func(a, b resp.TrafficNodeResp) int { return cmp.Compare(a.IP, b.IP) })
 	return resp.TrafficTopologyResp{
 		Window: resp.TrafficWindowResp{
 			Start:    form.TimeShift,
@@ -549,7 +550,7 @@ func uniqueSortedTrafficServices(services []string) []string {
 		seen[service] = true
 		result = append(result, service)
 	}
-	sort.Strings(result)
+	slices.Sort(result)
 	return result
 }
 
@@ -672,11 +673,11 @@ func dominantTrafficKey(items map[string]int64) string {
 	for key, value := range items {
 		ordered = append(ordered, kv{Key: key, Value: value})
 	}
-	sort.Slice(ordered, func(i, j int) bool {
-		if ordered[i].Value != ordered[j].Value {
-			return ordered[i].Value > ordered[j].Value
+	slices.SortFunc(ordered, func(a, b kv) int {
+		if a.Value != b.Value {
+			return cmp.Compare(b.Value, a.Value)
 		}
-		return ordered[i].Key < ordered[j].Key
+		return cmp.Compare(a.Key, b.Key)
 	})
 	return ordered[0].Key
 }
@@ -686,11 +687,11 @@ func sortTrafficProtocolKeys(items map[string]int64) []string {
 	for key := range items {
 		keys = append(keys, key)
 	}
-	sort.Slice(keys, func(i, j int) bool {
-		if items[keys[i]] != items[keys[j]] {
-			return items[keys[i]] > items[keys[j]]
+	slices.SortFunc(keys, func(a, b string) int {
+		if items[a] != items[b] {
+			return cmp.Compare(items[b], items[a])
 		}
-		return keys[i] < keys[j]
+		return cmp.Compare(a, b)
 	})
 	return keys
 }
@@ -733,11 +734,11 @@ func buildTrafficProcessResp(items map[string]*trafficProcessAggregate, limit in
 	for _, item := range items {
 		processes = append(processes, item)
 	}
-	sort.Slice(processes, func(i, j int) bool {
-		if processes[i].Bytes != processes[j].Bytes {
-			return processes[i].Bytes > processes[j].Bytes
+	slices.SortFunc(processes, func(a, b *trafficProcessAggregate) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
 		}
-		return trafficProcessKey(processes[i].Info) < trafficProcessKey(processes[j].Info)
+		return cmp.Compare(trafficProcessKey(a.Info), trafficProcessKey(b.Info))
 	})
 	if limit <= 0 || len(processes) < limit {
 		limit = len(processes)

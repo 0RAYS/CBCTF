@@ -2,7 +2,7 @@ package db
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -48,6 +48,6 @@ func (t *TaskRepo) ListQueues() ([]string, model.RetVal) {
 		Pluck("queue", &queues).Error; err != nil {
 		return nil, model.FailRetVal(i18n.Model.Task.GetError, "Task", "", err)
 	}
-	sort.Strings(queues)
+	slices.Sort(queues)
 	return queues, model.SuccessRetVal()
 }

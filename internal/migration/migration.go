@@ -9,7 +9,7 @@ package migration
 import (
 	"context"
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -107,8 +107,8 @@ func pending(migrations []Migration, done map[string]bool) []Migration {
 			list = append(list, m)
 		}
 	}
-	sort.SliceStable(list, func(i, j int) bool {
-		return compareVersions(list[i].Version, list[j].Version) < 0
+	slices.SortStableFunc(list, func(a, b Migration) int {
+		return compareVersions(a.Version, b.Version)
 	})
 	return list
 }
