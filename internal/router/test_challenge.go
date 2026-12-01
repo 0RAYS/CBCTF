@@ -23,7 +23,7 @@ func StartTestVictim(ctx *gin.Context) {
 	challenge := middleware.GetChallenge(ctx)
 	selfID := middleware.GetSelf(ctx).ID
 	tx := db.DB.WithContext(ctx.Request.Context())
-	ret := service.StartVictim(tx, selfID, 0, 0, challenge.ID)
+	ret := service.StartVictim(tx, service.VictimStart{UserID: selfID, ChallengeID: challenge.ID})
 	if ret.OK {
 		ctx.Set(middleware.CTXEventSuccessKey, true)
 	}

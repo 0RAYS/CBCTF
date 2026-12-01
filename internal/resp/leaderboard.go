@@ -3,6 +3,7 @@ package resp
 import (
 	"github.com/gin-gonic/gin"
 
+	"CBCTF/internal/model"
 	"CBCTF/internal/view"
 )
 
@@ -18,9 +19,9 @@ func GetSolvedStateViewResp(states []view.LeaderboardSolvedStateView) []gin.H {
 	return data
 }
 
-func GetTeamRankingResp(teamView view.TeamRankingView, isAdmin bool) gin.H {
-	team := teamView.Team
-	data := gin.H{
+// teamFields 排行榜各视图共用的队伍字段。
+func teamFields(team model.Team) gin.H {
+	return gin.H{
 		"id":          team.ID,
 		"name":        team.Name,
 		"description": team.Description,
@@ -29,9 +30,14 @@ func GetTeamRankingResp(teamView view.TeamRankingView, isAdmin bool) gin.H {
 		"last":        team.Last,
 		"rank":        team.Rank,
 		"hidden":      team.Hidden,
-		"captain_id":  team.CaptainID,
-		"solved":      GetSolvedStateViewResp(teamView.Solved),
 	}
+}
+
+func GetTeamRankingResp(teamView view.TeamRankingView, isAdmin bool) gin.H {
+	team := teamView.Team
+	data := teamFields(team)
+	data["captain_id"] = team.CaptainID
+	data["solved"] = GetSolvedStateViewResp(teamView.Solved)
 	if isAdmin {
 		data["captcha"] = team.Captcha
 	}
@@ -66,18 +72,10 @@ func GetLeaderboardMatrixResp(teams []view.LeaderboardMatrixTeamView) []gin.H {
 				"category": challenge.Category,
 			})
 		}
-		data = append(data, gin.H{
-			"id":          team.ID,
-			"name":        team.Name,
-			"description": team.Description,
-			"score":       team.Score,
-			"picture":     team.Picture,
-			"last":        team.Last,
-			"rank":        team.Rank,
-			"hidden":      team.Hidden,
-			"users":       teamView.UserCount,
-			"challenges":  solved,
-		})
+		row := teamFields(team)
+		row["users"] = teamView.UserCount
+		row["challenges"] = solved
+		data = append(data, row)
 	}
 	return data
 }

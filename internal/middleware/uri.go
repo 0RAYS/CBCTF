@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"database/sql"
 	"fmt"
 	"strconv"
 
@@ -31,7 +32,25 @@ func getResource[T any](ctx *gin.Context, key string) T {
 		var zero T
 		return zero
 	}
-	return value.(T)
+	resource, ok := value.(T)
+	if !ok {
+		var zero T
+		return zero
+	}
+	return resource
+}
+
+// ownedByContest reports whether a resource with a plain contest id belongs to
+// the contest of the request. A request without a contest owns every resource.
+func ownedByContest(contest model.Contest, resourceContestID uint) bool {
+	return contest.ID == 0 || resourceContestID == contest.ID
+}
+
+// ownedByNullableContest reports whether a resource with an optional contest id
+// belongs to the contest of the request. A resource without a contest belongs
+// to none.
+func ownedByNullableContest(contest model.Contest, resourceContestID sql.Null[uint]) bool {
+	return contest.ID == 0 || (resourceContestID.Valid && resourceContestID.V == contest.ID)
 }
 
 // uriUint reads a required numeric path parameter.
@@ -165,7 +184,7 @@ func SetTeam(ctx *gin.Context) {
 		return
 	}
 	team := GetTeam(ctx)
-	if contest := GetContest(ctx); contest.ID != 0 && team.ContestID != contest.ID {
+	if !ownedByContest(GetContest(ctx), team.ContestID) {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Model.Team.NotFound, "Team", fmt.Sprintf("team_id=%d", team.ID), nil))
 		return
 	}
@@ -280,7 +299,7 @@ func SetNotice(ctx *gin.Context) {
 		return
 	}
 	notice := GetNotice(ctx)
-	if contest := GetContest(ctx); contest.ID != 0 && notice.ContestID != contest.ID {
+	if !ownedByContest(GetContest(ctx), notice.ContestID) {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Model.Notice.NotFound, "Notice", fmt.Sprintf("notice_id=%d", notice.ID), nil))
 		return
 	}
@@ -298,7 +317,7 @@ func SetChallenge(ctx *gin.Context) {
 	challenge := GetChallenge(ctx)
 	// 比赛内的题目必须归属该比赛，隐藏题目对选手不可见。
 	if contest := GetContest(ctx); contest.ID != 0 {
-		if !challenge.ContestID.Valid || challenge.ContestID.V != contest.ID {
+		if !ownedByNullableContest(contest, challenge.ContestID) {
 			resp.AbortJSON(ctx, model.FailRetVal(i18n.Model.Challenge.NotFound, "Challenge", fmt.Sprintf("challenge_id=%d", challenge.ID), nil))
 			return
 		}
@@ -335,7 +354,7 @@ func SetGenerator(ctx *gin.Context) {
 		return
 	}
 	generator := GetGenerator(ctx)
-	if contest := GetContest(ctx); contest.ID != 0 && (!generator.ContestID.Valid || generator.ContestID.V != contest.ID) {
+	if !ownedByNullableContest(GetContest(ctx), generator.ContestID) {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Response.BadRequest, "Generator", fmt.Sprintf("generator_id=%d", generator.ID), nil))
 		return
 	}
@@ -351,7 +370,7 @@ func SetVictim(ctx *gin.Context) {
 		return
 	}
 	victim := GetVictim(ctx)
-	if contest := GetContest(ctx); contest.ID != 0 && (!victim.ContestID.Valid || victim.ContestID.V != contest.ID) {
+	if !ownedByNullableContest(GetContest(ctx), victim.ContestID) {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Model.Victim.NotFound, "Victim", fmt.Sprintf("victim_id=%d", victim.ID), nil))
 		return
 	}
@@ -371,7 +390,7 @@ func SetCheat(ctx *gin.Context) {
 		return
 	}
 	cheat := GetCheat(ctx)
-	if contest := GetContest(ctx); contest.ID != 0 && cheat.ContestID != contest.ID {
+	if !ownedByContest(GetContest(ctx), cheat.ContestID) {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Model.Cheat.NotFound, "Cheat", fmt.Sprintf("cheat_id=%d", cheat.ID), nil))
 		return
 	}

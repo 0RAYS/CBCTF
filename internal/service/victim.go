@@ -104,7 +104,7 @@ func buildVictimSpecSource(tx *gorm.DB, victim model.Victim, challenge model.Cha
 	return source, model.SuccessRetVal()
 }
 
-func buildVictimSpec(_ *gorm.DB, victim model.Victim, source victimSpecSource) (model.VictimSpec, model.RetVal) {
+func buildVictimSpec(victim model.Victim, source victimSpecSource) (model.VictimSpec, model.RetVal) {
 	spec := model.VictimSpec{
 		Pods:            make([]model.PodSpec, 0, len(source.Template.Pods)),
 		NetworkPolicies: source.NetworkPolicies,
@@ -272,36 +272,49 @@ func buildPodRecords(victim model.Victim) []model.Pod {
 	return pods
 }
 
+// VictimStart 描述一次靶机启动请求。
+type VictimStart struct {
+	UserID      uint
+	TeamID      uint
+	ContestID   uint
+	ChallengeID uint
+	// Duration 为 0 时取默认时长。
+	Duration time.Duration
+}
+
+// DefaultVictimDuration 靶机的默认存活时长。
+const DefaultVictimDuration = 2 * time.Hour
+
 // StartVictim 启动靶机。
-// teamID 为 0 时是管理员对题目的测试模式。
-func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durationL ...time.Duration) model.RetVal {
+// TeamID 为 0 时是管理员对题目的测试模式。
+func StartVictim(tx *gorm.DB, start VictimStart) model.RetVal {
 	var victim model.Victim
 	victimRepo := db.InitVictimRepo(tx)
-	if _, ret := victimRepo.HasAliveVictim(teamID, challengeID); ret.OK {
-		log.Logger.Debugf("Start victim rejected: team_id=%d challenge_id=%d already has alive victim", teamID, challengeID)
-		return model.FailRetVal(i18n.Model.Victim.NotStartable, "Victim", fmt.Sprintf("team_id=%d,challenge_id=%d", teamID, challengeID), nil)
+	if _, ret := victimRepo.HasAliveVictim(start.TeamID, start.ChallengeID); ret.OK {
+		log.Logger.Debugf("Start victim rejected: team_id=%d challenge_id=%d already has alive victim", start.TeamID, start.ChallengeID)
+		return model.FailRetVal(i18n.Model.Victim.NotStartable, "Victim", fmt.Sprintf("team_id=%d,challenge_id=%d", start.TeamID, start.ChallengeID), nil)
 	} else if ret.Msg != i18n.Model.NotFound {
 		return ret
 	}
-	challenge, ret := db.InitChallengeRepo(tx).GetByID(challengeID, db.GetOptions{
+	challenge, ret := db.InitChallengeRepo(tx).GetByID(start.ChallengeID, db.GetOptions{
 		Preloads: map[string]db.GetOptions{"ChallengeFlags": {}},
 	})
 	if !ret.OK {
 		return ret
 	}
 	baseVictim := model.Victim{
-		ChallengeID: challengeID,
-		ContestID:   sql.Null[uint]{V: contestID, Valid: contestID > 0},
-		TeamID:      sql.Null[uint]{V: teamID, Valid: teamID > 0},
-		UserID:      sql.Null[uint]{V: userID, Valid: userID > 0},
+		ChallengeID: start.ChallengeID,
+		ContestID:   sql.Null[uint]{V: start.ContestID, Valid: start.ContestID > 0},
+		TeamID:      sql.Null[uint]{V: start.TeamID, Valid: start.TeamID > 0},
+		UserID:      sql.Null[uint]{V: start.UserID, Valid: start.UserID > 0},
 	}
 	source, ret := buildVictimSpecSource(tx, baseVictim, challenge)
 	if !ret.OK {
 		return ret
 	}
-	duration := 2 * time.Hour
-	if len(durationL) > 0 && durationL[0] > 0 {
-		duration = durationL[0]
+	duration := start.Duration
+	if duration <= 0 {
+		duration = DefaultVictimDuration
 	}
 	kind := model.VictimKindTarget
 	var spec model.VictimSpec
@@ -309,7 +322,7 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 		kind = model.VictimKindRange
 		spec, ret = buildRangeSpec(challenge, baseVictim, source)
 	} else {
-		spec, ret = buildVictimSpec(tx, baseVictim, source)
+		spec, ret = buildVictimSpec(baseVictim, source)
 	}
 	if !ret.OK {
 		return ret
@@ -318,10 +331,10 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 		victimRepo := db.InitVictimRepo(tx2)
 		podRepo := db.InitPodRepo(tx2)
 		created, createRet := victimRepo.Create(model.Victim{
-			UserID:      sql.Null[uint]{V: userID, Valid: userID > 0},
-			TeamID:      sql.Null[uint]{V: teamID, Valid: teamID > 0},
-			ContestID:   sql.Null[uint]{V: contestID, Valid: contestID > 0},
-			ChallengeID: challengeID,
+			UserID:      sql.Null[uint]{V: start.UserID, Valid: start.UserID > 0},
+			TeamID:      sql.Null[uint]{V: start.TeamID, Valid: start.TeamID > 0},
+			ContestID:   sql.Null[uint]{V: start.ContestID, Valid: start.ContestID > 0},
+			ChallengeID: start.ChallengeID,
 			Kind:        kind,
 			Start:       time.Now(),
 			Duration:    duration,
@@ -344,7 +357,7 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 	}
 	_, err := task.EnqueueStartVictimTask(victim)
 	if err != nil {
-		log.Logger.Warningf("Failed to enqueue start victim task: victim_id=%d user_id=%d team_id=%d challenge_id=%d error=%v", victim.ID, userID, teamID, challengeID, err)
+		log.Logger.Warningf("Failed to enqueue start victim task: victim_id=%d user_id=%d team_id=%d challenge_id=%d error=%v", victim.ID, start.UserID, start.TeamID, start.ChallengeID, err)
 		if cleanupRet := db.InitVictimRepo(tx).Delete(victim.ID); !cleanupRet.OK {
 			log.Logger.Warningf("Failed to cleanup victim after enqueue failure: victim_id=%d reason=%v", victim.ID, cleanupRet)
 		}
@@ -352,7 +365,7 @@ func StartVictim(tx *gorm.DB, userID, teamID, contestID, challengeID uint, durat
 	}
 	log.Logger.Infof(
 		"Start victim queued: victim_id=%d user_id=%d team_id=%d challenge_id=%d contest_id=%d duration=%s pods=%d kind=%s",
-		victim.ID, userID, teamID, challengeID, contestID, duration, len(victim.Pods), kind,
+		victim.ID, start.UserID, start.TeamID, start.ChallengeID, start.ContestID, duration, len(victim.Pods), kind,
 	)
 	return model.SuccessRetVal()
 }
@@ -504,8 +517,11 @@ func ListVictimHistories(tx *gorm.DB, team model.Team, form dto.ListModelsForm) 
 }
 
 func StartVictims(tx *gorm.DB, contest model.Contest, form dto.StartVictimsForm) model.RetVal {
-	if len(form.Challenges) == 0 || form.TeamRatio <= 0 || form.TeamRatio > 1 {
+	if len(form.Challenges) == 0 {
 		return model.SuccessRetVal()
+	}
+	if form.TeamRatio <= 0 || form.TeamRatio > 1 {
+		return model.FailRetVal(i18n.Response.BadRequest, "Victim", fmt.Sprintf("team_ratio=%v", form.TeamRatio), nil)
 	}
 	challenges, _, ret := db.InitChallengeRepo(tx).List(-1, -1, db.GetOptions{
 		Conditions: map[string]any{
@@ -576,7 +592,13 @@ func StartVictims(tx *gorm.DB, contest model.Contest, form dto.StartVictimsForm)
 						continue
 					}
 				}
-				if ret = StartVictim(tx, team.CaptainID, team.ID, contest.ID, challenge.ID, duration); ret.OK {
+				if ret = StartVictim(tx, VictimStart{
+					UserID:      team.CaptainID,
+					TeamID:      team.ID,
+					ContestID:   contest.ID,
+					ChallengeID: challenge.ID,
+					Duration:    duration,
+				}); ret.OK {
 					batch.Success(id, "queued")
 				} else if ret.Msg == i18n.Model.Victim.NotStartable {
 					batch.Skip(id, "already_active")
