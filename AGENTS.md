@@ -20,6 +20,10 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - DB init in `internal/db/db.go` auto-runs `AutoMigrate`, sets join tables, ensures `pg_trgm`, applies the pending migrations, then seeds settings, branding, permissions, roles, groups, cron jobs, admin, and default OAuth providers.
 - Asynq workers live in `internal/task`; queue names/concurrency come from `asynq.queues` config.
 - Kubernetes code assumes either in-cluster config or `k8s.config` kubeconfig, then initializes Kubernetes, Multus NetworkAttachmentDefinition, Kube-OVN, and KubeVirt clients.
+- A flag that reaches the database takes its scoring defaults from `model.NewChallengeFlag`. The create, copy and reconcile paths call it instead of spelling the struct out, or the score curve depends on how the flag was born.
+- The compose YAML is the source of truth of a pods challenge: the template keeps the volumes and the cloud-init files verbatim, and the flag rows are derived from it. The YAML is restored from the template and never rebuilt from the flag rows, or the content around a flag and the volumes without one are lost.
+- A Pod spec that comes from the database can carry no container, so every `Containers[0]` is guarded.
+- A victim releases every resource it reserved (FRPS port, VPC) on every error path, or the port stays blocked for the rest of the contest.
 
 ## Config And Secrets
 
@@ -35,6 +39,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Migrations live in `internal/migration`, one entry per release that introduces the change. They run at startup in version order, each one once, and the applied versions are recorded in the `cbctf_migrations` table.
 - A migration has to be idempotent, because a fresh database runs it as well, and it has to clean up what the new release does not use: dropped columns, tables, indexes, settings keys and stored rows.
 - After an upgrade the database looks like the one of a fresh deployment of the same release: no leftover columns, no obsolete settings, no stale indexes. The platform removes the obsolete settings itself, everything else belongs to a migration.
+- The startup drops every settings key the running release does not declare, so a renamed key keeps its value only through `migration.RenameSetting`. The removed keys are logged, and that log line means a migration is missing.
 - The version of a migration is the release it ships with. A release never carries a version lower than the highest migration version, otherwise the migration waits for a release that never comes.
 - Only forward: there is no downgrade and no data rollback. A deployment that runs a release older than its database is repaired by hand.
 
@@ -47,7 +52,9 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - API wrappers use `frontend/src/api/config.js`; there is no Vite proxy config, and `API_CONFIG.BASE_URL` is currently hardcoded.
 - ESLint runs with `--fix`; Prettier is enforced as warnings with single quotes, semicolons, trailing commas, width 120, and `endOfLine: auto`.
 - Hooks rules are disabled in the current ESLint config; do not assume lint catches invalid hook usage.
-- UI must remain bilingual: frontend i18n supports `en` and `zh-CN`; CJK text length and wrapping are first-class constraints.
+- UI must remain bilingual: frontend i18n supports `en` and `zh-CN`; CJK text length and wrapping are first-class constraints. A date picker that spells the month or the weekday in the source language breaks that rule, the names come from i18n.
+- A list request carries a generation. A response of an older generation never writes the state, and a page change is never dropped by the guard of a running poll.
+- `List` renders the actions column only when it gets `actionsColumn`; `getRowActions` alone fills the context menu.
 
 ## Comments
 
@@ -70,6 +77,20 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - When the data a function returns grows, extend that function. A second function whose name encodes the new data splits one operation into two implementations that drift apart.
 - Chainable configurators that build a value (`WithX`) are exempt: they belong to the construction API of that value.
 - A helper is justified when it names a domain concept, removes duplication, or isolates logic worth testing.
+- A switch over a domain enum has one home, next to the type it switches on. A second copy drifts as soon as a member is added, and the drift shows up as lost data rather than as a compile error.
+
+## Traps
+
+The traps below cost debugging time once; they come back in the same shape.
+
+- A column default and the value the code writes are two defaults. The column default only applies on the path that leaves the field empty, so the divergence hides in the least used branch and the score curve depends on the path.
+- A row that is written from several places takes its defaults from one constructor. Every place that leaves a field empty picks a value on its own, and the picks disagree.
+- A value that is stored twice drifts. One of the copies is the source of truth and the other is rebuilt from it, never the other way round.
+- A rename and a delete look the same to a cleanup routine. A cleanup that removes what it does not recognize destroys a renamed value, so the rename happens before the cleanup and the cleanup reports what it removed.
+- An index into a slice that comes from the database is a panic waiting for the row that is short.
+- A resource that is reserved before a step that can fail is released on every path out, including the early return.
+- A file that is rewritten in place is written to a temporary name and renamed over the original, so a failed write leaves the original intact. A backup copy that is never deleted leaks a file per call.
+- A guard that drops the request instead of superseding it loses the page the user asked for. A guard that lets every response through loses the page the user is looking at.
 
 ## Docs
 
