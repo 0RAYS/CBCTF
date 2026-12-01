@@ -136,7 +136,7 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
     let cancelled = false;
     let busy = false;
     const deadline = Date.now() + DETECT_POLL_TIMEOUT;
-    const timer = setInterval(async () => {
+    const stop = startVisiblePolling(async () => {
       if (cancelled || busy) return;
       if (Date.now() > deadline) {
         cancelled = true;
@@ -161,7 +161,7 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
     }, DETECT_POLL_INTERVAL);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
     };
   }, [detecting]);
 
