@@ -30,91 +30,13 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 		Networks: make(types.Networks),
 	}
 	if template.Mode != "" {
-		if cfg.Extensions == nil {
-			cfg.Extensions = types.Extensions{}
-		}
-		cfg.Extensions[model.XModeExtension] = string(template.Mode)
+		cfg.Extensions = types.Extensions{model.XModeExtension: string(template.Mode)}
 	}
 
 	networks := make(map[string]model.NetworkDefinition)
 	for _, pod := range template.Pods {
 		for _, container := range pod.Containers {
-			service := types.ServiceConfig{
-				Name:       container.Name,
-				Image:      container.Image,
-				CPUS:       container.CPU,
-				MemLimit:   types.UnitBytes(container.Memory),
-				WorkingDir: container.WorkingDir,
-				Command:    types.ShellCommand(container.Command),
-			}
-			if len(container.Exposes) > 0 {
-				service.Ports = make([]types.ServicePortConfig, 0, len(container.Exposes))
-				for _, expose := range container.Exposes {
-					service.Ports = append(service.Ports, types.ServicePortConfig{
-						Protocol:  expose.Protocol,
-						Published: expose.Published,
-						Mode:      "ingress",
-						Target:    uint32(expose.Port),
-					})
-				}
-			}
-			if len(container.Environment) > 0 {
-				service.Environment = make(map[string]*string)
-				for key, value := range container.Environment {
-					service.Environment[key] = new(value)
-				}
-			}
-			xVolumes := make([]model.XVolume, 0)
-			declaredFlags := make([]model.XFlag, 0)
-			for _, flag := range challengeFlags {
-				if flag.Binding.PodKey != pod.Key || flag.Binding.ContainerKey != container.Key {
-					continue
-				}
-				switch flag.Binding.Type {
-				case model.EnvFlagBindingType:
-					if service.Environment == nil {
-						service.Environment = make(map[string]*string)
-					}
-					service.Environment[flag.Binding.Target] = new(flag.Value)
-				case model.FileFlagBindingType:
-					xVolumes = append(xVolumes, model.XVolume{
-						Path:    flag.Binding.Target,
-						Content: flag.Value,
-					})
-				case model.DeclaredFlagBindingType:
-					declaredFlags = append(declaredFlags, model.XFlag{
-						Name:  flag.Binding.Target,
-						Value: flag.Value,
-					})
-				}
-			}
-			extensions := make(types.Extensions)
-			if len(xVolumes) > 0 {
-				extensions[model.XVolumesExtension] = xVolumes
-			}
-			if len(declaredFlags) > 0 {
-				extensions[model.XFlagExtension] = declaredFlags
-			}
-			if container.KubeVirt {
-				extensions[model.XKubeVirtExtension] = true
-			}
-			if container.Bootloader != "" {
-				extensions[model.XBootExtension] = model.XBoot{
-					Bootloader: container.Bootloader,
-					SecureBoot: container.SecureBoot,
-				}
-			}
-			if !container.UserData.Empty() {
-				extensions[model.XCloudInitExtension] = model.XCloudInit{
-					Users:             container.UserData.Users,
-					Groups:            container.UserData.Groups,
-					WriteFiles:        container.UserData.WriteFiles,
-					SSHAuthorizedKeys: container.UserData.SSHAuthorizedKeys,
-				}
-			}
-			if len(extensions) > 0 {
-				service.Extensions = extensions
-			}
+			service := composeService(pod, container, challengeFlags)
 			if len(pod.Networks) > 0 {
 				service.Networks = make(map[string]*types.ServiceNetworkConfig)
 				for _, network := range pod.Networks {
@@ -150,4 +72,75 @@ func Template2Yaml(template model.ChallengeTemplate, challengeFlags []model.Chal
 		return ""
 	}
 	return string(res)
+}
+
+// composeService 把容器模板还原成一个 compose service。
+// 卷挂载与 cloud-init 内容取模板原文,flag 只补环境变量与申明项。
+func composeService(pod model.ChallengePodTemplate, container model.ChallengeContainerTemplate, flags []model.ChallengeFlag) types.ServiceConfig {
+	service := types.ServiceConfig{
+		Name:       container.Name,
+		Image:      container.Image,
+		CPUS:       container.CPU,
+		MemLimit:   types.UnitBytes(container.Memory),
+		WorkingDir: container.WorkingDir,
+		Command:    types.ShellCommand(container.Command),
+	}
+	if len(container.Exposes) > 0 {
+		service.Ports = make([]types.ServicePortConfig, 0, len(container.Exposes))
+		for _, expose := range container.Exposes {
+			service.Ports = append(service.Ports, types.ServicePortConfig{
+				Protocol:  expose.Protocol,
+				Published: expose.Published,
+				Mode:      "ingress",
+				Target:    uint32(expose.Port),
+			})
+		}
+	}
+	if len(container.Environment) > 0 {
+		service.Environment = make(map[string]*string)
+		for key, value := range container.Environment {
+			service.Environment[key] = new(value)
+		}
+	}
+	declaredFlags := make([]model.XFlag, 0)
+	for _, flag := range flags {
+		if flag.Binding.PodKey != pod.Key || flag.Binding.ContainerKey != container.Key {
+			continue
+		}
+		switch flag.Binding.Type {
+		case model.EnvFlagBindingType:
+			if service.Environment == nil {
+				service.Environment = make(map[string]*string)
+			}
+			service.Environment[flag.Binding.Target] = new(flag.Value)
+		case model.DeclaredFlagBindingType:
+			declaredFlags = append(declaredFlags, model.XFlag{
+				Name:  flag.Binding.Target,
+				Value: flag.Value,
+			})
+		}
+	}
+	extensions := make(types.Extensions)
+	if len(container.VolumeMounts) > 0 {
+		extensions[model.XVolumesExtension] = container.VolumeMounts
+	}
+	if len(declaredFlags) > 0 {
+		extensions[model.XFlagExtension] = declaredFlags
+	}
+	if container.KubeVirt {
+		extensions[model.XKubeVirtExtension] = true
+	}
+	if container.Bootloader != "" {
+		extensions[model.XBootExtension] = model.XBoot{
+			Bootloader: container.Bootloader,
+			SecureBoot: container.SecureBoot,
+		}
+	}
+	if !container.UserData.Empty() {
+		extensions[model.XCloudInitExtension] = container.UserData.XCloudInit()
+	}
+	if len(extensions) > 0 {
+		service.Extensions = extensions
+	}
+	return service
 }

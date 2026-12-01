@@ -95,6 +95,16 @@ func (x XCloudInit) CloudConfig() CloudInitConfig {
 	}
 }
 
+// XCloudInit 返回 cloud-init 配置的 compose 扩展形式。
+func (c CloudInitConfig) XCloudInit() XCloudInit {
+	return XCloudInit{
+		Users:             c.Users,
+		Groups:            c.Groups,
+		WriteFiles:        c.WriteFiles,
+		SSHAuthorizedKeys: c.SSHAuthorizedKeys,
+	}
+}
+
 type CloudInitWriteFile struct {
 	Path        string `yaml:"path" json:"path"`
 	Content     string `yaml:"content" json:"content"`
