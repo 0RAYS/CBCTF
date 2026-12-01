@@ -1,4 +1,3 @@
-import { forwardRef } from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -63,7 +62,7 @@ const ToastIcon = ({ color }) => {
   return <Icon size={20} stroke={2} className={config.iconColor} />;
 };
 
-const Toast = forwardRef(({ id, title, description, color = 'default', onClose, hasCloseButton = true }, ref) => {
+function Toast({ id, title, description, color = 'default', onClose, hasCloseButton = true, ref }) {
   const { t } = useTranslation();
   const config = TOAST_CONFIG[color] || TOAST_CONFIG.default;
 
@@ -100,8 +99,6 @@ const Toast = forwardRef(({ id, title, description, color = 'default', onClose, 
       </div>
     </motion.div>
   );
-});
-
-Toast.displayName = 'Toast';
+}
 
 export default Toast;

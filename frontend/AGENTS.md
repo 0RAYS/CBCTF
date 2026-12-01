@@ -4,7 +4,7 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 
 ## Commands
 
-- Use pnpm 11.8.0: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`, `pnpm preview`.
+- Use pnpm 12.23.0: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`, `pnpm preview`.
 - `pnpm lint` runs `eslint . --fix`; expect it to rewrite files.
 - `pnpm build` outputs `dist/`, which is embedded by `dist.go` into the Go binary.
 - `pnpm test` runs the committed Node test suite (models, payloads, sessions, polling, and architecture). No extra test dependency is required.
@@ -20,7 +20,7 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 
 ## Code Rules
 
-- Current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 26, ECharts 6, Monaco, and motion 12.
+- Current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 14.
 - ESLint disables hook rules (`rules-of-hooks`, `exhaustive-deps`, `set-state-in-effect`); do not rely on lint to catch invalid hook usage.
 - Prettier is enforced as ESLint warnings: single quotes, semicolons, trailing commas, width 120, `endOfLine: auto`.
 - Keep UI bilingual for `en` and `zh-CN`; check CJK text length and wrapping.
@@ -36,6 +36,15 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 - Tests enforce a 500-line limit for each source JS/JSX file and exact-case import resolution. Split by responsibility rather than moving a large page into a large hook. New pure modules must be added to the reviewed architecture-test dependency set.
 - Preserve independent request scope, query and selection generations. Polling must not supersede an in-flight request for the same query, and cleanup must invalidate late responses.
 - Use the real toast service contract in tests: `toast.danger({ description })`, not a fabricated `toast.error` method or a string argument.
+
+## Language And Dependencies
+
+- A change speaks the version the stack targets, React 19 / Vite 8 / Tailwind 4 and the current browser baseline. A construct that a newer release of React, of the framework or of the browser already replaced does not come back.
+- React 19 takes `ref` as a prop, so a component that forwards a ref takes it that way instead of through `forwardRef`.
+- A value that an effect only reads goes through `useEffectEvent`, not through a ref that mirrors the state into the effect.
+- The current recommended entry point of a dependency is the one used: `createRoot` over the legacy render call, the hooks of the installed major version over the compatibility wrapper.
+- A call the toolchain marks as deprecated is replaced in the change that surfaces it, not deferred to a later release.
+- `pnpm lint:check` and `pnpm build` are the check; a warning about a deprecated call is a defect to fix.
 
 ## Functions And Structure
 

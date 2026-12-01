@@ -12,6 +12,14 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - The Helm chart depends on the upstream `valkey` chart (`https://valkey.io/valkey-helm/`). `chart/Chart.lock` is committed but `chart/charts/` is not, so run `helm dependency build chart/` before `helm template`, `helm install`, or `go test ./chart/...`; those tests skip with that instruction when the dependency is absent. The chart release workflow runs `helm dependency build` itself.
 - Go tests are committed next to the code they cover (`chart/render_test.go`, `internal/**/*_test.go`); the frontend suite runs with `cd frontend && pnpm test`. Use focused `go test ./...`, `pnpm lint`, and builds only when relevant.
 
+## Language And Dependencies
+
+- A change speaks the language version the project targets: Go 1.27 for the backend, the React 19 / Vite 8 / current browser baseline for the frontend. A construct that a newer release of the language, of the standard library or of a dependency already replaced does not come back.
+- The standard library wins over a helper it now provides: `slices` and `maps` over `sort` and hand-written loops, `any` over `interface{}`, `errors.Is` and `errors.As` over comparing error strings, `context` over a background call.
+- A dependency is used through its current recommended entry point: React 19 takes `ref` as a prop instead of `forwardRef`, `useEffectEvent` instead of a ref that mirrors state into an effect, `createRoot` instead of the legacy render call.
+- A call the toolchain marks as deprecated is replaced in the change that surfaces it, not deferred to a later release.
+- The build is the check: `go build ./...` and `go vet ./...` for the backend, `pnpm lint:check` and `pnpm build` for the frontend. A warning about a deprecated call or a chunk that no longer splits is a defect to fix, not noise to ignore.
+
 ## Backend
 
 - Entry flow is `main.go` -> `cmd.Cmd()` -> `preInit()` -> `run()` in `cmd/run.go`.
@@ -45,7 +53,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 
 ## Frontend
 
-- Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 26, ECharts 6, Monaco, and motion 12.
+- Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 14.
 - Vite serves the platform under `base: '/platform/'`; the Go router redirects `/` to `/platform` and serves embedded static files at `/platform`.
 - App routing uses `HashRouter`; route definitions are in `frontend/src/routes`, with Redux stores in `frontend/src/store` and API wrappers in `frontend/src/api`.
 - Frontend imports use the `@` alias for `frontend/src` (e.g. `@/components/common`); relative import paths are not used.

@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import { ansiToHtml } from '@/utils/ansi';
 import Spinner from '@/components/common/Spinner';
@@ -6,20 +6,18 @@ import Spinner from '@/components/common/Spinner';
 const EMPTY_ATTRIBUTES = [];
 
 /** AnsiLog — 将含 ANSI 转义码的日志文本渲染为带颜色的 HTML */
-const AnsiLog = forwardRef(function AnsiLog(
-  {
-    content,
-    className = '',
-    loading = false,
-    empty = '',
-    postProcess,
-    allowedAttr = EMPTY_ATTRIBUTES,
-    onClick,
-    sentinel,
-    scrollToBottom = false,
-  },
-  ref
-) {
+function AnsiLog({
+  content,
+  className = '',
+  loading = false,
+  empty = '',
+  postProcess,
+  allowedAttr = EMPTY_ATTRIBUTES,
+  onClick,
+  sentinel,
+  scrollToBottom = false,
+  ref,
+}) {
   const innerRef = useRef(null);
 
   useImperativeHandle(ref, () => innerRef.current);
@@ -70,6 +68,6 @@ const AnsiLog = forwardRef(function AnsiLog(
       {sentinel}
     </div>
   );
-});
+}
 
 export default AnsiLog;
