@@ -4,6 +4,7 @@ import { IconRefresh, IconSearch } from '@tabler/icons-react';
 import { Button } from '@/components/common';
 import Loading from '@/components/common/Loading';
 import ImagePullSummary from '@/components/features/Admin/images/ImagePullSummary';
+import ImageRunLogs from '@/components/features/Admin/images/ImageRunLogs';
 import ImageTargetSelection from '@/components/features/Admin/images/ImageTargetSelection';
 import ManualImagePull from '@/components/features/Admin/images/ManualImagePull';
 import NodeImageInventory from '@/components/features/Admin/images/NodeImageInventory';
@@ -90,6 +91,7 @@ export default function ImagesPullView({ scope, loading, onRefresh, ...props }) 
           submitting={props.submitting}
         />
       </div>
+      <ImageRunLogs detectLog={props.logs?.detect} warmupLog={props.logs?.warmup} />
       <NodeImageInventory
         scopeKey={scopeKey}
         nodes={props.nodes}

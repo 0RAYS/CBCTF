@@ -21,13 +21,15 @@ const imageDetectTaskType = "tasks:detect"
 // to queue the same images again.
 const imageDetectUniqueTTL = 15 * time.Minute
 
-// ImageDetectPayload carries the images of one detection run.
+// ImageDetectPayload carries the images and the scope of one detection run.
 type ImageDetectPayload struct {
 	Images []string `msgpack:"images"`
+	Scope  string   `msgpack:"scope"`
 }
 
-// EnqueueImageDetect starts a detection run for the given images.
-func EnqueueImageDetect(images []string) error {
+// EnqueueImageDetect starts a detection run for the given images. The scope
+// tells the run which log reports its progress.
+func EnqueueImageDetect(images []string, scope string) error {
 	images = slices.Clone(images)
 	for i := range images {
 		images[i] = k8s.NormalizeImage(images[i])
@@ -38,7 +40,7 @@ func EnqueueImageDetect(images []string) error {
 		return nil
 	}
 	options := []asynq.Option{asynq.MaxRetry(1), asynq.Timeout(10 * time.Minute), asynq.Unique(imageDetectUniqueTTL)}
-	_, err := enqueueMsgpackTask(imageDetectTaskType, ImageDetectPayload{Images: images}, options...)
+	_, err := enqueueMsgpackTask(imageDetectTaskType, ImageDetectPayload{Images: images, Scope: scope}, options...)
 	if errors.Is(err, asynq.ErrDuplicateTask) {
 		return nil
 	}
@@ -54,17 +56,20 @@ func HandleImageDetectTask(ctx context.Context, t *asynq.Task) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 9*time.Minute)
 	defer cancel()
+	progress := k8s.NewImageProgress(ctx, payload.Scope, model.ImageOperationDetect)
+	progress.Track()
+	defer progress.Finish()
 	nodes, ret := k8s.ListSchedulableNodes(ctx)
 	if !ret.OK {
 		return fmt.Errorf("%w", ret.AsError())
 	}
-	detections, err := k8s.DetectNodeImages(ctx, payload.Images, nodes)
+	detections, err := k8s.DetectNodeImages(ctx, payload.Images, nodes, progress)
 	if err != nil {
 		return err
 	}
 	return redis.SaveImageDetection(ctx, model.ImageDetection{
 		DetectedAt: time.Now(),
 		Nodes:      detections,
-		Freshness:  k8s.ImageFreshness(ctx, detections, payload.Images),
+		Freshness:  k8s.ImageFreshness(ctx, detections, payload.Images, progress),
 	})
 }

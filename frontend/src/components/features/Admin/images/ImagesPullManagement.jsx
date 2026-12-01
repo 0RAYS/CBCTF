@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from
 import { useTranslation } from 'react-i18next';
 import ImagesPullView from '@/components/features/Admin/images/ImagesPullView';
 import { toast } from '@/utils/toast';
+import { startVisiblePolling } from '@/utils/visiblePolling.js';
 import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js';
 import { completedBatchIds } from '@/components/features/Admin/batch/batchModel.js';
 import {
@@ -14,6 +15,7 @@ import {
   parseTargetKey,
   completedImageTargetKeys,
   missingTargetKeys,
+  normalizeImageLogs,
   selectedNodeNames,
   toggleDeselectedNode,
   updatableTargetKeys,
@@ -24,7 +26,12 @@ const DETECT_POLL_INTERVAL = 2000;
 // same budget as the task itself.
 const DETECT_POLL_TIMEOUT = 9 * 60 * 1000;
 
-function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, detectImages }) {
+const LOG_POLL_INTERVAL = 2000;
+// A task reports its progress once it starts, so the page waits a moment
+// before it stops watching a log that stayed empty.
+const LOG_POLL_GRACE = 60 * 1000;
+
+function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, detectImages, fetchLogs }) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const action = useBatchAction(scope);
@@ -36,9 +43,12 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
   const [pullPolicy, setPullPolicy] = useState('IfNotPresent');
   const [detectedAt, setDetectedAt] = useState('');
   const [detecting, setDetecting] = useState(false);
+  const [logs, setLogs] = useState({ detect: null, warmup: null });
+  const [logPolling, setLogPolling] = useState(false);
   const [revision, refresh] = useReducer((value) => value + 1, 0);
   const refreshTimer = useRef(null);
   const detectedAtRef = useRef('');
+  const logPollRef = useRef({ running: false, since: 0 });
 
   const allImages = useMemo(() => normalizeTargetImages(undefined, nodes), [nodes]);
   const selectedNodes = useMemo(() => selectedNodeNames(nodes, deselectedNodes), [nodes, deselectedNodes]);
@@ -48,6 +58,18 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
   );
 
   const loadImages = useEffectEvent(() => fetchImages());
+  const loadLogs = useEffectEvent(async () => {
+    if (!fetchLogs) return null;
+    try {
+      const response = await fetchLogs();
+      if (response?.code !== 200) return null;
+      const payload = normalizeImageLogs(response.data);
+      setLogs(payload);
+      return payload;
+    } catch {
+      return null;
+    }
+  });
   const reportFetchError = useEffectEvent((error) => {
     toast.danger({ description: error.message || t('admin.contests.imagesPull.toast.fetchFailed') });
   });
@@ -84,6 +106,29 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
       current = false;
     };
   }, [revision]);
+
+  useEffect(() => {
+    loadLogs();
+  }, [revision]);
+
+  // The operations report their progress in the background, so the page
+  // watches the log while a run is on its way.
+  useEffect(() => {
+    if (!logPolling) return undefined;
+    const stop = startVisiblePolling(async () => {
+      const payload = await loadLogs();
+      if (!payload) return;
+      const running = Boolean(payload.detect?.running || payload.warmup?.running);
+      if (running) {
+        logPollRef.current.running = true;
+        return;
+      }
+      if (logPollRef.current.running || Date.now() - logPollRef.current.since > LOG_POLL_GRACE) {
+        setLogPolling(false);
+      }
+    }, LOG_POLL_INTERVAL);
+    return stop;
+  }, [logPolling]);
 
   // Detection runs in the background, so the page waits for the new result.
   useEffect(() => {
@@ -170,6 +215,11 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
     setSelectedTargetKeys([]);
   };
 
+  const startLogPolling = () => {
+    logPollRef.current = { running: false, since: Date.now() };
+    setLogPolling(true);
+  };
+
   const submitTargets = async (targets, emptyMessageKey, requireNodeSelection = false) => {
     if (requireNodeSelection && selectedNodes.length === 0) {
       toast.warning({ description: t('admin.contests.imagesPull.toast.nodeRequired') });
@@ -193,6 +243,7 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
             setSelectedTargetKeys((current) => current.filter((key) => !completed.has(key)));
           }
         }
+        startLogPolling();
         refresh();
         clearTimeout(refreshTimer.current);
         refreshTimer.current = setTimeout(refresh, 2000);
@@ -222,6 +273,7 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
       onResult: (batch) => {
         if (batch && batch.failed > 0) return;
         setDetecting(true);
+        startLogPolling();
       },
     });
   };
@@ -241,6 +293,7 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
         submitting={action.pending}
         detecting={detecting}
         detectedAt={detectedAt}
+        logs={logs}
         onDetect={handleDetect}
         onTargetToggle={handleTargetToggle}
         onToggleAllTargets={handleToggleAllTargets}

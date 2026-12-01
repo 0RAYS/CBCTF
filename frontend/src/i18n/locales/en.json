@@ -2652,6 +2652,20 @@
         "noMissing": "No required images missing",
         "unverifiedTitle": "Unverified required images",
         "noUnverified": "No unverified required images"
+      },
+      "logs": {
+        "title": "Detection and Warmup Logs",
+        "subtitle": "Progress of the latest detection and warmup of this page. The system-wide page and every contest page keep their own logs.",
+        "tabs": {
+          "detect": "Detection",
+          "warmup": "Warmup"
+        },
+        "running": "Running",
+        "finished": "Finished",
+        "scheduled": "Scheduled",
+        "startedAt": "Started at {{time}}",
+        "noLines": "No log line yet",
+        "empty": "No detection or warmup has run yet"
       }
     }
   },

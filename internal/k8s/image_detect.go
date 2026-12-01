@@ -44,7 +44,7 @@ const (
 // already holds the image, so a started container proves presence and
 // ErrImageNeverPull proves absence. The probe never contacts a registry, so it
 // never changes the node.
-func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node) ([]model.NodeImageDetection, error) {
+func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node, progress *ImageProgress) ([]model.NodeImageDetection, error) {
 	probes := make([]string, 0, len(images))
 	for _, image := range images {
 		if image = NormalizeImage(image); image != "" {
@@ -53,6 +53,7 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 	}
 	slices.Sort(probes)
 	probes = slices.Compact(probes)
+	progress.Info("Detecting %d images on %d nodes", len(probes), len(nodes))
 	detections := make([]model.NodeImageDetection, 0, len(nodes))
 	for _, node := range nodes {
 		detections = append(detections, model.NodeImageDetection{
@@ -96,8 +97,10 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 				missing[image] = struct{}{}
 			}
 			absent[node.Name] = missing
+			progress.Info("Node %s: the image list reports %d images missing", node.Name, len(unresolved))
 			continue
 		}
+		progress.Info("Node %s: probing %d images", node.Name, len(unresolved))
 		probesByNode[node.Name] = unresolved
 		for _, image := range unresolved {
 			pending[pullTarget{node: node.Name, image: image}] = true
@@ -146,11 +149,13 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 				// A failed probe leaves its images unverified instead of
 				// answering for the whole node.
 				log.Logger.Warningf("Failed to create the image detection probe: node=%s images=%v error=%v", node.Name, chunk, ret)
+				progress.Warn("Node %s: the probe failed for %d images: %v", node.Name, len(chunk), ret)
 				for _, image := range chunk {
 					delete(pending, pullTarget{node: node.Name, image: image})
 				}
 				continue
 			}
+			progress.Info("Node %s: the probe runs for %d images", node.Name, len(chunk))
 			submitted++
 		}
 	}
@@ -162,11 +167,20 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 	waitCtx, cancel := context.WithTimeout(ctx, detectionProbeTimeout)
 	defer cancel()
 	for len(pending) > 0 {
-		for target := range results() {
+		answers := results()
+		for target, answer := range answers {
 			if !pending[target] {
 				continue
 			}
 			delete(pending, target)
+			switch {
+			case answer.pulled:
+				progress.Info("Node %s: %s is present", target.node, target.image)
+			case answer.absent:
+				progress.Info("Node %s: %s is absent", target.node, target.image)
+			default:
+				progress.Warn("Node %s: %s is unverified (%s)", target.node, target.image, answer.reason)
+			}
 		}
 		if len(pending) == 0 {
 			break
@@ -176,11 +190,16 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 			// The probes that never answered stay unverified. The run still
 			// reports them instead of waiting for the whole task timeout.
 			log.Logger.Warningf("Image detection gave up on %d unanswered probes: %s", len(pending), waitCtx.Err())
+			progress.Warn("Gave up on %d probes that never answered", len(pending))
 			pending = nil
 		case <-observed.changed:
 		}
 	}
-	return buildDetections(detections, probes, present, absent, results(), nodes), nil
+	detections = buildDetections(detections, probes, present, absent, results(), nodes)
+	for _, detection := range detections {
+		progress.Info("Node %s: %d present, %d absent, %d unverified", detection.Node, len(detection.Present), len(detection.Absent), len(detection.Unverified))
+	}
+	return detections, nil
 }
 
 // buildDetections merges the three sources into one result per node.

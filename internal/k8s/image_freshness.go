@@ -30,7 +30,7 @@ const imageDigestFailureTTL = 5 * time.Minute
 // ImageFreshness reports for every node and image whether the node holds the
 // image the registry currently serves. A tag can point to a new image without
 // the node noticing, so the tag alone does not prove the node is up to date.
-func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, images []string) map[string]map[string]string {
+func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, images []string, progress *ImageProgress) map[string]map[string]string {
 	freshness := make(map[string]map[string]string, len(nodes))
 	if len(nodes) == 0 {
 		return freshness
@@ -39,7 +39,9 @@ func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, image
 	for _, image := range images {
 		targets[image] = struct{}{}
 	}
+	progress.Info("Comparing the digests of %d images", len(images))
 	remote := remoteDigests(ctx, images)
+	counts := make(map[string]map[string]int, len(images))
 	for _, node := range nodes {
 		states := make(map[string]string)
 		for _, image := range node.Present {
@@ -55,8 +57,19 @@ func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, image
 			default:
 				states[image] = ImageFreshnessOutdated
 			}
+			if counts[image] == nil {
+				counts[image] = make(map[string]int, 3)
+			}
+			counts[image][states[image]]++
 		}
 		freshness[node.Node] = states
+	}
+	for _, image := range images {
+		count := counts[image]
+		if count == nil {
+			continue
+		}
+		progress.Info("Image %s: %d nodes latest, %d outdated, %d unknown", image, count[ImageFreshnessLatest], count[ImageFreshnessOutdated], count[ImageFreshnessUnknown])
 	}
 	return freshness
 }

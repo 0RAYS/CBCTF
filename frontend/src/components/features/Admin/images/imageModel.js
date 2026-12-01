@@ -161,6 +161,35 @@ export function completedImageTargetKeys(targets, batch) {
     .map(({ node, image }) => buildTargetKey(node, image));
 }
 
+// normalizeImageLogs keeps the latest log of every operation of one scope. The
+// detection and the warmup of a scope stay apart.
+export function normalizeImageLogs(data) {
+  return {
+    detect: normalizeImageRunLog(data?.detect),
+    warmup: normalizeImageRunLog(data?.warmup),
+  };
+}
+
+function normalizeImageRunLog(log) {
+  if (!log || typeof log !== 'object') return null;
+  return {
+    ...log,
+    running: Boolean(log.running),
+    entries: Array.isArray(log.entries) ? log.entries : [],
+  };
+}
+
+export function formatLogTime(value, language) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleTimeString(language || undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
 export function formatDetectionTime(value, language) {
   if (!value) return '';
   const date = new Date(value);

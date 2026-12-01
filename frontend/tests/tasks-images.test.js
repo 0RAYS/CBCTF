@@ -26,6 +26,7 @@ import {
     IMAGE_COVERAGE_UPDATABLE,
     imageState,
     missingTargetKeys,
+    normalizeImageLogs,
     normalizeNodes,
     normalizePayload,
     normalizeTargetImages,
@@ -322,4 +323,24 @@ test('quick selection of outdated copies covers every node holding the image', (
     { node: 'node-b', image: 'old:v1' },
   ]);
   assert.deepEqual(missingTargetKeys(nodes, ['old:v1']), []);
+});
+
+test('the operation logs of a scope stay apart and carry their lines', () => {
+  const logs = normalizeImageLogs({
+    detect: { id: 'run-1', running: true, entries: [{ time: '2026-01-02T03:04:05Z', level: 'info', message: 'detecting' }] },
+    warmup: { id: 'run-2', running: false, entries: null },
+  });
+  assert.equal(logs.detect.id, 'run-1');
+  assert.equal(logs.detect.running, true);
+  assert.equal(logs.detect.entries.length, 1);
+  assert.equal(logs.warmup.id, 'run-2');
+  assert.equal(logs.warmup.running, false);
+  assert.deepEqual(logs.warmup.entries, []);
+});
+
+test('a scope without an operation has no log', () => {
+  const logs = normalizeImageLogs({});
+  assert.equal(logs.detect, null);
+  assert.equal(logs.warmup, null);
+  assert.deepEqual(normalizeImageLogs(undefined), { detect: null, warmup: null });
 });

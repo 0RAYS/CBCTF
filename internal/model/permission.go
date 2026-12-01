@@ -131,6 +131,9 @@ const (
 	PermAdminImageDetect        = "admin:image:detect"
 	PermAdminContestImageDetect = "admin:contest_image:detect"
 
+	PermAdminImageLog        = "admin:image:log"
+	PermAdminContestImageLog = "admin:contest_image:log"
+
 	PermAdminVictimControl        = "admin:victim:control"
 	PermAdminContestVictimControl = "admin:contest_victim:control"
 
@@ -315,6 +318,7 @@ var RoutePermissions = map[string]string{
 
 	// /admin/images
 	"GET /admin/images":         PermAdminImagePull,
+	"GET /admin/images/logs":    PermAdminImageLog,
 	"POST /admin/images":        PermAdminImagePull,
 	"POST /admin/images/detect": PermAdminImageDetect,
 
@@ -373,6 +377,7 @@ var RoutePermissions = map[string]string{
 
 	// /admin/contests/:contestID/images
 	"GET /admin/contests/:contestID/images":         PermAdminContestImagePull,
+	"GET /admin/contests/:contestID/images/logs":    PermAdminContestImageLog,
 	"POST /admin/contests/:contestID/images":        PermAdminContestImagePull,
 	"POST /admin/contests/:contestID/images/detect": PermAdminContestImageDetect,
 
@@ -406,6 +411,7 @@ var RoutePermissions = map[string]string{
 var Permissions = []Permission{
 	{Name: PermAdminContestImagePull, Resource: "admin:contest_image", Operation: "pull", Description: "拉取比赛镜像"},
 	{Name: PermAdminContestImageDetect, Resource: "admin:contest_image", Operation: "detect", Description: "检测比赛镜像是否就绪"},
+	{Name: PermAdminContestImageLog, Resource: "admin:contest_image", Operation: "log", Description: "查看比赛镜像检测与预热日志"},
 	{Name: PermAdminContestVictimControl, Resource: "admin:contest_victim", Operation: "control", Description: "控制比赛靶机"},
 	{Name: PermAdminContestGeneratorControl, Resource: "admin:contest_generator", Operation: "control", Description: "控制比赛生成器"},
 	{Name: PermAdminTrafficRead, Resource: "admin:traffic", Operation: "read", Description: "查看全局靶机流量"},
@@ -537,6 +543,8 @@ var Permissions = []Permission{
 	{Name: PermAdminImagePull, Resource: "admin:image", Operation: "pull", Description: "拉取镜像"},
 
 	{Name: PermAdminImageDetect, Resource: "admin:image", Operation: "detect", Description: "检测节点镜像是否就绪"},
+
+	{Name: PermAdminImageLog, Resource: "admin:image", Operation: "log", Description: "查看镜像检测与预热日志"},
 
 	{Name: PermAdminVictimControl, Resource: "admin:victim", Operation: "control", Description: "控制靶机"},
 

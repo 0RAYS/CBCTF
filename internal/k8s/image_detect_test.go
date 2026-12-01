@@ -94,7 +94,7 @@ func TestDetectNodeImagesProbesWithPullPolicyNever(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	detections, err := DetectNodeImages(ctx, []string{present, absent}, []*corev1.Node{truncatedNode("worker-a")})
+	detections, err := DetectNodeImages(ctx, []string{present, absent}, []*corev1.Node{truncatedNode("worker-a")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestDetectNodeImagesKeepsUnansweredProbesUnverified(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	detections, err := DetectNodeImages(ctx, []string{image}, []*corev1.Node{truncatedNode("worker-a")})
+	detections, err := DetectNodeImages(ctx, []string{image}, []*corev1.Node{truncatedNode("worker-a")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestDetectNodeImagesUsesTheCompleteNodeImageList(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	detections, err := DetectNodeImages(ctx, []string{held, missing}, []*corev1.Node{node})
+	detections, err := DetectNodeImages(ctx, []string{held, missing}, []*corev1.Node{node}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestDetectNodeImagesUsesTheRunningPodImages(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	detections, err := DetectNodeImages(ctx, []string{image}, []*corev1.Node{truncatedNode("worker-a")})
+	detections, err := DetectNodeImages(ctx, []string{image}, []*corev1.Node{truncatedNode("worker-a")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,7 @@ func TestDetectNodeImagesProbesANodeWithoutImages(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	detections, err := DetectNodeImages(ctx, []string{image}, []*corev1.Node{node})
+	detections, err := DetectNodeImages(ctx, []string{image}, []*corev1.Node{node}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,7 @@ func TestDetectNodeImagesProbesEveryNode(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	nodes := []*corev1.Node{truncatedNode("worker-a"), truncatedNode("worker-b")}
-	if _, err := DetectNodeImages(ctx, []string{image}, nodes); err != nil {
+	if _, err := DetectNodeImages(ctx, []string{image}, nodes, nil); err != nil {
 		t.Fatal(err)
 	}
 	slices.Sort(targets)
@@ -300,7 +300,7 @@ func TestDetectNodeImagesFailsWithoutAnyProbe(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if _, err := DetectNodeImages(ctx, []string{"docker.0rays.club/jbnrz/linux-sjk:latest"}, []*corev1.Node{truncatedNode("worker-a")}); err == nil {
+	if _, err := DetectNodeImages(ctx, []string{"docker.0rays.club/jbnrz/linux-sjk:latest"}, []*corev1.Node{truncatedNode("worker-a")}, nil); err == nil {
 		t.Fatal("a detection without any probe must fail")
 	}
 }

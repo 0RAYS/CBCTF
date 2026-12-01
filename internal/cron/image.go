@@ -16,5 +16,5 @@ func detectImagesTask() model.RetVal {
 	if !ret.OK {
 		return ret
 	}
-	return service.DetectImages(db.CronDB.Statement.Context, images)
+	return service.DetectImages(db.CronDB.Statement.Context, images, model.ImageScopeGlobal, model.ImageSourceScheduled)
 }

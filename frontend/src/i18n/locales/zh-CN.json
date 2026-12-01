@@ -2652,6 +2652,20 @@
         "noMissing": "无缺失的所需镜像",
         "unverifiedTitle": "未验证的所需镜像",
         "noUnverified": "无未验证的所需镜像"
+      },
+      "logs": {
+        "title": "检测与预热日志",
+        "subtitle": "本页最近一次检测与预热的执行过程。全局镜像管理与各比赛镜像管理各自保留自己的日志。",
+        "tabs": {
+          "detect": "镜像检测",
+          "warmup": "镜像预热"
+        },
+        "running": "执行中",
+        "finished": "已结束",
+        "scheduled": "定时任务",
+        "startedAt": "开始于 {{time}}",
+        "noLines": "暂无日志",
+        "empty": "尚无检测或预热记录"
       }
     }
   },

@@ -120,20 +120,41 @@ func DetectionImages(tx *gorm.DB, now time.Time) ([]string, model.RetVal) {
 
 // DetectImages starts a detection run for the given images. The run probes the
 // nodes with imagePullPolicy: Never and merges its result into the common
-// detection cache.
-func DetectImages(ctx context.Context, images []string) model.RetVal {
+// detection cache. The scope tells the run which log reports its progress.
+func DetectImages(ctx context.Context, images []string, scope, source string) model.RetVal {
 	batch := model.NewBatch(1)
 	if len(images) == 0 {
 		batch.Skip("images", "no images")
 		return batch.Result(ctx)
 	}
-	if err := task.EnqueueImageDetect(images); err != nil {
+	if _, err := redis.StartImageLog(ctx, scope, model.ImageOperationDetect, source); err != nil {
+		log.Logger.Warningf("Failed to start the image detection log: error=%v", err)
+	}
+	if err := task.EnqueueImageDetect(images, scope); err != nil {
 		log.Logger.Warningf("Failed to enqueue image detection: error=%v", err)
 		batch.Fail("images", "enqueue", model.FailRetVal(i18n.Task.EnqueueError, "ImageDetect", "", err))
 		return batch.Result(ctx)
 	}
 	batch.Success("images", "queued")
 	return batch.Result(ctx)
+}
+
+// LoadImageLogs returns the latest detection and warmup logs of one scope.
+func LoadImageLogs(ctx context.Context, scope string) *model.ImageLogs {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	logs := &model.ImageLogs{}
+	detect, err := redis.LoadImageLog(ctx, scope, model.ImageOperationDetect)
+	if err != nil {
+		log.Logger.Warningf("Failed to load the image detection log: error=%v", err)
+	}
+	logs.Detect = detect
+	warmup, err := redis.LoadImageLog(ctx, scope, model.ImageOperationWarmup)
+	if err != nil {
+		log.Logger.Warningf("Failed to load the image warmup log: error=%v", err)
+	}
+	logs.Warmup = warmup
+	return logs
 }
 
 // LoadImageDetection returns the common detection result, if any.
@@ -148,7 +169,7 @@ func LoadImageDetection(ctx context.Context) *model.ImageDetection {
 	return detection
 }
 
-func PullContestImage(ctx context.Context, form dto.PullImageForm) model.RetVal {
+func PullContestImage(ctx context.Context, form dto.PullImageForm, scope string) model.RetVal {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	nodes, ret := k8s.ListSchedulableNodes(ctx)
@@ -191,12 +212,17 @@ func PullContestImage(ctx context.Context, form dto.PullImageForm) model.RetVal 
 	}
 	slices.Sort(names)
 	batch := model.NewBatch(len(names))
+	if len(names) > 0 {
+		if _, err := redis.StartImageLog(ctx, scope, model.ImageOperationWarmup, model.ImageSourceManual); err != nil {
+			log.Logger.Warningf("Failed to start the image warmup log: error=%v", err)
+		}
+	}
 	for _, nodeName := range names {
 		if ctx.Err() != nil {
 			return batch.Result(ctx)
 		}
 		images := targetImages[nodeName]
-		if err := task.EnqueuePrepullTargets(images, []string{nodeName}, form.PullPolicy); err != nil {
+		if err := task.EnqueuePrepullTargets(images, []string{nodeName}, form.PullPolicy, scope); err != nil {
 			log.Logger.Warningf("Warmup enqueue failed: node=%s error=%v", nodeName, err)
 			batch.Fail(nodeName, "enqueue", model.FailRetVal(i18n.Task.EnqueueError, "Node", nodeName, err))
 			return batch.Result(ctx)

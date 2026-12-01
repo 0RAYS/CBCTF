@@ -361,6 +361,7 @@ func Init() *gin.Engine {
 		adminImages := admin.Group("/images")
 		{
 			adminImages.GET("", GetImages)
+			adminImages.GET("/logs", GetImageLogs)
 			adminImages.POST("", middleware.RateLimit("warmup_images", 1, time.Minute), PullImages)
 			adminImages.POST("/detect", middleware.RateLimit("detect_images", 1, time.Minute), DetectImages)
 		}
@@ -439,6 +440,7 @@ func Init() *gin.Engine {
 			adminContestImages := adminContest.Group("/images")
 			{
 				adminContestImages.GET("", GetContestImage)
+				adminContestImages.GET("/logs", GetContestImageLogs)
 				adminContestImages.POST("", middleware.RateLimit("warmup_images", 5, time.Minute), PullImages)
 				adminContestImages.POST("/detect", middleware.RateLimit("detect_images", 5, time.Minute), DetectContestImages)
 			}

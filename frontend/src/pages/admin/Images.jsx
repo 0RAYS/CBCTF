@@ -1,4 +1,4 @@
-import { detectAdminImages, getAdminPullImages, pullAdminImages } from '@/api/admin/image';
+import { detectAdminImages, getAdminImageLogs, getAdminPullImages, pullAdminImages } from '@/api/admin/image';
 import ImagesPullManagement from '@/components/features/Admin/images/ImagesPullManagement.jsx';
 
 function AdminImages() {
@@ -8,6 +8,7 @@ function AdminImages() {
       fetchImages={getAdminPullImages}
       pullImages={pullAdminImages}
       detectImages={detectAdminImages}
+      fetchLogs={getAdminImageLogs}
     />
   );
 }

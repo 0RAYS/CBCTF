@@ -290,6 +290,14 @@ export const pullContestImages = (contestId, data) => {
   });
 };
 
+export const getContestImageLogs = (contestId) => {
+  return request({
+    url: `/admin/contests/${contestId}/images/logs`,
+    method: 'GET',
+    noToast: true,
+  });
+};
+
 export const detectContestImages = (contestId) => {
   return request({
     url: `/admin/contests/${contestId}/images/detect`,

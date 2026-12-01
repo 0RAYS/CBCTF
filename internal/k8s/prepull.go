@@ -87,7 +87,7 @@ func excludedNodeAffinity(excluded []string) *corev1.Affinity {
 // PrepullImages submits every node before observing completion, so a slow node
 // does not delay the others. ImageID, not the command exit status, proves a
 // successful pull: VM and distroless images need not contain echo or a shell.
-func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPolicy string) error {
+func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPolicy string, progress *ImageProgress) error {
 	if len(images) == 0 {
 		return nil
 	}
@@ -104,6 +104,7 @@ func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPoli
 	if len(nodes) == 0 {
 		return fmt.Errorf("no schedulable nodes for image warmup")
 	}
+	progress.Info("Warming up %d images on %d nodes", len(images), len(nodes))
 	for _, name := range selectedNodes {
 		if !slices.ContainsFunc(nodes, func(n *corev1.Node) bool { return n.Name == name }) {
 			return fmt.Errorf("node %s is no longer schedulable", name)
@@ -167,6 +168,7 @@ func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPoli
 				missing = append(missing, image)
 			}
 		}
+		progress.Info("Node %s: %d images present, %d to pull", node.Name, len(images)-len(missing), len(missing))
 		for i := 0; i < len(missing); i += 5 {
 			if ctx.Err() != nil {
 				failures = append(failures, ctx.Err())
@@ -183,8 +185,10 @@ func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPoli
 			})
 			if !ret.OK {
 				failures = append(failures, fmt.Errorf("create warmup job node=%s images=%v: %w", node.Name, chunk, ret.AsError()))
+				progress.Fail("Node %s: the pull job failed for %d images: %v", node.Name, len(chunk), ret.AsError())
 				continue
 			}
+			progress.Info("Node %s: the pull job runs for %d images", node.Name, len(chunk))
 			submitted++
 			for _, image := range chunk {
 				pending[pullTarget{node: node.Name, image: image}] = true
@@ -200,11 +204,13 @@ func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPoli
 				if err := redis.RDB.HDel(ctx, imageFailureKey(target.image), target.node).Err(); err != nil {
 					failures = append(failures, fmt.Errorf("clear image status %s/%s: %w", target.node, target.image, err))
 				}
+				progress.Info("Node %s: %s is pulled", target.node, target.image)
 			} else {
 				if err := redis.RDB.HSet(ctx, imageFailureKey(target.image), target.node, result.reason).Err(); err != nil {
 					failures = append(failures, fmt.Errorf("save image status %s/%s: %w", target.node, target.image, err))
 				}
 				failures = append(failures, fmt.Errorf("pull image %s/%s: %s", target.node, target.image, result.reason))
+				progress.Fail("Node %s: %s failed to pull: %s", target.node, target.image, result.reason)
 			}
 			delete(pending, target)
 		}
@@ -214,6 +220,7 @@ func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPoli
 		select {
 		case <-ctx.Done():
 			failures = append(failures, fmt.Errorf("image warmup incomplete (%d node/image pairs): %w", len(pending), ctx.Err()))
+			progress.Warn("%d node and image pairs are still pending", len(pending))
 			return finish()
 		case <-observed.changed:
 		}

@@ -16,6 +16,14 @@ export const pullAdminImages = (data) => {
   });
 };
 
+export const getAdminImageLogs = () => {
+  return request({
+    url: '/admin/images/logs',
+    method: 'GET',
+    noToast: true,
+  });
+};
+
 export const detectAdminImages = () => {
   return request({
     url: '/admin/images/detect',

@@ -50,8 +50,8 @@ description: 通过用户分组和角色配置后台访问、比赛管理与选�
 | 题目与测试 | `admin:challenge:*`、`admin:challenge:flag:*` |
 | 比赛 | `admin:contest:*` |
 | 队伍与题解 | `admin:team:*`、`admin:team_writeup:list/read`、`admin:contest_writeup:export` |
-| 全局资源 | `admin:image:pull`、`admin:image:detect`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read` |
-| 比赛资源 | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
+| 全局资源 | `admin:image:pull`、`admin:image:detect`、`admin:image:log`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read` |
+| 比赛资源 | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_image:log`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
 | SMTP | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test` |
 | 定时任务 | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run` |
 | 系统配置 | `admin:system:read/update/restart` |

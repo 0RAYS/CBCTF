@@ -10,21 +10,27 @@ import (
 	corev1 "k8s.io/api/core/v1"
 
 	"CBCTF/internal/k8s"
+	"CBCTF/internal/model"
 )
 
 const prepullTaskType = "tasks:prepull"
 
+// PrepullPayload carries the targets and the scope of one warmup run.
 type PrepullPayload struct {
 	Images     []string
 	Nodes      []string
 	PullPolicy string
+	Scope      string
 }
 
+// EnqueuePrepullTask starts a background warmup that no page reports on.
 func EnqueuePrepullTask(images []string) error {
-	return EnqueuePrepullTargets(images, nil, "IfNotPresent")
+	return EnqueuePrepullTargets(images, nil, "IfNotPresent", "")
 }
 
-func EnqueuePrepullTargets(images, nodes []string, pullPolicy string) error {
+// EnqueuePrepullTargets starts a warmup for the given nodes. The scope tells
+// the run which log reports its progress.
+func EnqueuePrepullTargets(images, nodes []string, pullPolicy, scope string) error {
 	images = slices.Clone(images)
 	for i, image := range images {
 		images[i] = k8s.NormalizeImage(image)
@@ -44,6 +50,7 @@ func EnqueuePrepullTargets(images, nodes []string, pullPolicy string) error {
 		Images:     images,
 		Nodes:      slices.Compact(nodes),
 		PullPolicy: pullPolicy,
+		Scope:      scope,
 	}, options...)
 	if errors.Is(err, asynq.ErrDuplicateTask) {
 		return nil
@@ -58,7 +65,10 @@ func HandlePrepullTask(ctx context.Context, t *asynq.Task) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	err = k8s.PrepullImages(ctx, payload.Images, payload.Nodes, payload.PullPolicy)
+	progress := k8s.NewImageProgress(ctx, payload.Scope, model.ImageOperationWarmup)
+	progress.Track()
+	defer progress.Finish()
+	err = k8s.PrepullImages(ctx, payload.Images, payload.Nodes, payload.PullPolicy, progress)
 	if _, ok := errors.AsType[*k8s.PartialPrepullError](err); ok {
 		return errors.Join(err, asynq.SkipRetry)
 	}

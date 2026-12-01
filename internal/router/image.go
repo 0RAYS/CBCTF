@@ -123,7 +123,7 @@ func DetectImages(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	ret = service.DetectImages(ctx.Request.Context(), targetImages)
+	ret = service.DetectImages(ctx.Request.Context(), targetImages, model.ImageScopeGlobal, model.ImageSourceManual)
 	ctx.Set(middleware.CTXEventTypeKey, model.DetectImageEventType)
 	ctx.Set(middleware.CTXEventSuccessKey, ret.OK)
 	resp.JSON(ctx, ret)
@@ -137,10 +137,23 @@ func DetectContestImages(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	ret = service.DetectImages(ctx.Request.Context(), targetImages)
+	ret = service.DetectImages(ctx.Request.Context(), targetImages, model.ImageContestScope(contest.ID), model.ImageSourceManual)
 	ctx.Set(middleware.CTXEventTypeKey, model.DetectImageEventType)
 	ctx.Set(middleware.CTXEventSuccessKey, ret.OK)
 	resp.JSON(ctx, ret)
+}
+
+// GetImageLogs returns the latest detection and warmup logs of the system-wide
+// image management.
+func GetImageLogs(ctx *gin.Context) {
+	resp.JSON(ctx, model.SuccessRetVal(service.LoadImageLogs(ctx.Request.Context(), model.ImageScopeGlobal)))
+}
+
+// GetContestImageLogs returns the latest detection and warmup logs of one
+// contest.
+func GetContestImageLogs(ctx *gin.Context) {
+	contest := middleware.GetContest(ctx)
+	resp.JSON(ctx, model.SuccessRetVal(service.LoadImageLogs(ctx.Request.Context(), model.ImageContestScope(contest.ID))))
 }
 
 func PullImages(ctx *gin.Context) {
@@ -150,7 +163,16 @@ func PullImages(ctx *gin.Context) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.PullImageEventType)
-	ret := service.PullContestImage(ctx.Request.Context(), form)
+	ret := service.PullContestImage(ctx.Request.Context(), form, imageScope(ctx))
 	ctx.Set(middleware.CTXEventSuccessKey, ret.OK)
 	resp.JSON(ctx, ret)
+}
+
+// imageScope returns the scope of the image page the request comes from. The
+// system-wide page and the contest pages keep their own logs.
+func imageScope(ctx *gin.Context) string {
+	if contest := middleware.GetContest(ctx); contest.ID != 0 {
+		return model.ImageContestScope(contest.ID)
+	}
+	return model.ImageScopeGlobal
 }

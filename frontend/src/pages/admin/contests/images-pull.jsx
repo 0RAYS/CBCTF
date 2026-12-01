@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { detectContestImages, getContestPullImages, pullContestImages } from '@/api/admin/contest';
+import { detectContestImages, getContestImageLogs, getContestPullImages, pullContestImages } from '@/api/admin/contest';
 import ImagesPullManagement from '@/components/features/Admin/images/ImagesPullManagement.jsx';
 
 function AdminContestImagesPull() {
@@ -12,6 +12,7 @@ function AdminContestImagesPull() {
       fetchImages={() => getContestPullImages(parseInt(id, 10))}
       pullImages={(data) => pullContestImages(parseInt(id, 10), data)}
       detectImages={() => detectContestImages(parseInt(id, 10))}
+      fetchLogs={() => getContestImageLogs(parseInt(id, 10))}
     />
   );
 }
