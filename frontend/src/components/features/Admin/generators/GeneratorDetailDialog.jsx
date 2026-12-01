@@ -7,11 +7,13 @@ import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
 import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
 import useWorkloadStatus from '@/components/features/Admin/workloads/useWorkloadStatus';
 import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
+import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus';
 
 /** 生成器详情对话框,展示单个生成器实例的镜像、题目归属、生成统计与 Kubernetes 资源状态。 */
 export default function GeneratorDetailDialog({ generator, onClose, loadStatus, loadRunLogs, runLogRoute, text, t }) {
   const { i18n } = useTranslation();
-  const status = useWorkloadStatus(generator?.id, loadStatus);
+  const stopped = isStoppedStatus(generator?.status);
+  const status = useWorkloadStatus(generator?.id, loadStatus, !stopped);
   const canReadLogs = useRunLogAccess(runLogRoute);
   const { logs } = useRunLogs({
     fetchLogs: () => loadRunLogs?.(generator?.id),
@@ -52,7 +54,7 @@ export default function GeneratorDetailDialog({ generator, onClose, loadStatus, 
           ))}
         </dl>
 
-        <PodDiagnostics {...status} />
+        {!stopped && <PodDiagnostics {...status} />}
 
         {canReadLogs && (
           <RunLogPanel

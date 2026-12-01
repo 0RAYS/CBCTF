@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 // One request at a time; refresh never supersedes an in-flight request. Cleanup aborts and invalidates late responses.
-export default function useWorkloadStatus(resourceId, load) {
+export default function useWorkloadStatus(resourceId, load, enabled = true) {
   const [state, setState] = useState({
     pods: [],
     refreshing: false,
@@ -21,6 +21,7 @@ export default function useWorkloadStatus(resourceId, load) {
       statusError: false,
       updatedAt: null,
     });
+    if (!enabled) return;
     const poll = async () => {
       if (!active || inFlight || !resourceId) return;
       clearTimeout(timer);
@@ -56,6 +57,6 @@ export default function useWorkloadStatus(resourceId, load) {
       clearTimeout(timer);
       refresh.current = () => {};
     };
-  }, [resourceId]);
+  }, [resourceId, enabled]);
   return { ...state, refreshStatus: () => refresh.current() };
 }

@@ -7,3 +7,5 @@ export const RUN_STATUS_COLORS = {
 };
 
 export const RUNNING_STATUSES = ['waiting', 'pending', 'running'];
+
+export const isStoppedStatus = (status) => status === 'stopped';

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/utils/toast';
+import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus';
 
 // 靶机 Pod 状态轮询,详情弹窗与日志弹窗共用。
 export default function useVictimPods({ victim, loadPods, translationKey }) {
@@ -13,6 +14,7 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
   const [updatedAt, setUpdatedAt] = useState(null);
   const refreshStatus = useRef(() => {});
   const victimId = victim?.id;
+  const stopped = isStoppedStatus(victim?.status);
   const fetchPods = useEffectEvent((signal) => loadPods(victim.id, signal));
   const reportError = useEffectEvent((key) => toast.danger({ description: t(`${translationKey}.logs.${key}`) }));
 
@@ -23,13 +25,13 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
     let first = true;
     const controller = new AbortController();
     setPods([]);
-    setPodsLoading(!!victimId);
+    setPodsLoading(!!victimId && !stopped);
     setPodsVictimId(null);
     setStatusError(false);
     setUpdatedAt(null);
     setRefreshing(false);
     refreshStatus.current = () => {};
-    if (!victimId) return;
+    if (!victimId || stopped) return;
     const poll = async () => {
       if (!active || inFlight) return;
       clearTimeout(timer);
@@ -69,7 +71,7 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
       clearTimeout(timer);
       refreshStatus.current = () => {};
     };
-  }, [victimId]);
+  }, [victimId, stopped]);
 
   return {
     pods,

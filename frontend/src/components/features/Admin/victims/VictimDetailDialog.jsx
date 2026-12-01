@@ -9,6 +9,7 @@ import VictimAddressList from '@/components/features/Admin/victims/VictimAddress
 import RunStatusBadge from '@/components/features/Admin/workloads/RunStatusBadge';
 import { victimMode, victimModeStyle } from '@/components/features/Admin/victims/victimMode';
 import useVictimPods from '@/components/features/Admin/victims/useVictimPods';
+import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus';
 
 /** 靶机详情对话框,展示单个靶机实例的归属、形态、状态、访问地址与 Kubernetes 资源状态。 */
 export default function VictimDetailDialog({
@@ -31,6 +32,7 @@ export default function VictimDetailDialog({
 
   const mode = victimMode(victim);
   const style = victimModeStyle(victim);
+  const stopped = isStoppedStatus(victim.status);
   const formatTime = (value) => (value ? new Date(value).toLocaleString(i18n.language || 'en-US') : '-');
   const remaining = victim.remaining;
   const remainingText =
@@ -78,7 +80,7 @@ export default function VictimDetailDialog({
           <VictimAddressList addresses={victim.remote || []} translationKey={translationKey} />
         </div>
 
-        <PodDiagnostics {...status} />
+        {!stopped && <PodDiagnostics {...status} />}
 
         {canReadLogs && (
           <RunLogPanel
