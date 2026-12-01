@@ -681,13 +681,20 @@ html.dark .rp-home-feature__item {
   background: var(--cbctf-surface-raised);
   border: 1px solid var(--cbctf-border);
   border-radius: var(--rp-radius-large);
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+/* 卡片不随鼠标倾斜，也不显示跟随鼠标的高光 */
+html.dark .rp-home-feature__item,
+html.dark .rp-home-feature__item-wrapper {
+  transform: none !important;
+}
+
+html.dark .rp-home-feature__item__shine {
+  display: none;
 }
 
 html.dark .rp-home-feature__item:hover {
-  border-color: rgba(89, 126, 247, 0.5);
-  box-shadow: 0 0 18px rgba(89, 126, 247, 0.18);
-  transform: translateY(-2px);
+  border-color: var(--cbctf-border);
 }
 
 html.dark .rp-home-feature__title {
@@ -783,7 +790,8 @@ html.dark .rp-overview-group__item {
 }
 
 html.dark .rp-overview-group__item:hover {
-  border-color: var(--cbctf-accent);
+  border-color: var(--cbctf-border);
+  box-shadow: none;
 }
 
 html.dark .rp-steps__item {
