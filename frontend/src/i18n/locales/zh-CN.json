@@ -148,16 +148,10 @@
   },
   "admin": {
     "batch": {
-      "states": { "success": "批次已完成", "partial": "批次部分完成", "failed": "批次未完成", "cancelled": "批次已中断" },
-      "itemStates": { "success": "成功", "skipped": "跳过", "failed": "失败" },
+      "states": { "success": "批次已完成" },
       "summary": "请求 {{requested}} · 成功 {{succeeded}} · 失败 {{failed}} · 跳过 {{skipped}} · 未执行 {{not_attempted}}",
-      "details": "查看逐项结果（{{count}}）",
-      "queueHint": "提交成功的任务仍需处理，请在列表中查看进度。",
-      "unattemptedHint": "还有未执行的项目，请核对下方结果和勾选项后重试。",
       "unknownOutcome": "暂时无法确认操作结果，请刷新列表后再重试。",
-      "randomRetryHint": "再次启动时会重新随机选择队伍，请先确认题目和队伍比例。",
-      "phases": { "lookup": "查找目标", "queued": "已提交任务", "committed": "已保存", "enqueue": "提交任务", "create": "创建", "start": "启动", "stop": "停止", "contest_membership": "检查比赛归属", "read_flags": "读取 Flag", "create_flags": "生成 Flag", "read_solved": "读取解题状态", "already_active": "已有运行实例", "already_stopping": "已停止或正在停止", "already_solved": "已经解题", "already_added": "已经添加", "transaction": "保存题目", "check_existing": "检查已有记录", "scan": "检测", "created": "已创建证据", "write_evidence": "保存证据", "existing_evidence": "证据已存在", "read_team_membership": "读取队伍归属", "single_user": "只有一名用户", "single_team": "只有一支队伍", "same_team": "属于同一队伍", "no_cross_team_match": "没有跨队伍匹配" },
-      "errors": { "model": { "notFound": "目标不存在或不属于当前操作范围", "getError": "无法读取相关信息", "createError": "创建失败，请稍后重试", "updateError": "保存修改失败，请稍后重试", "deleteError": "删除失败，请稍后重试", "duplicateKeyValue": "该值已被占用", "notUniqueKey": "该值无法唯一定位目标", "deadLock": "更新冲突，请稍后重试", "invalidType": "提交的值无效", "notStartable": "实例当前状态不允许启动", "notStoppable": "实例当前状态不允许停止", "notExtendable": "实例未处于运行状态，无法延长时间", "notAvailable": "暂无可用资源，请联系管理员", "hasMuchTime": "剩余时间不足 20 分钟时才可延长", "victim": { "notStartable": "靶机当前无法启动", "notStoppable": "靶机当前状态不允许停止" }, "generator": { "notStoppable": "生成器当前状态不允许停止" } }, "k8s": { "createError": "在 Kubernetes 中创建资源失败", "getError": "从 Kubernetes 读取资源失败", "deleteError": "在 Kubernetes 中删除资源失败", "notFound": "Kubernetes 中没有该资源", "runError": "工作负载启动失败" }, "redis": { "setError": "写入缓存失败", "getError": "读取缓存失败", "deleteError": "删除缓存失败", "notFound": "缓存条目不存在" }, "response": { "badRequest": "请求参数无效" }, "task": { "enqueueError": "任务提交失败，请稍后重试" }, "common": { "unknownError": "操作失败", "batchIncomplete": "部分项目未完成，请展开查看详情" } }
+      "randomRetryHint": "再次启动时会重新随机选择队伍，请先确认题目和队伍比例。"
     },
     "workloads": {
       "title": "Kubernetes 资源状态",

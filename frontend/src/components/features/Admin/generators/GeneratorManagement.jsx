@@ -9,7 +9,6 @@ import GeneratorLogDialog from '@/components/features/Admin/generators/Generator
 import GeneratorDetailDialog from '@/components/features/Admin/generators/GeneratorDetailDialog';
 import useGeneratorSession from '@/components/features/Admin/generators/useGeneratorSession.js';
 import { GENERATOR_PAGE_SIZE, getGeneratorPageStats } from '@/components/features/Admin/generators/generatorUtils.js';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 
 export default function GeneratorManagement({ api }) {
   const { t } = useTranslation();
@@ -64,7 +63,6 @@ export default function GeneratorManagement({ api }) {
         text={text}
         t={t}
       />
-      <BatchResultPanel result={session.batchResult} queued />
       {session.totalCount > GENERATOR_PAGE_SIZE && (
         <Pagination
           current={session.currentPage}
@@ -80,7 +78,6 @@ export default function GeneratorManagement({ api }) {
           challenges={session.dynamicChallenges}
           counts={session.startCounts}
           setCounts={session.setStartCounts}
-          batchResult={session.batchResult}
           pendingOperation={session.pendingOperation}
           onStart={session.start}
           onClose={session.closeStart}

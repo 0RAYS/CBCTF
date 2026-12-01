@@ -4,7 +4,6 @@ import { checkContestCheats, deleteAllContestCheats, deleteContestCheat } from '
 import { toast } from '@/utils/toast';
 import { Button, Modal } from '@/components/common';
 import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 
 export default function CheatActionDialog({ contestId, action, cheat, onClose, onCompleted }) {
   const { t } = useTranslation();
@@ -64,7 +63,6 @@ export default function CheatActionDialog({ contestId, action, cheat, onClose, o
         </>
       }
     >
-      <BatchResultPanel result={scan.result} error={scan.error} />
       <p className="text-neutral-300">{t(`admin.contests.cheats.actions.${confirmKey}Prompt`)}</p>
     </Modal>
   );

@@ -1,13 +1,11 @@
 import { IconPlayerPlay } from '@tabler/icons-react';
 import { Button, Modal } from '@/components/common';
 import { normalizeStartCount } from '@/components/features/Admin/generators/generatorUtils.js';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 
 export default function GeneratorStartDialog({
   challenges,
   counts,
   setCounts,
-  batchResult,
   pendingOperation,
   onStart,
   onClose,
@@ -17,7 +15,6 @@ export default function GeneratorStartDialog({
   return (
     <Modal isOpen onClose={onClose} title={text('selectChallenges')}>
       <div className="flex flex-col gap-4">
-        <BatchResultPanel result={batchResult} queued />
         {challenges.length === 0 ? (
           <p className="text-neutral-400 text-sm py-4 text-center">{text('noDynamicChallenges')}</p>
         ) : (

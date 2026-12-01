@@ -394,7 +394,6 @@ test('generator: partial start refreshes, stays open and retains only remaining 
   assert.equal(f.value.startModalOpen, true);
   assert.deepEqual(f.value.startCounts, { challenge: 1 });
   assert.equal(f.calls.length, 2);
-  assert.equal(f.value.batchResult.status, 'partial');
   assert.equal(notices[0].color, 'warning');
 });
 

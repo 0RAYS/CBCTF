@@ -29,7 +29,6 @@ export default function useGeneratorSession(api, text) {
   const [dynamicChallenges, setDynamicChallenges] = useState([]);
   const [startModalOpen, setStartModalOpen] = useState(false);
   const [pendingOperation, setPendingOperation] = useState(null);
-  const [batchResult, setBatchResult] = useState(null);
   const [startCounts, setStartCounts] = useState({});
   const sessionRef = useRef(null);
   const loadedQueryRef = useRef(null);
@@ -146,13 +145,11 @@ export default function useGeneratorSession(api, text) {
     }
     session.operation = 'start';
     setPendingOperation('start');
-    setBatchResult(null);
     try {
       const response = await api.start(challenges);
       if (!session.active) return;
       const batch = getBatchResult(response);
       if (batch) {
-        setBatchResult(batch);
         toast[batchTone(batch)]({ description: t('admin.batch.summary', batch) });
         setStartCounts(remainingGeneratorCounts(challenges, batch));
         if (batch.status === 'success') setStartModalOpen(false);
@@ -180,13 +177,11 @@ export default function useGeneratorSession(api, text) {
     if (!session?.active || session.operation || ids.length === 0) return;
     session.operation = 'stop';
     setPendingOperation('stop');
-    setBatchResult(null);
     try {
       const response = await api.stop(ids);
       if (!session.active) return;
       const batch = getBatchResult(response);
       if (batch) {
-        setBatchResult(batch);
         toast[batchTone(batch)]({ description: t('admin.batch.summary', batch) });
         setSelectedIds((selected) => remainingBatchIds(selected, batch));
         refresh();
@@ -219,12 +214,10 @@ export default function useGeneratorSession(api, text) {
     startModalOpen,
     openStart: () => {
       setStartCounts({});
-      setBatchResult(null);
       setStartModalOpen(true);
     },
     closeStart,
     pendingOperation,
-    batchResult,
     startCounts,
     setStartCounts,
     refresh,

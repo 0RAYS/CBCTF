@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import ImagesPullView from '@/components/features/Admin/images/ImagesPullView';
 import { toast } from '@/utils/toast';
 import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 import { completedBatchIds } from '@/components/features/Admin/batch/batchModel.js';
 import {
   buildTargetKey,
@@ -227,7 +226,6 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
 
   return (
     <div className="space-y-4">
-      <BatchResultPanel result={action.result} error={action.error} queued />
       <ImagesPullView
         scope={scope}
         nodes={nodes}

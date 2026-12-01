@@ -13,7 +13,6 @@ import VictimDetailDialog from '@/components/features/Admin/victims/VictimDetail
 import useVictimList from '@/components/features/Admin/victims/useVictimList';
 import { isVictimStoppable } from '@/components/features/Admin/victims/victimPayload';
 import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 import { remainingBatchIds } from '@/components/features/Admin/batch/batchModel.js';
 
 export default function VictimInventory({ scope, renderQuickActions }) {
@@ -77,7 +76,6 @@ export default function VictimInventory({ scope, renderQuickActions }) {
   return (
     <div className="w-full mx-auto space-y-6">
       <VictimStats stats={list.stats} t={t} translationKey={translationKey} contestId={contestId} />
-      <BatchResultPanel result={stopAction.result} error={stopAction.error} queued />
       {renderQuickActions?.(list.refresh)}
       <VictimFilters
         scope={scope}
@@ -110,8 +108,6 @@ export default function VictimInventory({ scope, renderQuickActions }) {
           if (!stopAction.pending) setStopOpen(false);
         }}
         pending={stopAction.pending}
-        batchResult={stopAction.result}
-        error={stopAction.error}
         onConfirm={stopSelected}
         selectedCount={list.selectedContainers.length}
         translationKey={translationKey}

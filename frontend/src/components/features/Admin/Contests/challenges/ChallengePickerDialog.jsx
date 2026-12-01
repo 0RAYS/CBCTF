@@ -3,7 +3,6 @@ import { IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Chip, EmptyState, Modal, Pagination, Spinner } from '@/components/common';
 import Checkbox from '@/components/common/Checkbox';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 import { getChallengeCategoryChipClass, getChallengeTypeChipClass } from '@/config/challengeChips';
 import { INPUT_BASE_CLASS, INPUT_BORDER_CLASS } from '@/components/common/Input';
 
@@ -17,8 +16,6 @@ function ChallengeSelector({
   pageSize = 10,
   loading = false,
   saving = false,
-  batchResult,
-  error,
   searchQuery = '',
   descQuery = '',
   category = 'all',
@@ -62,7 +59,6 @@ function ChallengeSelector({
         </>
       }
     >
-      <BatchResultPanel result={batchResult} error={error} />
       <p className="px-4 pt-3 text-xs font-mono text-neutral-500">{t('admin.contests.challengeSelector.notice')}</p>
       <div className="p-4 border-b border-neutral-700">
         <div className="flex flex-col sm:flex-row gap-4 mb-3">

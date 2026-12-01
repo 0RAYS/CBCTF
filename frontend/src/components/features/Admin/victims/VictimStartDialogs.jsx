@@ -1,6 +1,5 @@
 import { IconPlayerPlay, IconSearch } from '@tabler/icons-react';
 import { Button, Chip, Modal, Pagination } from '@/components/common';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 import { Trans } from 'react-i18next';
 import { CHECKBOX_INPUT_CLASS } from '@/components/common/Checkbox';
 import { INPUT_BASE_CLASS, INPUT_BORDER_CLASS } from '@/components/common/Input';
@@ -19,7 +18,6 @@ export function VictimStartDialog({
   formatVictimDuration,
   pending,
   batchResult,
-  error,
 }) {
   return (
     <Modal
@@ -44,7 +42,6 @@ export function VictimStartDialog({
       }
     >
       <div className="space-y-4">
-        <BatchResultPanel result={batchResult} error={error} queued />
         {batchResult && batchResult.status !== 'success' ? (
           <p className="text-xs text-amber-200">{t('admin.batch.randomRetryHint')}</p>
         ) : null}

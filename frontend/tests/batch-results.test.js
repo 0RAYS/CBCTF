@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getBatchResult, hasBatchProgress, batchTone, completedBatchIds, remainingBatchIds, remainingGeneratorCounts, remainingVictimChallenges, batchRows } from '@/components/features/Admin/batch/batchModel.js';
+import { getBatchResult, hasBatchProgress, batchTone, completedBatchIds, remainingBatchIds, remainingGeneratorCounts, remainingVictimChallenges } from '@/components/features/Admin/batch/batchModel.js';
 
 test('partial responses are read even with a non-200 business code', () => {
   const batch = { status: 'partial', requested: 3, succeeded: 1, failed: 1, skipped: 0, not_attempted: 1, items: [] };
@@ -26,7 +26,6 @@ test('nested failed scans still surface successful evidence and error paths', ()
   } }] };
   assert.equal(hasBatchProgress(batch), true);
   assert.equal(batchTone(batch), 'warning');
-  assert.equal(batchRows(batch)[2].path, 'web_ip / 1.1.1.1');
 });
 
 test('victim retry removes only challenges completed for every sampled team', () => {

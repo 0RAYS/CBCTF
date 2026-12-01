@@ -82,8 +82,6 @@ export default function ChallengePickerSession({ contestId, categories, onClose,
       pageSize={10}
       loading={loading}
       saving={action.pending}
-      batchResult={action.result}
-      error={action.error}
       searchQuery={filters.name}
       descQuery={filters.description}
       type={filters.type}

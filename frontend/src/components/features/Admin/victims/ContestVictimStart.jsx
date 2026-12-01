@@ -10,7 +10,6 @@ import useVictimCandidates from '@/components/features/Admin/victims/useVictimCa
 import VictimCandidatePicker from '@/components/features/Admin/victims/VictimCandidatePicker';
 import { VictimStartDialog } from '@/components/features/Admin/victims/VictimStartDialogs';
 import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js';
-import BatchResultPanel from '@/components/features/Admin/batch/BatchResultPanel.jsx';
 import { remainingVictimChallenges } from '@/components/features/Admin/batch/batchModel.js';
 
 export default function ContestVictimStart({ contestId, onStarted }) {
@@ -93,7 +92,6 @@ export default function ContestVictimStart({ contestId, onStarted }) {
 
   return (
     <>
-      <BatchResultPanel result={startAction.result} error={startAction.error} queued />
       {startAction.result && startAction.result.status !== 'success' ? (
         <p className="text-xs text-amber-200">{t('admin.batch.randomRetryHint')}</p>
       ) : null}
@@ -199,7 +197,6 @@ export default function ContestVictimStart({ contestId, onStarted }) {
         }}
         pending={startAction.pending}
         batchResult={startAction.result}
-        error={startAction.error}
         onConfirm={start}
         selectedChallenges={candidates.selectedChallenges}
         challenges={candidates.selectedChallengeDetails}
