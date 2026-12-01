@@ -131,6 +131,7 @@ func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars,
 	for index, target := range targets {
 		exposedPort, ret := GetAvailableFrpsPort(frps.Host, portRange, target.Protocol)
 		if !ret.OK {
+			releaseFrpsEndpoints(endpoints)
 			return frpSidecars{}, ret
 		}
 		// TCP 目标经 nginx 转发,frpc 的连接才能带上 proxy_protocol。
@@ -159,6 +160,7 @@ func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars,
 	}
 	frpcConfigData, err := frpc.String()
 	if err != nil {
+		releaseFrpsEndpoints(endpoints)
 		return frpSidecars{}, model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", configName, err)
 	}
 	containers := []corev1.Container{{
@@ -232,6 +234,13 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 	if !ret.OK {
 		return victim, ret
 	}
+	// The reserved FRPS ports are released when the sidecar pod never comes up.
+	exposed := false
+	defer func() {
+		if !exposed {
+			releaseFrpsEndpoints(sidecars.Endpoints)
+		}
+	}()
 	log.Logger.Debugf("Creating frpc resources: victim_id=%d endpoints=%d", victim.ID, len(sidecars.Endpoints))
 	if config.Env.K8S.Capture.Enabled {
 		// The capture sidecar writes into the traffic directory, which has to
@@ -280,6 +289,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 	victim.Pods = append(victim.Pods, model.Pod{VictimID: victim.ID, Name: podName})
 	victim.Resources.FrpcPodNames = append([]string(nil), podName)
 	victim.ExposedEndpoints = sidecars.Endpoints
+	exposed = true
 	log.Logger.Debugf(
 		"Created frpc resources: victim_id=%d frpc_pods=%d exposed_endpoints=%d",
 		victim.ID, len(victim.Resources.FrpcPodNames), len(victim.ExposedEndpoints),
@@ -295,4 +305,20 @@ func GetAvailableFrpsPort(host string, portRange []int32, protocol string) (int3
 		return 0, ret
 	}
 	return port, model.SuccessRetVal()
+}
+
+// releaseFrpsEndpoints 释放已经预留的 FRPS 端口,返回每个端口的释放结果。
+func releaseFrpsEndpoints(endpoints model.Endpoints) []model.RetVal {
+	results := make([]model.RetVal, 0, len(endpoints))
+	for _, endpoint := range endpoints {
+		ret := redis.UnlockFrpsPort(endpoint.IP, endpoint.Port, endpoint.Protocol)
+		if !ret.OK {
+			log.Logger.Warningf(
+				"Failed to release FRPS reservation: host=%s port=%d protocol=%s reason=%v",
+				endpoint.IP, endpoint.Port, endpoint.Protocol, ret,
+			)
+		}
+		results = append(results, ret)
+	}
+	return results
 }

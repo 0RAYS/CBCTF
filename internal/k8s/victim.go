@@ -18,7 +18,6 @@ import (
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
-	"CBCTF/internal/redis"
 	"CBCTF/internal/utils"
 )
 
@@ -542,7 +541,25 @@ func StopVictim(ctx context.Context, victim model.Victim) model.RetVal {
 		"Deleting victim k8s resources: victim_id=%d team_id=%d challenge_id=%d exposed_endpoints=%d",
 		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.ExposedEndpoints),
 	)
-	batch := model.NewBatch(len(victim.Spec.NetworkPlan.Subnets) + len(victim.ExposedEndpoints))
+	batch := model.NewBatch(len(victim.Spec.NetworkPlan.Subnets) + len(victim.ExposedEndpoints) + 1)
+	ret := deleteVictimWorkloads(ctx, victim, batch)
+	// The reserved FRPS ports and the VPC outlive the workload tree, a failed
+	// cleanup must not block them for the rest of the contest.
+	releaseVictimResources(ctx, victim, batch)
+	result := batch.Result(ctx)
+	if !ret.OK {
+		return ret
+	}
+	if result.OK {
+		log.Logger.Debugf("Deleted victim k8s resources: victim_id=%d", victim.ID)
+	} else {
+		log.Logger.Warningf("Victim k8s cleanup incomplete: victim_id=%d error=%v", victim.ID, result)
+	}
+	return result
+}
+
+// deleteVictimWorkloads 删除靶机的工作负载与网段资源。
+func deleteVictimWorkloads(ctx context.Context, victim model.Victim, batch *model.BatchResult) model.RetVal {
 	// The workload tree goes first, the network tree stays until every
 	// workload (including FRP/capture sidecars) has disappeared.
 	if err := deleteVictimRoot(ctx, victim, "workloads"); err != nil {
@@ -567,26 +584,23 @@ func StopVictim(ctx context.Context, victim model.Victim) model.RetVal {
 	if batch.Failed > 0 {
 		return batch.Result(ctx)
 	}
-	if err := deleteVictimVPC(ctx, victim); err != nil {
-		return model.FailRetVal(i18n.K8S.VPC.DeleteError, "VPC", victim.Spec.NetworkPlan.Name, err)
-	}
-	for _, endpoint := range victim.ExposedEndpoints {
-		if ctx.Err() != nil {
-			return batch.Result(ctx)
-		}
-		ret := redis.UnlockFrpsPort(endpoint.IP, endpoint.Port, endpoint.Protocol)
-		if !ret.OK {
-			log.Logger.Warningf("Failed to release FRPS reservation: victim_id=%d host=%s port=%d protocol=%s reason=%v", victim.ID, endpoint.IP, endpoint.Port, endpoint.Protocol, ret)
-		}
-		batch.Record(fmt.Sprintf("%s:%d/%s", endpoint.IP, endpoint.Port, endpoint.Protocol), "release_frps_port", ret)
-	}
-	result := batch.Result(ctx)
-	if result.OK {
-		log.Logger.Debugf("Deleted victim k8s resources: victim_id=%d", victim.ID)
+	return model.SuccessRetVal()
+}
+
+// releaseVictimResources 释放靶机占用的 VPC 与 FRPS 端口。
+func releaseVictimResources(ctx context.Context, victim model.Victim, batch *model.BatchResult) {
+	if victim.Spec.NetworkPlan.Name == "" {
+		batch.Skip("", "no_vpc")
+	} else if err := deleteVictimVPC(ctx, victim); err != nil {
+		log.Logger.Warningf("Failed to delete victim VPC: victim_id=%d vpc=%s error=%v", victim.ID, victim.Spec.NetworkPlan.Name, err)
+		batch.Fail(victim.Spec.NetworkPlan.Name, "delete_vpc", model.FailRetVal(i18n.K8S.VPC.DeleteError, "VPC", victim.Spec.NetworkPlan.Name, err))
 	} else {
-		log.Logger.Warningf("Victim k8s cleanup incomplete: victim_id=%d error=%v", victim.ID, result)
+		batch.Success(victim.Spec.NetworkPlan.Name, "delete_vpc")
 	}
-	return result
+	released := releaseFrpsEndpoints(victim.ExposedEndpoints)
+	for index, endpoint := range victim.ExposedEndpoints {
+		batch.Record(fmt.Sprintf("%s:%d/%s", endpoint.IP, endpoint.Port, endpoint.Protocol), "release_frps_port", released[index])
+	}
 }
 
 func WaitVictimPodsDeleted(ctx context.Context, victim model.Victim) model.RetVal {
