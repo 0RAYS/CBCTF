@@ -77,7 +77,7 @@ func TestGeneratorCleanupRejectsForeignPod(t *testing.T) {
 		Labels:    map[string]string{"challenge_id": "9", "generator_id": "8", RoleLabel: GeneratorPodTag},
 	}
 	client := useFakePods(t, pod)
-	ret := StopGenerator(context.Background(), model.Generator{ID: 7, ChallengeID: 9, Name: pod.Name})
+	ret := StopGenerator(context.Background(), model.Generator{ID: 7, ChallengeID: 9, Name: pod.Name}, nil)
 	if ret.OK {
 		t.Fatal("foreign workload accepted")
 	}
@@ -97,7 +97,7 @@ func TestGeneratorCleanupRejectsMissingOwnerLabel(t *testing.T) {
 	}
 	client := useFakePods(t, pod)
 	generator := model.Generator{ID: 7, ChallengeID: 9, Name: pod.Name}
-	if ret := StopGenerator(context.Background(), generator); ret.OK {
+	if ret := StopGenerator(context.Background(), generator, nil); ret.OK {
 		t.Fatal("generator without owner label accepted for cleanup")
 	}
 	for _, action := range client.Actions() {

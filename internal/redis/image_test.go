@@ -69,26 +69,13 @@ func TestMergeImageDetectionDropsTheNodesTheRunDidNotSee(t *testing.T) {
 // The scopes and the operations keep their own logs, so the pages never show
 // the lines of another one.
 func TestImageLogKeysKeepTheScopesApart(t *testing.T) {
-	global := imageLogKey(model.ImageScopeGlobal, model.ImageOperationDetect)
-	contest := imageLogKey(model.ImageContestScope(7), model.ImageOperationDetect)
-	warmup := imageLogKey(model.ImageScopeGlobal, model.ImageOperationWarmup)
+	global := runLogKey(model.ImageScopeGlobal, model.ImageOperationDetect)
+	contest := runLogKey(model.ImageContestScope(7), model.ImageOperationDetect)
+	warmup := runLogKey(model.ImageScopeGlobal, model.ImageOperationWarmup)
 	if global == contest {
 		t.Fatalf("the contest scope shares the log of the global scope: %s", global)
 	}
 	if global == warmup {
 		t.Fatalf("the detection and the warmup share a log: %s", global)
-	}
-}
-
-func TestImageLogRunningEndsWithTheLastTask(t *testing.T) {
-	now := time.Now()
-	if imageLogRunning(0, now, now) {
-		t.Fatal("a log without a task is not running")
-	}
-	if !imageLogRunning(1, now, now) {
-		t.Fatal("a log with a task is running")
-	}
-	if imageLogRunning(1, now.Add(-imageLogStaleAfter-time.Minute), now) {
-		t.Fatal("a log that stopped reporting is not running")
 	}
 }

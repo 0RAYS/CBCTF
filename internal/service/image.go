@@ -127,7 +127,7 @@ func DetectImages(ctx context.Context, images []string, scope, source string) mo
 		batch.Skip("images", "no images")
 		return batch.Result(ctx)
 	}
-	if _, err := redis.StartImageLog(ctx, scope, model.ImageOperationDetect, source); err != nil {
+	if _, err := redis.StartRunLog(ctx, scope, model.ImageOperationDetect, source); err != nil {
 		log.Logger.Warningf("Failed to start the image detection log: error=%v", err)
 	}
 	if err := task.EnqueueImageDetect(images, scope); err != nil {
@@ -144,12 +144,12 @@ func LoadImageLogs(ctx context.Context, scope string) *model.ImageLogs {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	logs := &model.ImageLogs{}
-	detect, err := redis.LoadImageLog(ctx, scope, model.ImageOperationDetect)
+	detect, err := redis.LoadRunLog(ctx, scope, model.ImageOperationDetect)
 	if err != nil {
 		log.Logger.Warningf("Failed to load the image detection log: error=%v", err)
 	}
 	logs.Detect = detect
-	warmup, err := redis.LoadImageLog(ctx, scope, model.ImageOperationWarmup)
+	warmup, err := redis.LoadRunLog(ctx, scope, model.ImageOperationWarmup)
 	if err != nil {
 		log.Logger.Warningf("Failed to load the image warmup log: error=%v", err)
 	}
@@ -213,7 +213,7 @@ func PullContestImage(ctx context.Context, form dto.PullImageForm, scope string)
 	slices.Sort(names)
 	batch := model.NewBatch(len(names))
 	if len(names) > 0 {
-		if _, err := redis.StartImageLog(ctx, scope, model.ImageOperationWarmup, model.ImageSourceManual); err != nil {
+		if _, err := redis.StartRunLog(ctx, scope, model.ImageOperationWarmup, model.RunSourceManual); err != nil {
 			log.Logger.Warningf("Failed to start the image warmup log: error=%v", err)
 		}
 	}

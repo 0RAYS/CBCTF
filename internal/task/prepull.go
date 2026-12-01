@@ -65,7 +65,7 @@ func HandlePrepullTask(ctx context.Context, t *asynq.Task) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	progress := k8s.NewImageProgress(ctx, payload.Scope, model.ImageOperationWarmup)
+	progress := k8s.NewRunProgress(ctx, payload.Scope, model.ImageOperationWarmup)
 	progress.Track()
 	defer progress.Finish()
 	err = k8s.PrepullImages(ctx, payload.Images, payload.Nodes, payload.PullPolicy, progress)

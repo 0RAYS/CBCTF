@@ -87,7 +87,7 @@ func excludedNodeAffinity(excluded []string) *corev1.Affinity {
 // PrepullImages submits every node before observing completion, so a slow node
 // does not delay the others. ImageID, not the command exit status, proves a
 // successful pull: VM and distroless images need not contain echo or a shell.
-func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPolicy string, progress *ImageProgress) error {
+func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPolicy string, progress *RunProgress) error {
 	if len(images) == 0 {
 		return nil
 	}

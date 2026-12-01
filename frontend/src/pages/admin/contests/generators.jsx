@@ -7,6 +7,7 @@ import {
   startContestGenerators,
   stopContestGenerators,
 } from '@/api/admin/contest';
+import { getContestGeneratorRunLogs } from '@/api/admin/runLog';
 import GeneratorManagement from '@/components/features/Admin/generators/GeneratorManagement';
 
 export default function ContestGenerators() {
@@ -18,6 +19,8 @@ export default function ContestGenerators() {
     stop: (ids) => stopContestGenerators(contestId, ids),
     status: (id, signal) => getContestGeneratorStatus(contestId, id, signal),
     logs: (id, lines) => getContestGeneratorLogs(contestId, id, lines),
+    runLogs: (id) => getContestGeneratorRunLogs(contestId, id),
+    runLogRoute: 'GET /admin/contests/:contestID/generators/:generatorID/run-logs',
   };
 
   // key 随 contestId 变化重新挂载 GeneratorManagement

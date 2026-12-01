@@ -62,6 +62,15 @@ func (v Victim) IsRange() bool {
 	return v.Kind == VictimKindRange
 }
 
+// RunLogTarget 返回该实例的运行日志目标。
+// 后台测试实例没有队伍，它的日志按题目归档，实例停止后日志依然找得到。
+func (v Victim) RunLogTarget() string {
+	if !v.TeamID.Valid {
+		return TestVictimRunLogTarget(v.ChallengeID)
+	}
+	return VictimRunLogTarget(v.ID)
+}
+
 // Mode 返回实例的运行形态。实例独占 Kube-OVN 子网时是 vpc,其余共享一个 Pod 网络。
 func (v Victim) Mode() string {
 	if len(v.Spec.NetworkPlan.Subnets) > 0 {

@@ -16,6 +16,7 @@ import (
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 	"CBCTF/internal/prometheus"
+	"CBCTF/internal/redis"
 	"CBCTF/internal/service"
 	"CBCTF/internal/task"
 )
@@ -115,7 +116,13 @@ func closeUnCtrlVictimsTask() model.RetVal {
 			return batch.Result(ctx)
 		}
 		itemCtx, itemCancel := context.WithTimeout(ctx, 2*time.Minute)
-		ret := k8s.StopVictim(itemCtx, victim)
+		if _, err := redis.StartRunLog(itemCtx, victim.RunLogTarget(), model.RunOperationStop, model.RunSourceScheduled); err != nil {
+			log.Logger.Warningf("Failed to start the victim stop log: victim_id=%d error=%v", victim.ID, err)
+		}
+		progress := k8s.NewRunProgress(itemCtx, victim.RunLogTarget(), model.RunOperationStop)
+		progress.Track()
+		ret := k8s.StopVictim(itemCtx, victim, progress)
+		progress.Finish()
 		itemCancel()
 		if !ret.OK {
 			batch.Fail(fmt.Sprint(victim.ID), "cleanup", ret)

@@ -89,10 +89,14 @@ func peerRoutes(victim model.Victim, network string) []model.Route {
 }
 
 // StartVictim expects victim.Spec and workload pod records to be preloaded from DB.
-func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.RetVal) {
+func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress) (model.Victim, model.RetVal) {
 	log.Logger.Debugf(
 		"Creating victim k8s resources: victim_id=%d team_id=%d challenge_id=%d pods=%d vpc=%t frp=%t",
 		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.Pods), victim.Spec.NetworkPlan.Name != "", config.Env.K8S.Frp.On,
+	)
+	progress.Info(
+		"Creating the victim resources: %d pods, vpc=%t, frp=%t",
+		len(victim.Pods), victim.Spec.NetworkPlan.Name != "", victim.Spec.FrpEnabled,
 	)
 	// FRP without a frps server falls back to the plain exposure path, the
 	// system setting stays untouched.
@@ -101,6 +105,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 			"FRP is enabled but no frps server is configured, starting victim %d without FRP exposure",
 			victim.ID,
 		)
+		progress.Warn("FRP is enabled but no frps server is configured, the victim starts without the FRP exposure")
 		victim.Spec.FrpEnabled = false
 	}
 	labels := VictimLabels(victim, map[string]string{RoleLabel: VictimPodTag})
@@ -112,21 +117,27 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 			log.Logger.Warningf(
 				"Failed to prepare traffic directory for victim %d: %s", victim.ID, err,
 			)
+			progress.Warn("Failed to prepare the traffic directory: %v", err)
 		}
 	}
 	workloadCtx, ret := createVictimRoot(ctx, victim, "workloads")
 	if !ret.OK {
+		progress.Fail("Failed to create the workload root: %v", ret)
 		return victim, ret
 	}
 	networkCtx, ret := createVictimRoot(ctx, victim, "network")
 	if !ret.OK {
+		progress.Fail("Failed to create the network root: %v", ret)
 		return victim, ret
 	}
 
-	subnetMap, netAttachDefMap, endpoints, ret := createVictimNetworkResources(networkCtx, &victim, labels)
+	progress.Info("Creating the network resources")
+	subnetMap, netAttachDefMap, endpoints, ret := createVictimNetworkResources(networkCtx, &victim, labels, progress)
 	if !ret.OK {
+		progress.Fail("Failed to create the network resources: %v", ret)
 		return victim, ret
 	}
+	progress.Info("The network resources are created: %d subnets", len(subnetMap))
 	victim.Endpoints = endpoints
 	ctx = workloadCtx
 
@@ -136,6 +147,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 	for _, pod := range pods {
 		wg.Go(func() error {
 			ctx := wg.Context()
+			progress.Info("Pod %s: creating", pod.Name)
 			// In VPC mode each pod gets its own service label, so several
 			// NetworkPolicies can bind to different pods.
 			podLabels := make(map[string]string, len(labels)+1)
@@ -190,6 +202,7 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 				victim.Resources.UIDs[pod.Name] = string(vm.UID)
 				endpointsMutex.Unlock()
 				log.Logger.Debugf("Created victim vm: victim_id=%d vm=%s", victim.ID, pod.Name)
+				progress.Info("Pod %s: the virtual machine is created", pod.Name)
 				return nil
 			}
 			capture := captureContainer(victim, fmt.Sprintf("pod-%s.pcap", pod.Name))
@@ -318,11 +331,13 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 			}
 
 			log.Logger.Debugf("Created victim pod: victim_id=%d pod=%s", victim.ID, pod.Name)
+			progress.Info("Pod %s: created", pod.Name)
 			return nil
 		})
 	}
 
 	if err := wg.Wait(); err != nil {
+		progress.Fail("Failed to create the pods: %v", err)
 		return victim, model.FailRetVal(i18n.Common.UnknownError, "Victim", fmt.Sprintf("victim_id=%d", victim.ID), err)
 	}
 
@@ -333,10 +348,16 @@ func StartVictim(ctx context.Context, victim model.Victim) (model.Victim, model.
 	}
 	victim.ExposedEndpoints = append(model.Endpoints(nil), victim.Endpoints...)
 	if victim.Spec.FrpEnabled {
-		return AddFrpc(ctx, victim)
+		progress.Info("Setting up the FRP exposure")
+		frpVictim, ret := AddFrpc(ctx, victim)
+		if !ret.OK {
+			progress.Fail("Failed to set up the FRP exposure: %v", ret)
+			return frpVictim, ret
+		}
 	}
 
 	log.Logger.Debugf("Victim k8s resources created: victim_id=%d pods=%d endpoints=%d", victim.ID, len(victim.Resources.PodNames), len(victim.ExposedEndpoints))
+	progress.Info("The victim resources are created: %d pods, %d endpoints", len(victim.Resources.PodNames), len(victim.ExposedEndpoints))
 	return victim, model.SuccessRetVal()
 }
 
@@ -366,6 +387,7 @@ func createVictimNetworkResources(
 	ctx context.Context,
 	victim *model.Victim,
 	labels map[string]string,
+	progress *RunProgress,
 ) (map[string]*model.Subnet, map[string]*model.NetAttachDef, model.Endpoints, model.RetVal) {
 	subnetMap := make(map[string]*model.Subnet)
 	netAttachDefMap := make(map[string]*model.NetAttachDef)
@@ -477,6 +499,7 @@ func createVictimNetworkResources(
 		return subnetMap, netAttachDefMap, endpoints, model.SuccessRetVal()
 	}
 
+	progress.Info("VPC %s: creating", victim.Spec.NetworkPlan.Name)
 	vpc, ret := CreateVPC(ctx, CreateVPCOptions{
 		Name:   victim.Spec.NetworkPlan.Name,
 		Labels: labels,
@@ -525,6 +548,7 @@ func createVictimNetworkResources(
 				return ret.AsError()
 			}
 			log.Logger.Debugf("Created victim subnet: victim_id=%d subnet=%s", victim.ID, subnet.Name)
+			progress.Info("Subnet %s: created", subnet.Name)
 			return nil
 		})
 	}
@@ -536,38 +560,44 @@ func createVictimNetworkResources(
 	return subnetMap, netAttachDefMap, endpoints, model.SuccessRetVal()
 }
 
-func StopVictim(ctx context.Context, victim model.Victim) model.RetVal {
+func StopVictim(ctx context.Context, victim model.Victim, progress *RunProgress) model.RetVal {
 	log.Logger.Debugf(
 		"Deleting victim k8s resources: victim_id=%d team_id=%d challenge_id=%d exposed_endpoints=%d",
 		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.ExposedEndpoints),
 	)
+	progress.Info("Deleting the victim resources: %d pods, %d endpoints", len(victim.Pods), len(victim.ExposedEndpoints))
 	batch := model.NewBatch(len(victim.Spec.NetworkPlan.Subnets) + len(victim.ExposedEndpoints) + 1)
-	ret := deleteVictimWorkloads(ctx, victim, batch)
+	ret := deleteVictimWorkloads(ctx, victim, batch, progress)
 	// The reserved FRPS ports and the VPC outlive the workload tree, a failed
 	// cleanup must not block them for the rest of the contest.
-	releaseVictimResources(ctx, victim, batch)
+	releaseVictimResources(ctx, victim, batch, progress)
 	result := batch.Result(ctx)
 	if !ret.OK {
+		progress.Fail("Failed to delete the workloads: %v", ret)
 		return ret
 	}
 	if result.OK {
 		log.Logger.Debugf("Deleted victim k8s resources: victim_id=%d", victim.ID)
+		progress.Info("The victim resources are deleted")
 	} else {
 		log.Logger.Warningf("Victim k8s cleanup incomplete: victim_id=%d error=%v", victim.ID, result)
+		progress.Warn("The cleanup is incomplete: %d of %d steps failed", batch.Failed, batch.Requested)
 	}
 	return result
 }
 
 // deleteVictimWorkloads 删除靶机的工作负载与网段资源。
-func deleteVictimWorkloads(ctx context.Context, victim model.Victim, batch *model.BatchResult) model.RetVal {
+func deleteVictimWorkloads(ctx context.Context, victim model.Victim, batch *model.BatchResult, progress *RunProgress) model.RetVal {
 	// The workload tree goes first, the network tree stays until every
 	// workload (including FRP/capture sidecars) has disappeared.
 	if err := deleteVictimRoot(ctx, victim, "workloads"); err != nil {
 		return model.FailRetVal(i18n.K8S.Victim.DeleteError, "Victim", fmt.Sprintf("victim_id=%d", victim.ID), err)
 	}
+	progress.Info("Waiting for the pods to disappear")
 	if ret := WaitVictimPodsDeleted(ctx, victim); !ret.OK {
 		return ret
 	}
+	progress.Info("The pods are gone")
 	if err := deleteVictimRoot(ctx, victim, "network"); err != nil {
 		return model.FailRetVal(i18n.K8S.VictimNetwork.DeleteError, "VictimNetwork", fmt.Sprintf("victim_id=%d", victim.ID), err)
 	}
@@ -576,7 +606,12 @@ func deleteVictimWorkloads(ctx context.Context, victim model.Victim, batch *mode
 			return batch.Result(ctx)
 		}
 		if subnet != nil {
-			batch.Record(subnet.Name, "delete_subnet_ips", DeleteIPCollection(ctx, map[string]string{"ovn.kubernetes.io/subnet": subnet.Name}))
+			progress.Info("Subnet %s: deleting the allocated addresses", subnet.Name)
+			ret := DeleteIPCollection(ctx, map[string]string{"ovn.kubernetes.io/subnet": subnet.Name})
+			batch.Record(subnet.Name, "delete_subnet_ips", ret)
+			if !ret.OK {
+				progress.Fail("Subnet %s: failed to delete the allocated addresses: %v", subnet.Name, ret)
+			}
 		} else {
 			batch.Skip("", "no_subnet")
 		}
@@ -588,18 +623,26 @@ func deleteVictimWorkloads(ctx context.Context, victim model.Victim, batch *mode
 }
 
 // releaseVictimResources 释放靶机占用的 VPC 与 FRPS 端口。
-func releaseVictimResources(ctx context.Context, victim model.Victim, batch *model.BatchResult) {
+func releaseVictimResources(ctx context.Context, victim model.Victim, batch *model.BatchResult, progress *RunProgress) {
 	if victim.Spec.NetworkPlan.Name == "" {
 		batch.Skip("", "no_vpc")
 	} else if err := deleteVictimVPC(ctx, victim); err != nil {
 		log.Logger.Warningf("Failed to delete victim VPC: victim_id=%d vpc=%s error=%v", victim.ID, victim.Spec.NetworkPlan.Name, err)
 		batch.Fail(victim.Spec.NetworkPlan.Name, "delete_vpc", model.FailRetVal(i18n.K8S.VPC.DeleteError, "VPC", victim.Spec.NetworkPlan.Name, err))
+		progress.Fail("VPC %s: failed to delete: %v", victim.Spec.NetworkPlan.Name, err)
 	} else {
 		batch.Success(victim.Spec.NetworkPlan.Name, "delete_vpc")
+		progress.Info("VPC %s: deleted", victim.Spec.NetworkPlan.Name)
 	}
 	released := releaseFrpsEndpoints(victim.ExposedEndpoints)
 	for index, endpoint := range victim.ExposedEndpoints {
-		batch.Record(fmt.Sprintf("%s:%d/%s", endpoint.IP, endpoint.Port, endpoint.Protocol), "release_frps_port", released[index])
+		key := fmt.Sprintf("%s:%d/%s", endpoint.IP, endpoint.Port, endpoint.Protocol)
+		batch.Record(key, "release_frps_port", released[index])
+		if released[index].OK {
+			progress.Info("FRPS port %s: released", key)
+		} else {
+			progress.Fail("FRPS port %s: failed to release: %v", key, released[index])
+		}
 	}
 }
 

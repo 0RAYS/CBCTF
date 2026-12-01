@@ -3,6 +3,11 @@ import { motion } from 'motion/react';
 import { IconCheck, IconClipboard, IconLoader2 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import Button from '@/components/common/Button';
+import { getAdminChallengeTestRunLogs } from '@/api/admin/runLog';
+import RunLogPanel from '@/components/features/Admin/workloads/RunLogPanel';
+import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
+import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
+import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 import { copyableAddress } from '@/utils/address';
 import {
   isInstanceTransitioning,
@@ -16,10 +21,16 @@ const formatTimeLeft = (seconds) => {
   return [hours, minutes, secs].map((value) => String(value).padStart(2, '0')).join(':');
 };
 
-export default function TestInstancePanel({ testStatus, loading, timeLeft, start, stop }) {
+export default function TestInstancePanel({ testStatus, loading, timeLeft, challengeId, start, stop }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState({});
   const lifetime = useRef(null);
+  const canReadLogs = useRunLogAccess('GET /admin/challenges/:challengeID/test/run-logs');
+  const { logs, refresh } = useRunLogs({
+    fetchLogs: () => getAdminChallengeTestRunLogs(challengeId),
+    reloadKey: challengeId ?? '',
+    enabled: canReadLogs,
+  });
   useLayoutEffect(() => {
     const session = { active: true, timers: new Map() };
     lifetime.current = session;
@@ -91,7 +102,15 @@ export default function TestInstancePanel({ testStatus, loading, timeLeft, start
               )}
             </div>
             {running ? (
-              <Button variant="danger" size="sm" onClick={stop} disabled={loading.stopping || loading.status}>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  stop();
+                  refresh();
+                }}
+                disabled={loading.stopping || loading.status}
+              >
                 <span className="flex items-center gap-2">
                   {loading.stopping && <IconLoader2 size={16} className="animate-spin" aria-hidden="true" />}
                   {t(`admin.challenge.testModal.actions.${loading.stopping ? 'stopping' : 'stop'}`)}
@@ -101,7 +120,10 @@ export default function TestInstancePanel({ testStatus, loading, timeLeft, start
               <Button
                 variant="primary"
                 size="sm"
-                onClick={start}
+                onClick={() => {
+                  start();
+                  refresh();
+                }}
                 disabled={loading.starting || loading.stopping || loading.status || transitioning}
                 className={transitioning ? 'border-yellow-400 text-yellow-400' : ''}
               >
@@ -156,6 +178,17 @@ export default function TestInstancePanel({ testStatus, loading, timeLeft, start
             </div>
           )}
         </div>
+      )}
+      {canReadLogs && (
+        <RunLogPanel
+          title={t('admin.runLogs.title')}
+          subtitle={t('admin.runLogs.subtitle')}
+          tabs={[
+            { key: 'start', label: t('admin.runLogs.operations.start'), log: runLogByOperation(logs, 'start') },
+            { key: 'stop', label: t('admin.runLogs.operations.stop'), log: runLogByOperation(logs, 'stop') },
+          ]}
+          emptyText={t('admin.runLogs.empty')}
+        />
       )}
     </section>
   );

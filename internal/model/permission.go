@@ -134,6 +134,9 @@ const (
 	PermAdminImageLog        = "admin:image:log"
 	PermAdminContestImageLog = "admin:contest_image:log"
 
+	PermAdminRunLog        = "admin:runlog:read"
+	PermAdminContestRunLog = "admin:contest_runlog:read"
+
 	PermAdminVictimControl        = "admin:victim:control"
 	PermAdminContestVictimControl = "admin:contest_victim:control"
 
@@ -301,6 +304,7 @@ var RoutePermissions = map[string]string{
 	"GET /admin/challenges/:challengeID/test/attachment":       PermAdminChallengeTest,
 	"POST /admin/challenges/:challengeID/test/start":           PermAdminChallengeTest,
 	"POST /admin/challenges/:challengeID/test/stop":            PermAdminChallengeTest,
+	"GET /admin/challenges/:challengeID/test/run-logs":         PermAdminRunLog,
 
 	"GET /admin/victims":                            PermAdminVictimControl,
 	"DELETE /admin/victims":                         PermAdminVictimControl,
@@ -309,18 +313,24 @@ var RoutePermissions = map[string]string{
 	"GET /admin/victims/:victimID/traffic/analysis": PermAdminTrafficRead,
 	"GET /admin/victims/:victimID/pods":             PermAdminVictimControl,
 	"GET /admin/victims/:victimID/pods/logs":        PermAdminVictimControl,
+	"GET /admin/victims/:victimID/run-logs":         PermAdminRunLog,
 
-	"GET /admin/generators":                     PermAdminGeneratorControl,
-	"POST /admin/generators":                    PermAdminGeneratorControl,
-	"DELETE /admin/generators":                  PermAdminGeneratorControl,
-	"GET /admin/generators/:generatorID/logs":   PermAdminGeneratorControl,
-	"GET /admin/generators/:generatorID/status": PermAdminGeneratorControl,
+	"GET /admin/generators":                       PermAdminGeneratorControl,
+	"POST /admin/generators":                      PermAdminGeneratorControl,
+	"DELETE /admin/generators":                    PermAdminGeneratorControl,
+	"GET /admin/generators/:generatorID/logs":     PermAdminGeneratorControl,
+	"GET /admin/generators/:generatorID/status":   PermAdminGeneratorControl,
+	"GET /admin/generators/:generatorID/run-logs": PermAdminRunLog,
 
 	// /admin/images
 	"GET /admin/images":         PermAdminImagePull,
 	"GET /admin/images/logs":    PermAdminImageLog,
 	"POST /admin/images":        PermAdminImagePull,
 	"POST /admin/images/detect": PermAdminImageDetect,
+
+	// /admin/run-logs
+	"GET /admin/run-logs/victims":    PermAdminRunLog,
+	"GET /admin/run-logs/generators": PermAdminRunLog,
 
 	// /admin/contests
 	"GET /admin/contests":                                   PermAdminContestList,
@@ -387,13 +397,15 @@ var RoutePermissions = map[string]string{
 	"DELETE /admin/contests/:contestID/victims":                  PermAdminContestVictimControl,
 	"GET /admin/contests/:contestID/victims/:victimID/pods":      PermAdminContestVictimControl,
 	"GET /admin/contests/:contestID/victims/:victimID/pods/logs": PermAdminContestVictimControl,
+	"GET /admin/contests/:contestID/victims/:victimID/run-logs":  PermAdminContestRunLog,
 
 	// /admin/contests/:contestID/generators
-	"GET /admin/contests/:contestID/generators":                     PermAdminContestGeneratorControl,
-	"POST /admin/contests/:contestID/generators":                    PermAdminContestGeneratorControl,
-	"DELETE /admin/contests/:contestID/generators":                  PermAdminContestGeneratorControl,
-	"GET /admin/contests/:contestID/generators/:generatorID/logs":   PermAdminContestGeneratorControl,
-	"GET /admin/contests/:contestID/generators/:generatorID/status": PermAdminContestGeneratorControl,
+	"GET /admin/contests/:contestID/generators":                       PermAdminContestGeneratorControl,
+	"POST /admin/contests/:contestID/generators":                      PermAdminContestGeneratorControl,
+	"DELETE /admin/contests/:contestID/generators":                    PermAdminContestGeneratorControl,
+	"GET /admin/contests/:contestID/generators/:generatorID/logs":     PermAdminContestGeneratorControl,
+	"GET /admin/contests/:contestID/generators/:generatorID/status":   PermAdminContestGeneratorControl,
+	"GET /admin/contests/:contestID/generators/:generatorID/run-logs": PermAdminContestRunLog,
 
 	// /admin/files
 	"GET /admin/files":         PermAdminFileList,
@@ -414,6 +426,7 @@ var Permissions = []Permission{
 	{Name: PermAdminContestImageLog, Resource: "admin:contest_image", Operation: "log", Description: "查看比赛镜像检测与预热日志"},
 	{Name: PermAdminContestVictimControl, Resource: "admin:contest_victim", Operation: "control", Description: "控制比赛靶机"},
 	{Name: PermAdminContestGeneratorControl, Resource: "admin:contest_generator", Operation: "control", Description: "控制比赛生成器"},
+	{Name: PermAdminContestRunLog, Resource: "admin:contest_runlog", Operation: "read", Description: "查看比赛靶机与生成器的启停日志"},
 	{Name: PermAdminTrafficRead, Resource: "admin:traffic", Operation: "read", Description: "查看全局靶机流量"},
 	{Name: PermAdminContestTrafficRead, Resource: "admin:contest_traffic", Operation: "read", Description: "查看比赛靶机流量"},
 	{Name: PermSelfRead, Resource: "self", Operation: "read", Description: "查看自身信息"},
@@ -545,6 +558,8 @@ var Permissions = []Permission{
 	{Name: PermAdminImageDetect, Resource: "admin:image", Operation: "detect", Description: "检测节点镜像是否就绪"},
 
 	{Name: PermAdminImageLog, Resource: "admin:image", Operation: "log", Description: "查看镜像检测与预热日志"},
+
+	{Name: PermAdminRunLog, Resource: "admin:runlog", Operation: "read", Description: "查看靶机与生成器的启停日志"},
 
 	{Name: PermAdminVictimControl, Resource: "admin:victim", Operation: "control", Description: "控制靶机"},
 

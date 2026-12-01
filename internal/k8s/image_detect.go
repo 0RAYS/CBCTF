@@ -45,7 +45,7 @@ const (
 // already holds the image, so a started container proves presence and
 // ErrImageNeverPull proves absence. The probe never contacts a registry, so it
 // never changes the node.
-func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node, progress *ImageProgress) ([]model.NodeImageDetection, error) {
+func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node, progress *RunProgress) ([]model.NodeImageDetection, error) {
 	probes := make([]string, 0, len(images))
 	for _, image := range images {
 		if image = NormalizeImage(image); image != "" {

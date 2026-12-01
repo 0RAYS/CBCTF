@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Chip, EmptyState, Tabs } from '@/components/common';
-import { formatDetectionTime, formatLogTime } from '@/components/features/Admin/images/imageModel';
+import { formatLogDateTime, formatLogTime } from '@/components/features/Admin/workloads/runLogModel';
 
 const LEVEL_CLASSES = {
   info: 'text-neutral-300',
@@ -9,10 +9,10 @@ const LEVEL_CLASSES = {
   error: 'text-red-400',
 };
 
-function LogLines({ entries, language }) {
-  const { t } = useTranslation();
+// RunLogLines renders the lines of one run, the newest one first.
+export function RunLogLines({ entries = [], language, emptyText }) {
   if (entries.length === 0) {
-    return <div className="text-sm font-mono text-neutral-500">{t('admin.imagesPull.logs.noLines')}</div>;
+    return <div className="text-sm font-mono text-neutral-500">{emptyText}</div>;
   }
   return (
     <div className="max-h-80 overflow-y-auto pr-1">
@@ -28,23 +28,25 @@ function LogLines({ entries, language }) {
   );
 }
 
-export default function ImageRunLogs({ detectLog, warmupLog }) {
+// RunLogPanel shows the log of every operation of one target.
+export default function RunLogPanel({ title, subtitle, tabs = [], emptyText, className = '' }) {
   const { t, i18n } = useTranslation();
-  const [tab, setTab] = useState('detect');
-  const active = tab === 'detect' ? detectLog : warmupLog;
+  const [selected, setSelected] = useState(null);
+  const tab = selected && tabs.some((item) => item.key === selected) ? selected : tabs[0]?.key;
+  const active = tabs.find((item) => item.key === tab)?.log || null;
   const entries = active?.entries ? [...active.entries].reverse() : [];
 
   return (
-    <Card variant="default" padding="md" animate>
+    <Card variant="default" padding="md" className={className}>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
         <div>
-          <h2 className="text-lg font-mono text-neutral-50">{t('admin.imagesPull.logs.title')}</h2>
-          <p className="mt-2 text-sm font-mono text-neutral-400 leading-6">{t('admin.imagesPull.logs.subtitle')}</p>
+          <h2 className="text-lg font-mono text-neutral-50">{title}</h2>
+          {subtitle && <p className="mt-2 text-sm font-mono text-neutral-400 leading-6">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {active?.source === 'scheduled' && (
             <Chip
-              label={t('admin.imagesPull.logs.scheduled')}
+              label={t('admin.runLogs.scheduled')}
               variant="tag"
               size="sm"
               colorClass="border-neutral-300/30 text-neutral-300"
@@ -52,7 +54,7 @@ export default function ImageRunLogs({ detectLog, warmupLog }) {
           )}
           {active && (
             <Chip
-              label={active.running ? t('admin.imagesPull.logs.running') : t('admin.imagesPull.logs.finished')}
+              label={active.running ? t('admin.runLogs.running') : t('admin.runLogs.finished')}
               variant="tag"
               size="sm"
               colorClass={
@@ -62,24 +64,23 @@ export default function ImageRunLogs({ detectLog, warmupLog }) {
           )}
         </div>
       </div>
-      <Tabs
-        items={[
-          { key: 'detect', label: t('admin.imagesPull.logs.tabs.detect') },
-          { key: 'warmup', label: t('admin.imagesPull.logs.tabs.warmup') },
-        ]}
-        value={tab}
-        onChange={setTab}
-        variant="compact"
-        wrapperClassName="mb-4"
-      />
+      {tabs.length > 1 && (
+        <Tabs
+          items={tabs.map((item) => ({ key: item.key, label: item.label }))}
+          value={tab}
+          onChange={setSelected}
+          variant="compact"
+          wrapperClassName="mb-4"
+        />
+      )}
       {!active ? (
-        <EmptyState title={t('admin.imagesPull.logs.empty')} />
+        <EmptyState title={emptyText || t('admin.runLogs.empty')} />
       ) : (
         <>
           <div className="text-xs font-mono text-neutral-500 mb-2">
-            {t('admin.imagesPull.logs.startedAt', { time: formatDetectionTime(active.started_at, i18n.language) })}
+            {t('admin.runLogs.startedAt', { time: formatLogDateTime(active.started_at, i18n.language) })}
           </div>
-          <LogLines entries={entries} language={i18n.language} />
+          <RunLogLines entries={entries} language={i18n.language} emptyText={t('admin.runLogs.noLines')} />
         </>
       )}
     </Card>

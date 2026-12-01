@@ -30,7 +30,7 @@ const imageDigestFailureTTL = 5 * time.Minute
 // ImageFreshness reports for every node and image whether the node holds the
 // image the registry currently serves. A tag can point to a new image without
 // the node noticing, so the tag alone does not prove the node is up to date.
-func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, images []string, progress *ImageProgress) map[string]map[string]string {
+func ImageFreshness(ctx context.Context, nodes []model.NodeImageDetection, images []string, progress *RunProgress) map[string]map[string]string {
 	freshness := make(map[string]map[string]string, len(nodes))
 	if len(nodes) == 0 {
 		return freshness

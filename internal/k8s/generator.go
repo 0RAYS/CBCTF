@@ -41,7 +41,7 @@ func GeneratorLabels(generator model.Generator, tags ...map[string]string) map[s
 // StartGenerator creates the generator Pod; source decides the generator image
 // and the mount directory. A contest uses the contest challenge copy, test
 // mode the challenge library.
-func StartGenerator(ctx context.Context, source model.GeneratorSource, generator model.Generator) (*corev1.Pod, model.RetVal) {
+func StartGenerator(ctx context.Context, source model.GeneratorSource, generator model.Generator, progress *RunProgress) (*corev1.Pod, model.RetVal) {
 	var (
 		pod    *corev1.Pod
 		ret    model.RetVal
@@ -54,6 +54,7 @@ func StartGenerator(ctx context.Context, source model.GeneratorSource, generator
 		"Creating generator pod: generator_id=%d name=%s source_id=%d image=%s",
 		generator.ID, generator.Name, source.SourceID(), source.SourceImage(),
 	)
+	progress.Info("Creating the generator pod %s with the image %s", generator.Name, source.SourceImage())
 	pod, ret = CreatePod(ctx, CreatePodOptions{
 		Name:               generator.Name,
 		Labels:             labels,
@@ -110,19 +111,23 @@ func StartGenerator(ctx context.Context, source model.GeneratorSource, generator
 		},
 	})
 	if !ret.OK {
+		progress.Fail("Failed to create the generator pod: %v", ret)
 		return nil, ret
 	}
 	log.Logger.Debugf("Created generator pod: generator_id=%d name=%s source_id=%d", generator.ID, generator.Name, source.SourceID())
+	progress.Info("The generator pod %s is created", generator.Name)
 	return pod, model.SuccessRetVal()
 }
 
-func StopGenerator(ctx context.Context, generator model.Generator) model.RetVal {
+func StopGenerator(ctx context.Context, generator model.Generator, progress *RunProgress) model.RetVal {
 	log.Logger.Debugf(
 		"Deleting generator k8s resources: generator_id=%d name=%s challenge_id=%d",
 		generator.ID, generator.Name, generator.ChallengeID,
 	)
+	progress.Info("Deleting the generator resources of %s", generator.Name)
 	pod, ret := GetPod(ctx, generator.Name)
 	if !ret.OK && ret.Msg != i18n.K8S.Pod.NotFound {
+		progress.Fail("Failed to read the generator pod: %v", ret)
 		return ret
 	}
 	if ret.OK {
@@ -132,18 +137,23 @@ func StopGenerator(ctx context.Context, generator model.Generator) model.RetVal 
 		if !GeneratorOwnsPod(generator, pod) {
 			return model.FailRetVal(i18n.K8S.Pod.DeleteError, "Pod", generator.Name, errGeneratorNotOwned)
 		}
+		progress.Info("Waiting for the generator pod to disappear")
 		if ret := DeletePodAndWait(ctx, generator.Name, pod.UID); !ret.OK {
+			progress.Fail("Failed to delete the generator pod: %v", ret)
 			return ret
 		}
+		progress.Info("The generator pod is deleted")
 	}
 	labels := GeneratorLabels(generator, map[string]string{RoleLabel: GeneratorPodTag})
 	if ret := DeleteServiceCollection(ctx, labels); !ret.OK {
+		progress.Fail("Failed to delete the generator services: %v", ret)
 		return ret
 	}
 	log.Logger.Debugf(
 		"Deleted generator k8s resources: generator_id=%d name=%s challenge_id=%d",
 		generator.ID, generator.Name, generator.ChallengeID,
 	)
+	progress.Info("The generator resources are deleted")
 	return model.SuccessRetVal()
 }
 

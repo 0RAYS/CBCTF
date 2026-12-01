@@ -18,6 +18,7 @@ import (
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
+	"CBCTF/internal/redis"
 	"CBCTF/internal/task"
 	"CBCTF/internal/utils"
 	"CBCTF/internal/view"
@@ -355,6 +356,10 @@ func StartVictim(tx *gorm.DB, start VictimStart) model.RetVal {
 	if !ret.OK {
 		return ret
 	}
+	// The task reports the progress of the run in this log.
+	if _, err := redis.StartRunLog(tx.Statement.Context, victim.RunLogTarget(), model.RunOperationStart, model.RunSourceManual); err != nil {
+		log.Logger.Warningf("Failed to start the victim start log: victim_id=%d error=%v", victim.ID, err)
+	}
 	_, err := task.EnqueueStartVictimTask(victim)
 	if err != nil {
 		log.Logger.Warningf("Failed to enqueue start victim task: victim_id=%d user_id=%d team_id=%d challenge_id=%d error=%v", victim.ID, start.UserID, start.TeamID, start.ChallengeID, err)
@@ -444,6 +449,10 @@ func ForceStopVictim(tx *gorm.DB, victim model.Victim) model.RetVal {
 		return ret
 	}
 	victim.Status = model.TerminatingVictimStatus
+	// The task reports the progress of the run in this log.
+	if _, logErr := redis.StartRunLog(tx.Statement.Context, victim.RunLogTarget(), model.RunOperationStop, model.RunSourceManual); logErr != nil {
+		log.Logger.Warningf("Failed to start the victim stop log: victim_id=%d error=%v", victim.ID, logErr)
+	}
 	err := task.EnqueueStopVictimTask(victim)
 	if err != nil {
 		log.Logger.Warningf(

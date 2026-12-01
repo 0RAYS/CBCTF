@@ -1,15 +1,32 @@
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common';
 import PodDiagnostics from '@/components/features/Admin/workloads/PodDiagnostics';
+import RunLogPanel from '@/components/features/Admin/workloads/RunLogPanel';
+import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
+import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
+import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 import VictimAddressList from '@/components/features/Admin/victims/VictimAddressList';
 import VictimStatusBadge from '@/components/features/Admin/victims/VictimStatusBadge';
 import { victimMode, victimModeStyle } from '@/components/features/Admin/victims/victimMode';
 import useVictimPods from '@/components/features/Admin/victims/useVictimPods';
 
 /** 靶机详情对话框,展示单个靶机实例的归属、形态、状态、访问地址与 Kubernetes 资源状态。 */
-export default function VictimDetailDialog({ victim, onClose, loadPods, translationKey = 'admin.victims' }) {
+export default function VictimDetailDialog({
+  victim,
+  onClose,
+  loadPods,
+  loadRunLogs,
+  runLogRoute,
+  translationKey = 'admin.victims',
+}) {
   const { t, i18n } = useTranslation();
   const status = useVictimPods({ victim, loadPods, translationKey });
+  const canReadLogs = useRunLogAccess(runLogRoute);
+  const { logs } = useRunLogs({
+    fetchLogs: () => loadRunLogs?.(victim?.id),
+    reloadKey: victim?.id ?? '',
+    enabled: canReadLogs,
+  });
   if (!victim) return null;
 
   const mode = victimMode(victim);
@@ -59,6 +76,18 @@ export default function VictimDetailDialog({ victim, onClose, loadPods, translat
         </div>
 
         <PodDiagnostics {...status} />
+
+        {canReadLogs && (
+          <RunLogPanel
+            title={t('admin.runLogs.title')}
+            subtitle={t('admin.runLogs.subtitle')}
+            tabs={[
+              { key: 'start', label: t('admin.runLogs.operations.start'), log: runLogByOperation(logs, 'start') },
+              { key: 'stop', label: t('admin.runLogs.operations.stop'), log: runLogByOperation(logs, 'stop') },
+            ]}
+            emptyText={t('admin.runLogs.empty')}
+          />
+        )}
       </div>
     </Modal>
   );

@@ -56,7 +56,7 @@ func HandleImageDetectTask(ctx context.Context, t *asynq.Task) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 9*time.Minute)
 	defer cancel()
-	progress := k8s.NewImageProgress(ctx, payload.Scope, model.ImageOperationDetect)
+	progress := k8s.NewRunProgress(ctx, payload.Scope, model.ImageOperationDetect)
 	progress.Track()
 	defer progress.Finish()
 	nodes, ret := k8s.ListSchedulableNodes(ctx)

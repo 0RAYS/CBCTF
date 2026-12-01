@@ -96,7 +96,14 @@ export default function GeneratorManagement({ api }) {
         />
       )}
       {detailGenerator && (
-        <GeneratorDetailDialog generator={detailGenerator} onClose={() => setDetailGenerator(null)} text={text} t={t} />
+        <GeneratorDetailDialog
+          generator={detailGenerator}
+          onClose={() => setDetailGenerator(null)}
+          loadRunLogs={api.runLogs}
+          runLogRoute={api.runLogRoute}
+          text={text}
+          t={t}
+        />
       )}
     </div>
   );

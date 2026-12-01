@@ -1,9 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common';
+import RunLogPanel from '@/components/features/Admin/workloads/RunLogPanel';
+import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
+import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
+import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 
 /** 生成器详情对话框,展示单个生成器实例的镜像、题目归属与生成统计。 */
-export default function GeneratorDetailDialog({ generator, onClose, text, t }) {
+export default function GeneratorDetailDialog({ generator, onClose, loadRunLogs, runLogRoute, text, t }) {
   const { i18n } = useTranslation();
+  const canReadLogs = useRunLogAccess(runLogRoute);
+  const { logs } = useRunLogs({
+    fetchLogs: () => loadRunLogs?.(generator?.id),
+    reloadKey: generator?.id ?? '',
+    enabled: canReadLogs,
+  });
   if (!generator) return null;
 
   const formatTime = (value) => (value ? new Date(value).toLocaleString(i18n.language || 'en-US') : '-');
@@ -42,6 +52,18 @@ export default function GeneratorDetailDialog({ generator, onClose, text, t }) {
             </div>
           ))}
         </dl>
+
+        {canReadLogs && (
+          <RunLogPanel
+            title={t('admin.runLogs.title')}
+            subtitle={t('admin.runLogs.subtitle')}
+            tabs={[
+              { key: 'start', label: t('admin.runLogs.operations.start'), log: runLogByOperation(logs, 'start') },
+              { key: 'stop', label: t('admin.runLogs.operations.stop'), log: runLogByOperation(logs, 'stop') },
+            ]}
+            emptyText={t('admin.runLogs.empty')}
+          />
+        )}
       </div>
     </Modal>
   );

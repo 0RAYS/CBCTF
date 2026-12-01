@@ -36,6 +36,9 @@ func HandleStartGeneratorTask(ctx context.Context, t *asynq.Task) error {
 	if err != nil {
 		return err
 	}
+	progress := k8s.NewRunProgress(ctx, payload.Generator.RunLogTarget(), model.RunOperationStart)
+	progress.Track()
+	defer progress.Finish()
 	return db.WithWorkloadLock(ctx, db.WorkloadLockDB, "generator", payload.Generator.ID, func() error {
 		cleanupQueued := false
 		claimed := false
@@ -62,7 +65,7 @@ func HandleStartGeneratorTask(ctx context.Context, t *asynq.Task) error {
 			generator = currentGenerator
 			startCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 			log.Logger.Infof("Starting generator provisioning: generator_id=%d name=%s source_id=%d", generator.ID, generator.Name, source.SourceID())
-			_, ret = k8s.StartGenerator(startCtx, source, generator)
+			_, ret = k8s.StartGenerator(startCtx, source, generator, progress)
 			cancel()
 			if !ret.OK {
 				prometheus.RecordK8sOperationError("start_generator")
@@ -93,13 +96,20 @@ func HandleStartGeneratorTask(ctx context.Context, t *asynq.Task) error {
 		if err != nil && claimed && !cleanupQueued {
 			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 			defer cancel()
+			// The cleanup is a run of its own, its log starts here.
+			if _, logErr := redis.StartRunLog(cleanupCtx, payload.Generator.RunLogTarget(), model.RunOperationStop, model.RunSourceManual); logErr != nil {
+				log.Logger.Warningf("Failed to start the generator stop log: generator_id=%d error=%v", payload.Generator.ID, logErr)
+			}
+			stopProgress := k8s.NewRunProgress(cleanupCtx, payload.Generator.RunLogTarget(), model.RunOperationStop)
+			stopProgress.Track()
+			defer stopProgress.Finish()
 			repo := db.InitGeneratorRepo(db.TaskDB.WithContext(cleanupCtx))
 			for _, status := range []string{model.PendingGeneratorStatus, model.RunningGeneratorStatus} {
 				_ = repo.UpdateIfStatus(payload.Generator.ID, status, db.UpdateGeneratorOptions{Status: new(model.TerminatingGeneratorStatus)})
 			}
 			if enqueueErr := EnqueueStopGeneratorTask(payload.Generator); enqueueErr != nil {
 				_ = redis.UnregisterGenerator(cleanupCtx, payload.Generator)
-				ret := k8s.StopGenerator(cleanupCtx, payload.Generator)
+				ret := k8s.StopGenerator(cleanupCtx, payload.Generator, stopProgress)
 				if ret.OK {
 					_ = repo.Delete(payload.Generator.ID)
 				}
@@ -124,6 +134,9 @@ func HandleStopGeneratorTask(ctx context.Context, t *asynq.Task) error {
 	if err != nil {
 		return err
 	}
+	progress := k8s.NewRunProgress(ctx, payload.Generator.RunLogTarget(), model.RunOperationStop)
+	progress.Track()
+	defer progress.Finish()
 	return db.WithWorkloadLock(ctx, db.WorkloadLockDB, "generator", payload.Generator.ID, func() error {
 		generatorRepo := db.InitGeneratorRepo(db.TaskDB.WithContext(ctx))
 		generator, ret := generatorRepo.GetByID(payload.Generator.ID)
@@ -141,7 +154,7 @@ func HandleStopGeneratorTask(ctx context.Context, t *asynq.Task) error {
 		}
 		unregisterCancel()
 		stopCtx, cancel := context.WithTimeout(ctx, time.Minute)
-		ret = k8s.StopGenerator(stopCtx, generator)
+		ret = k8s.StopGenerator(stopCtx, generator, progress)
 		cancel()
 		if !ret.OK {
 			prometheus.RecordK8sOperationError("stop_generator")

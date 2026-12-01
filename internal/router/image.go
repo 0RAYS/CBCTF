@@ -123,7 +123,7 @@ func DetectImages(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	ret = service.DetectImages(ctx.Request.Context(), targetImages, model.ImageScopeGlobal, model.ImageSourceManual)
+	ret = service.DetectImages(ctx.Request.Context(), targetImages, model.ImageScopeGlobal, model.RunSourceManual)
 	ctx.Set(middleware.CTXEventTypeKey, model.DetectImageEventType)
 	ctx.Set(middleware.CTXEventSuccessKey, ret.OK)
 	resp.JSON(ctx, ret)
@@ -137,7 +137,7 @@ func DetectContestImages(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	ret = service.DetectImages(ctx.Request.Context(), targetImages, model.ImageContestScope(contest.ID), model.ImageSourceManual)
+	ret = service.DetectImages(ctx.Request.Context(), targetImages, model.ImageContestScope(contest.ID), model.RunSourceManual)
 	ctx.Set(middleware.CTXEventTypeKey, model.DetectImageEventType)
 	ctx.Set(middleware.CTXEventSuccessKey, ret.OK)
 	resp.JSON(ctx, ret)

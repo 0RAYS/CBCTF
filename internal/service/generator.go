@@ -71,6 +71,10 @@ func StartGenerators(tx *gorm.DB, contestID uint, form dto.StartGeneratorsForm) 
 			}
 			continue
 		}
+		// The task reports the progress of the run in this log.
+		if _, err := redis.StartRunLog(tx.Statement.Context, generator.RunLogTarget(), model.RunOperationStart, model.RunSourceManual); err != nil {
+			log.Logger.Warningf("Failed to start the generator start log: generator_id=%d error=%v", generator.ID, err)
+		}
 		if _, err := task.EnqueueStartGeneratorTask(source, generator); err != nil {
 			batch.Fail(fmt.Sprintf("%s/generator:%d", key, generator.ID), "enqueue", model.FailRetVal(i18n.Task.EnqueueError, "Generator", fmt.Sprintf("generator_id=%d", generator.ID), err))
 			log.Logger.Warningf("Failed to enqueue start generator task: generator_id=%d name=%s source_id=%d error=%v", generator.ID, generator.Name, source.SourceID(), err)
@@ -120,6 +124,10 @@ func StopGenerator(tx *gorm.DB, generator model.Generator) model.RetVal {
 	if err := unregisterGenerator(generator); err != nil {
 		log.Logger.Warningf("Failed to unregister generator before stop: generator_id=%d name=%s error=%v", generator.ID, generator.Name, err)
 	}
+	// The task reports the progress of the run in this log.
+	if _, logErr := redis.StartRunLog(tx.Statement.Context, generator.RunLogTarget(), model.RunOperationStop, model.RunSourceManual); logErr != nil {
+		log.Logger.Warningf("Failed to start the generator stop log: generator_id=%d error=%v", generator.ID, logErr)
+	}
 	err := task.EnqueueStopGeneratorTask(generator)
 	if err != nil {
 		log.Logger.Warningf("Failed to enqueue stop generator task: generator_id=%d name=%s challenge_id=%d error=%v", generator.ID, generator.Name, generator.ChallengeID, err)
@@ -158,7 +166,13 @@ func stopGeneratorResources(tx *gorm.DB, options db.GetOptions) model.RetVal {
 			steps.Success(key, "unregister")
 		}
 		ctx, cancel := context.WithTimeout(tx.Statement.Context, time.Minute)
-		ret = k8s.StopGenerator(ctx, generator)
+		if _, err := redis.StartRunLog(ctx, generator.RunLogTarget(), model.RunOperationStop, model.RunSourceManual); err != nil {
+			log.Logger.Warningf("Failed to start the generator stop log: generator_id=%d error=%v", generator.ID, err)
+		}
+		progress := k8s.NewRunProgress(ctx, generator.RunLogTarget(), model.RunOperationStop)
+		progress.Track()
+		ret = k8s.StopGenerator(ctx, generator, progress)
+		progress.Finish()
 		cancel()
 		steps.Record(key, "stop_resources", ret)
 		batch.Record(key, "cleanup", steps.Result(tx.Statement.Context))

@@ -14,6 +14,7 @@ import (
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 	"CBCTF/internal/prometheus"
+	"CBCTF/internal/redis"
 )
 
 const (
@@ -39,6 +40,9 @@ func HandleStartVictimTask(ctx context.Context, t *asynq.Task) error {
 	if err != nil {
 		return err
 	}
+	progress := k8s.NewRunProgress(ctx, payload.Victim.RunLogTarget(), model.RunOperationStart)
+	progress.Track()
+	defer progress.Finish()
 	return db.WithWorkloadLock(ctx, db.WorkloadLockDB, "victim", payload.Victim.ID, func() error {
 		victim := payload.Victim
 		log.Logger.Debugf(
@@ -50,6 +54,13 @@ func HandleStartVictimTask(ctx context.Context, t *asynq.Task) error {
 		cleanupFailedStart := func(reason error) error {
 			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 			defer cancel()
+			// The cleanup is a run of its own, its log starts here.
+			if _, err := redis.StartRunLog(cleanupCtx, victim.RunLogTarget(), model.RunOperationStop, model.RunSourceManual); err != nil {
+				log.Logger.Warningf("Failed to start the victim stop log: victim_id=%d error=%v", victim.ID, err)
+			}
+			stopProgress := k8s.NewRunProgress(cleanupCtx, victim.RunLogTarget(), model.RunOperationStop)
+			stopProgress.Track()
+			defer stopProgress.Finish()
 			victimRepo := db.InitVictimRepo(db.TaskDB.WithContext(cleanupCtx))
 			// The stop worker shares our lock; persist partial allocation even if a
 			// stop request already changed status while Kubernetes was provisioning.
@@ -73,7 +84,7 @@ func HandleStartVictimTask(ctx context.Context, t *asynq.Task) error {
 				log.Logger.Warningf("Failed to enqueue victim cleanup after start failure: victim_id=%d error=%v", victim.ID, enqueueErr)
 			}
 
-			ret := k8s.StopVictim(cleanupCtx, victim)
+			ret := k8s.StopVictim(cleanupCtx, victim, stopProgress)
 			if !ret.OK {
 				prometheus.RecordK8sOperationError("stop_victim")
 				return fmt.Errorf("%w; cleanup enqueue failed and synchronous cleanup failed: %v", reason, ret)
@@ -120,7 +131,7 @@ func HandleStartVictimTask(ctx context.Context, t *asynq.Task) error {
 				"Starting victim provisioning: victim_id=%d user_id=%d team_id=%d challenge_id=%d",
 				victim.ID, victim.UserID.V, victim.TeamID.V, victim.ChallengeID,
 			)
-			victim, ret = k8s.StartVictim(ctx, victim)
+			victim, ret = k8s.StartVictim(ctx, victim, progress)
 			if !ret.OK {
 				prometheus.RecordK8sOperationError("start_victim")
 				return taskResourceError("start victim failed", ret)
@@ -201,6 +212,9 @@ func HandleStopVictimTask(ctx context.Context, t *asynq.Task) error {
 	if err != nil {
 		return err
 	}
+	progress := k8s.NewRunProgress(ctx, payload.Victim.RunLogTarget(), model.RunOperationStop)
+	progress.Track()
+	defer progress.Finish()
 	return db.WithWorkloadLock(ctx, db.WorkloadLockDB, "victim", payload.Victim.ID, func() error {
 		victimRepo := db.InitVictimRepo(db.TaskDB.WithContext(ctx))
 		victim, ret := victimRepo.GetByID(payload.Victim.ID, db.GetOptions{Preloads: map[string]db.GetOptions{"Pods": {}}})
@@ -217,7 +231,7 @@ func HandleStopVictimTask(ctx context.Context, t *asynq.Task) error {
 			victim.Pods = payload.Victim.Pods
 		}
 		log.Logger.Infof("Stopping victim: victim_id=%d user_id=%d team_id=%d challenge_id=%d", victim.ID, victim.UserID.V, victim.TeamID.V, victim.ChallengeID)
-		ret = k8s.StopVictim(ctx, victim)
+		ret = k8s.StopVictim(ctx, victim, progress)
 		if !ret.OK {
 			prometheus.RecordK8sOperationError("stop_victim")
 			prometheus.RecordVictimTransition("stop", false)

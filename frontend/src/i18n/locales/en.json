@@ -2661,12 +2661,26 @@
           "detect": "Detection",
           "warmup": "Warmup"
         },
-        "running": "Running",
-        "finished": "Finished",
-        "scheduled": "Scheduled",
-        "startedAt": "Started at {{time}}",
-        "noLines": "No log line yet",
         "empty": "No detection or warmup has run yet"
+      }
+    },
+    "runLogs": {
+      "title": "Run Logs",
+      "subtitle": "Progress of the last start and stop of this instance. The platform keeps the logs of the victims, the test instances and the generators.",
+      "operations": {
+        "start": "Start",
+        "stop": "Stop"
+      },
+      "running": "Running",
+      "finished": "Finished",
+      "scheduled": "Scheduled",
+      "startedAt": "Started at {{time}}",
+      "noLines": "No log line yet",
+      "empty": "No run has been logged yet",
+      "recent": {
+        "title": "Recent runs",
+        "subtitle": "The latest runs. The log of an instance stays readable after the instance is gone.",
+        "empty": "No run has been logged yet"
       }
     }
   },

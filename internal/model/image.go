@@ -9,7 +9,7 @@ import (
 // global image management, every contest scope belongs to one contest, so the
 // pages show their own logs.
 const (
-	ImageScopeGlobal = "global"
+	ImageScopeGlobal = "images:global"
 )
 
 // The operations of the image management that report their progress.
@@ -18,46 +18,15 @@ const (
 	ImageOperationWarmup = "warmup"
 )
 
-// The sources of an image operation.
-const (
-	ImageSourceManual    = "manual"
-	ImageSourceScheduled = "scheduled"
-)
-
-// The levels of an image log entry.
-const (
-	ImageLogLevelInfo  = "info"
-	ImageLogLevelWarn  = "warn"
-	ImageLogLevelError = "error"
-)
-
 // ImageContestScope returns the scope of one contest.
 func ImageContestScope(contestID uint) string {
-	return fmt.Sprintf("contest:%d", contestID)
-}
-
-// ImageLogEntry is one progress line of an image operation.
-type ImageLogEntry struct {
-	Time    time.Time `json:"time"`
-	Level   string    `json:"level"`
-	Message string    `json:"message"`
+	return fmt.Sprintf("images:contest:%d", contestID)
 }
 
 // ImageLogs holds the latest log of every image operation of one scope.
 type ImageLogs struct {
-	Detect *ImageRunLog `json:"detect,omitempty"`
-	Warmup *ImageRunLog `json:"warmup,omitempty"`
-}
-
-// ImageRunLog is the log of the latest operation of one scope.
-type ImageRunLog struct {
-	ID        string          `json:"id"`
-	Scope     string          `json:"scope"`
-	Operation string          `json:"operation"`
-	Source    string          `json:"source"`
-	StartedAt time.Time       `json:"started_at"`
-	Running   bool            `json:"running"`
-	Entries   []ImageLogEntry `json:"entries"`
+	Detect *RunLog `json:"detect,omitempty"`
+	Warmup *RunLog `json:"warmup,omitempty"`
 }
 
 // NodeImageDetection is what one detection run found on one node.

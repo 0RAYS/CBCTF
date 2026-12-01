@@ -43,6 +43,7 @@ export default function useTestSession(challengeId) {
 
   return {
     ...state,
+    challengeId,
     timeLeft,
     start: () => sessionRef.current?.start(),
     stop: () => sessionRef.current?.stop(),

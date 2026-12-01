@@ -320,6 +320,7 @@ func Init() *gin.Engine {
 			adminChallengeTest := adminChallenge.Group("/test")
 			{
 				adminChallengeTest.GET("", GetTestChallengeStatus)
+				adminChallengeTest.GET("/run-logs", GetChallengeTestRunLogs)
 				adminChallengeTest.GET("/attachment",
 					middleware.RateLimit("download_attachment", 10, time.Minute),
 					middleware.SetAttachmentFile(true), DownloadFile(model.DownloadAttachmentEventType),
@@ -346,6 +347,7 @@ func Init() *gin.Engine {
 				}
 				adminVictim.GET("/pods", GetVictimPods)
 				adminVictim.GET("/pods/logs", GetVictimPodLogs)
+				adminVictim.GET("/run-logs", GetVictimRunLogs)
 			}
 		}
 
@@ -356,6 +358,7 @@ func Init() *gin.Engine {
 			adminGenerator.DELETE("", StopGenerator)
 			adminGenerator.GET("/:generatorID/logs", middleware.SetGenerator, GetGeneratorLogs)
 			adminGenerator.GET("/:generatorID/status", middleware.SetGenerator, GetGeneratorStatus)
+			adminGenerator.GET("/:generatorID/run-logs", middleware.SetGenerator, GetGeneratorRunLogs)
 		}
 
 		adminImages := admin.Group("/images")
@@ -365,6 +368,9 @@ func Init() *gin.Engine {
 			adminImages.POST("", middleware.RateLimit("warmup_images", 1, time.Minute), PullImages)
 			adminImages.POST("/detect", middleware.RateLimit("detect_images", 1, time.Minute), DetectImages)
 		}
+
+		admin.GET("/run-logs/victims", GetVictimRuns)
+		admin.GET("/run-logs/generators", GetGeneratorRuns)
 
 		admin.GET("/contests", GetContests)
 		admin.POST("/contests", CreateContest)
@@ -454,6 +460,7 @@ func Init() *gin.Engine {
 				{
 					adminContestVictim.GET("/pods", GetVictimPods)
 					adminContestVictim.GET("/pods/logs", GetVictimPodLogs)
+					adminContestVictim.GET("/run-logs", GetVictimRunLogs)
 				}
 			}
 
@@ -464,6 +471,7 @@ func Init() *gin.Engine {
 				adminContestGenerator.DELETE("", StopGenerator)
 				adminContestGenerator.GET("/:generatorID/logs", middleware.SetGenerator, GetGeneratorLogs)
 				adminContestGenerator.GET("/:generatorID/status", middleware.SetGenerator, GetGeneratorStatus)
+				adminContestGenerator.GET("/:generatorID/run-logs", middleware.SetGenerator, GetGeneratorRunLogs)
 			}
 		}
 

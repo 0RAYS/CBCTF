@@ -132,6 +132,8 @@ export default function VictimInventory({ scope, renderQuickActions }) {
         victim={detailVictim}
         onClose={() => setDetailVictim(null)}
         loadPods={scope.loadPods}
+        loadRunLogs={scope.loadRunLogs}
+        runLogRoute={scope.runLogRoute}
         translationKey={translationKey}
       />
     </div>

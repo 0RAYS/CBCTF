@@ -18,7 +18,6 @@ import {
     buildTargets,
     completedImageTargetKeys,
     coverageCounts,
-    formatDetectionTime,
     hasImageTag,
     imageCoverage,
     IMAGE_COVERAGE_MISSING,
@@ -38,6 +37,13 @@ import {
     unconfirmedTargetKeys,
     updatableTargetKeys,
 } from '@/components/features/Admin/images/imageModel.js';
+import {
+    formatLogDateTime,
+    formatLogTime,
+    normalizeRunLog,
+    normalizeRunLogs,
+    runLogByOperation,
+} from '@/components/features/Admin/workloads/runLogModel.js';
 
 test('partial warmup clears only submitted images on successfully queued nodes', () => {
     const targets = buildTargets(['node-a', 'node-b', 'node-c'], ['app:v1', 'sidecar:v1']);
@@ -271,9 +277,9 @@ test('a detection result carries its time and the per node answers', () => {
 });
 
 test('the detection time is rendered for the last result only', () => {
-  assert.equal(formatDetectionTime('', 'en'), '');
-  assert.equal(formatDetectionTime('not-a-date', 'en'), 'not-a-date');
-  assert.notEqual(formatDetectionTime('2026-01-02T03:04:05Z', 'en'), '');
+  assert.equal(formatLogDateTime('', 'en'), '');
+  assert.equal(formatLogDateTime('not-a-date', 'en'), 'not-a-date');
+  assert.notEqual(formatLogDateTime('2026-01-02T03:04:05Z', 'en'), '');
 });
 
 test('every node is selected by default and only explicit deselections are kept', () => {
@@ -343,4 +349,29 @@ test('a scope without an operation has no log', () => {
   assert.equal(logs.detect, null);
   assert.equal(logs.warmup, null);
   assert.deepEqual(normalizeImageLogs(undefined), { detect: null, warmup: null });
+});
+
+test('the run logs keep their operation and their lines apart', () => {
+  const logs = normalizeRunLogs({
+    logs: [
+      { id: 'run-1', target: 'victim:12', kind: 'victim', operation: 'start', running: true, entries: [{ time: '2026-01-02T03:04:05Z', level: 'info', message: 'creating' }] },
+      { id: 'run-2', target: 'victim:12', kind: 'victim', operation: 'stop', running: false, entries: null },
+    ],
+  });
+  assert.equal(logs.length, 2);
+  assert.equal(runLogByOperation(logs, 'start').id, 'run-1');
+  assert.equal(runLogByOperation(logs, 'stop').entries.length, 0);
+  assert.equal(runLogByOperation(logs, 'detect'), null);
+});
+
+test('a response without run logs keeps no log', () => {
+  assert.deepEqual(normalizeRunLogs(undefined), []);
+  assert.deepEqual(normalizeRunLogs({ logs: null }), []);
+  assert.equal(normalizeRunLog(undefined), null);
+});
+
+test('the time of a log line is rendered for both languages', () => {
+  assert.equal(formatLogTime('', 'en'), '');
+  assert.equal(formatLogTime('not-a-date', 'en'), 'not-a-date');
+  assert.notEqual(formatLogTime('2026-01-02T03:04:05Z', 'en'), '');
 });

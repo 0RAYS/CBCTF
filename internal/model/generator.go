@@ -38,3 +38,8 @@ func (g Generator) Target() GeneratorTarget {
 		ChallengeID: g.ChallengeID,
 	}
 }
+
+// RunLogTarget 返回该生成器实例的运行日志目标。
+func (g Generator) RunLogTarget() string {
+	return GeneratorRunLogTarget(g.ID)
+}
