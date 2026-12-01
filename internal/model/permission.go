@@ -79,6 +79,7 @@ const (
 
 	PermAdminCronJobUpdate = "admin:cronjob:update"
 	PermAdminCronJobList   = "admin:cronjob:list"
+	PermAdminCronJobRun    = "admin:cronjob:run"
 
 	PermAdminWebhookCreate = "admin:webhook:create"
 	PermAdminWebhookRead   = "admin:webhook:read"
@@ -266,6 +267,7 @@ var RoutePermissions = map[string]string{
 	"GET /admin/cronjobs":            PermAdminCronJobList,
 	"GET /admin/cronjobs/:cronJobID": PermAdminCronJobList,
 	"PUT /admin/cronjobs/:cronJobID": PermAdminCronJobUpdate,
+	"POST /admin/cronjobs/:cronJobID/run": PermAdminCronJobRun,
 
 	// /admin/webhook
 	"GET /admin/webhook":                    PermAdminWebhookList,
@@ -486,6 +488,7 @@ var Permissions = []Permission{
 
 	{Name: PermAdminCronJobUpdate, Resource: "admin:cronjob", Operation: "update", Description: "更新 Cron 任务"},
 	{Name: PermAdminCronJobList, Resource: "admin:cronjob", Operation: "list", Description: "查看 Cron 任务列表"},
+	{Name: PermAdminCronJobRun, Resource: "admin:cronjob", Operation: "run", Description: "立即执行 Cron 任务"},
 
 	{Name: PermAdminWebhookCreate, Resource: "admin:webhook", Operation: "create", Description: "创建 Webhook"},
 	{Name: PermAdminWebhookRead, Resource: "admin:webhook", Operation: "read", Description: "查看 Webhook 详情"},

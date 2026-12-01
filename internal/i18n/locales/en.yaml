@@ -246,6 +246,7 @@ db:
 cron:
   notRegistered: "Scheduled task is not registered: {{.Target}}"
   invalidSchedule: "Invalid schedule for scheduled task {{.Target}}: {{.Error}}"
+  alreadyRunning: "Scheduled task {{.Target}} is already running"
   postgresPoolError: "Failed to get PostgreSQL connection pool: {{.Error}}"
   postgresConnError: "Failed to get PostgreSQL connection: {{.Error}}"
   postgresLockError: "Failed to acquire PostgreSQL index rebuild lock: {{.Error}}"

@@ -275,6 +275,7 @@ func Init() *gin.Engine {
 		{
 			adminCronJob.GET("", GetCronJob)
 			adminCronJob.PUT("", UpdateCronJob)
+			adminCronJob.POST("/run", RunCronJob)
 		}
 
 		admin.GET("/webhook", GetWebhooks)

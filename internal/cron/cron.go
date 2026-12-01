@@ -22,6 +22,8 @@ type taskDefinition struct {
 var (
 	c           *cron.Cron
 	taskEntries sync.Map
+	runningJobs sync.Map
+	manualRuns  sync.WaitGroup
 	taskMap     = map[string]taskDefinition{
 		model.WarmChallengeImagesCronJob:  {name: model.WarmChallengeImagesCronJob, run: warmChallengeImagesTask},
 		model.CloseTimeoutVictimsCronJob:  {name: model.CloseTimeoutVictimsCronJob, run: closeTimeoutVictimsTask},
@@ -65,32 +67,72 @@ func cronLogAttrs(attr map[string]any) map[string]any {
 	return extra
 }
 
+// acquire marks a task as running and reports whether the caller owns the run.
+func acquire(name string) bool {
+	_, loaded := runningJobs.LoadOrStore(name, struct{}{})
+	return !loaded
+}
+
+// IsRunning reports whether the task is executing right now.
+func IsRunning(name string) bool {
+	_, ok := runningJobs.Load(name)
+	return ok
+}
+
 func exec(name string, task func() model.RetVal) func() {
 	return func() {
-		start := time.Now()
-		result := task()
-		duration := time.Since(start).Seconds()
-		prometheus.RecordCronJob(name, duration, result.OK)
-		if !result.OK {
-			details, marshalErr := json.Marshal(result.Data)
-			if marshalErr != nil {
-				details = []byte("unavailable")
-			}
-			log.Logger.Warningf("%s failed: %v attributes=%v details=%s, processing time: %s", name, result, cronLogAttrs(result.Attr), details, time.Duration(duration*float64(time.Second)))
-		}
-		now := time.Now()
-		cronjob, ret := db.InitCronJobRepo(db.CronDB).GetByUniqueField("name", name)
-		if !ret.OK {
-			log.Logger.Warningf("Failed to get cron job %s: %v", name, ret)
+		if !acquire(name) {
+			log.Logger.Infof("Cron job %s is still running, skipped", name)
 			return
 		}
-		if ret = db.InitCronJobRepo(db.CronDB).UpdateStatus(cronjob.ID, result.OK, now); !ret.OK {
-			log.Logger.Warningf("Failed to update cron last runtime %s: %v", name, ret)
-		}
-		if result.OK && duration > time.Second.Seconds() {
-			log.Logger.Debugf("%s processing time: %s", name, time.Duration(duration*float64(time.Second)))
-		}
+		defer runningJobs.Delete(name)
+		execute(name, task)
 	}
+}
+
+// execute runs a task and records its outcome.
+func execute(name string, task func() model.RetVal) {
+	start := time.Now()
+	result := task()
+	duration := time.Since(start).Seconds()
+	prometheus.RecordCronJob(name, duration, result.OK)
+	if !result.OK {
+		details, marshalErr := json.Marshal(result.Data)
+		if marshalErr != nil {
+			details = []byte("unavailable")
+		}
+		log.Logger.Warningf("%s failed: %v attributes=%v details=%s, processing time: %s", name, result, cronLogAttrs(result.Attr), details, time.Duration(duration*float64(time.Second)))
+	}
+	now := time.Now()
+	cronjob, ret := db.InitCronJobRepo(db.CronDB).GetByUniqueField("name", name)
+	if !ret.OK {
+		log.Logger.Warningf("Failed to get cron job %s: %v", name, ret)
+		return
+	}
+	if ret = db.InitCronJobRepo(db.CronDB).UpdateStatus(cronjob.ID, result.OK, now); !ret.OK {
+		log.Logger.Warningf("Failed to update cron last runtime %s: %v", name, ret)
+	}
+	if result.OK && duration > time.Second.Seconds() {
+		log.Logger.Debugf("%s processing time: %s", name, time.Duration(duration*float64(time.Second)))
+	}
+}
+
+// RunNow triggers a task immediately and returns once the task is started.
+func RunNow(name string) model.RetVal {
+	def, ok := taskMap[name]
+	if !ok {
+		return model.FailRetVal(i18n.Cron.NotRegistered, "CronJob", name, nil)
+	}
+	if !acquire(name) {
+		return model.FailRetVal(i18n.Cron.AlreadyRunning, "CronJob", name, nil)
+	}
+	manualRuns.Add(1)
+	go func() {
+		defer manualRuns.Done()
+		defer runningJobs.Delete(name)
+		execute(name, def.run)
+	}()
+	return model.SuccessRetVal()
 }
 
 func Init() {
@@ -118,6 +160,7 @@ func Stop() {
 		<-ctx.Done()
 		c = nil
 	}
+	manualRuns.Wait()
 }
 
 func ReloadCronJob(name string) model.RetVal {

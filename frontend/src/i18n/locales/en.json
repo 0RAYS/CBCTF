@@ -2234,7 +2234,13 @@
       "empty": "No cron jobs",
       "modal": {
         "editTitle": "Edit Cron Job",
-        "editHint": "You can change the run interval and startup execution setting"
+        "editHint": "You can change the run interval and startup execution setting",
+        "runTitle": "Run Cron Job",
+        "runMessage": "Run {{name}} right now? The task keeps its own schedule."
+      },
+      "actions": {
+        "runNow": "Run now",
+        "running": "Running"
       },
       "form": {
         "nameLabel": "Job name",
@@ -2263,7 +2269,9 @@
       "toast": {
         "fetchListFailed": "Failed to load cron jobs",
         "updateSuccess": "Cron job updated",
-        "updateFailed": "Failed to update cron job"
+        "updateFailed": "Failed to update cron job",
+        "runSuccess": "Cron job triggered",
+        "runFailed": "Failed to run cron job"
       }
     },
     "webhook": {

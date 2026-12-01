@@ -25,13 +25,13 @@ func GetCronJobs(ctx *gin.Context) {
 	}
 	data := make([]gin.H, 0, len(cronJobs))
 	for _, cronJob := range cronJobs {
-		data = append(data, resp.GetCronJobResp(cronJob))
+		data = append(data, cronJobResp(cronJob))
 	}
 	resp.JSON(ctx, model.SuccessRetVal(gin.H{"cronjobs": data, "count": count}))
 }
 
 func GetCronJob(ctx *gin.Context) {
-	resp.JSON(ctx, model.SuccessRetVal(resp.GetCronJobResp(middleware.GetCronJob(ctx))))
+	resp.JSON(ctx, model.SuccessRetVal(cronJobResp(middleware.GetCronJob(ctx))))
 }
 
 func UpdateCronJob(ctx *gin.Context) {
@@ -53,5 +53,20 @@ func UpdateCronJob(ctx *gin.Context) {
 		}
 	}
 	ctx.Set(middleware.CTXEventSuccessKey, true)
-	resp.JSON(ctx, model.SuccessRetVal(resp.GetCronJobResp(cronJob)))
+	resp.JSON(ctx, model.SuccessRetVal(cronJobResp(cronJob)))
+}
+
+// cronJobResp adds the live execution state of the task to its payload.
+func cronJobResp(cronJob model.CronJob) gin.H {
+	payload := resp.GetCronJobResp(cronJob)
+	payload["running"] = cron.IsRunning(cronJob.Name)
+	return payload
+}
+
+// RunCronJob 立即执行一次定时任务
+func RunCronJob(ctx *gin.Context) {
+	ctx.Set(middleware.CTXEventTypeKey, model.RunCronJobEventType)
+	ret := cron.RunNow(middleware.GetCronJob(ctx).Name)
+	ctx.Set(middleware.CTXEventSuccessKey, ret.OK)
+	resp.JSON(ctx, ret)
 }

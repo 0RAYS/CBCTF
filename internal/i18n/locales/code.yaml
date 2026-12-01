@@ -246,6 +246,7 @@ db:
 cron:
   notRegistered: "400"
   invalidSchedule: "400"
+  alreadyRunning: "409"
   postgresPoolError: "500"
   postgresConnError: "500"
   postgresLockError: "500"

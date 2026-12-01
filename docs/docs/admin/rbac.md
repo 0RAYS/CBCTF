@@ -53,7 +53,7 @@ description: 通过用户分组和角色配置后台访问、比赛管理与选�
 | 全局资源 | `admin:image:pull`、`admin:image:detect`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read` |
 | 比赛资源 | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
 | SMTP | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test` |
-| 定时任务 | `admin:cronjob:list`、`admin:cronjob:update` |
+| 定时任务 | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run` |
 | 系统配置 | `admin:system:read/update/restart` |
 
 完整权限名称和用途可在后台「权限」页查看。登录用户需保留 `self:read`，用于读取个人信息和正常使用平台。

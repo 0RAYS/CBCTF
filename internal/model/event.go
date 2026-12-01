@@ -48,6 +48,7 @@ const (
 	DeleteSmtpEventType = "delete_smtp"
 
 	UpdateCronJobEventType = "update_cronjob"
+	RunCronJobEventType    = "run_cronjob"
 
 	CreateWebhookEventType = "create_webhook"
 	UpdateWebhookEventType = "update_webhook"
@@ -121,7 +122,7 @@ var EventTypes = []string{
 	CreateNoticeEventType, UpdateNoticeEventType, DeleteNoticeEventType,
 	CreateOauthEventType, UpdateOauthEventType, DeleteOauthEventType,
 	CreateSmtpEventType, UpdateSmtpEventType, DeleteSmtpEventType,
-	UpdateCronJobEventType,
+	UpdateCronJobEventType, RunCronJobEventType,
 	CreateWebhookEventType, UpdateWebhookEventType, DeleteWebhookEventType,
 	UpdateBrandingEventType,
 	UpdateSettingEventType, UploadGeoCityDBEventType, RestartSystemEventType,

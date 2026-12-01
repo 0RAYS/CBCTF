@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { IconEdit } from '@tabler/icons-react';
-import { Button, Input, List, Modal, Pagination } from '@/components/common';
+import { useEffect, useRef, useState } from 'react';
+import { IconEdit, IconPlayerPlay } from '@tabler/icons-react';
+import { Button, Input, List, Modal, Pagination, Spinner } from '@/components/common';
 import Checkbox from '@/components/common/Checkbox';
-import { getCronJobList, updateCronJob } from '@/api/admin/cronjob';
+import ConfirmModal from '@/components/common/ConfirmModal';
+import { getCronJobList, runCronJob, updateCronJob } from '@/api/admin/cronjob';
 import { toast } from '@/utils/toast';
 import { useTranslation } from 'react-i18next';
+import { startVisiblePolling } from '@/utils/visiblePolling.js';
 
 const PAGE_SIZE = 20;
 
@@ -68,10 +70,14 @@ function CronJobs() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCronJob, setSelectedCronJob] = useState(null);
+  const [runTarget, setRunTarget] = useState(null);
   const [form, setForm] = useState(DEFAULT_FORM);
+  const pending = useRef(false);
 
-  const fetchCronJobs = async (page = currentPage) => {
-    setLoading(true);
+  const fetchCronJobs = async (page = currentPage, { silent = false } = {}) => {
+    if (pending.current) return;
+    pending.current = true;
+    if (!silent) setLoading(true);
     try {
       const response = await getCronJobList({
         limit: PAGE_SIZE,
@@ -86,13 +92,21 @@ function CronJobs() {
         description: error.message || t('admin.cronjobs.toast.fetchListFailed'),
       });
     } finally {
-      setLoading(false);
+      pending.current = false;
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchCronJobs(currentPage);
   }, [currentPage]);
+
+  const hasRunningJob = cronJobs.some((cronJob) => cronJob.running);
+
+  useEffect(() => {
+    if (!hasRunningJob) return undefined;
+    return startVisiblePolling(() => fetchCronJobs(currentPage, { silent: true }), 2000);
+  }, [hasRunningJob, currentPage]);
 
   const openEditModal = (cronJob) => {
     setSelectedCronJob(cronJob);
@@ -127,6 +141,25 @@ function CronJobs() {
     } catch (error) {
       toast.danger({
         description: error.message || t('admin.cronjobs.toast.updateFailed'),
+      });
+    }
+  };
+
+  const handleRunNow = async () => {
+    if (!runTarget) return;
+    const target = runTarget;
+    setRunTarget(null);
+    try {
+      const response = await runCronJob(target.id);
+      if (response.code === 200) {
+        toast.success({
+          description: t('admin.cronjobs.toast.runSuccess'),
+        });
+        fetchCronJobs(currentPage, { silent: true });
+      }
+    } catch (error) {
+      toast.danger({
+        description: error.message || t('admin.cronjobs.toast.runFailed'),
       });
     }
   };
@@ -192,7 +225,17 @@ function CronJobs() {
       case 'id':
         return <span className="text-neutral-50 font-medium">#{cronJob.id}</span>;
       case 'name':
-        return <span className="text-neutral-50 font-medium">{cronJob.name}</span>;
+        return (
+          <span className="flex items-center gap-2 text-neutral-50 font-medium">
+            {cronJob.name}
+            {cronJob.running && (
+              <span className="flex items-center gap-1 text-geek-400 text-xs">
+                <Spinner size="xs" />
+                {t('admin.cronjobs.actions.running')}
+              </span>
+            )}
+          </span>
+        );
       case 'description':
         return <span className="text-neutral-300 text-sm">{cronJob.description || t('common.none')}</span>;
       case 'schedule':
@@ -238,6 +281,13 @@ function CronJobs() {
         renderCell={renderCell}
         getRowActions={(cronJob) => [
           {
+            key: 'run',
+            label: t('admin.cronjobs.actions.runNow'),
+            icon: <IconPlayerPlay size={18} />,
+            disabled: cronJob.running,
+            onClick: () => setRunTarget(cronJob),
+          },
+          {
             key: 'edit',
             label: t('common.edit'),
             icon: <IconEdit size={18} />,
@@ -262,6 +312,15 @@ function CronJobs() {
           />
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={runTarget !== null}
+        onClose={() => setRunTarget(null)}
+        onConfirm={handleRunNow}
+        title={t('admin.cronjobs.modal.runTitle')}
+        message={t('admin.cronjobs.modal.runMessage', { name: runTarget?.name || '' })}
+        confirmText={t('admin.cronjobs.actions.runNow')}
+      />
 
       <Modal
         isOpen={isModalOpen}

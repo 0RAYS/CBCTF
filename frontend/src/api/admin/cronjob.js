@@ -15,3 +15,10 @@ export const updateCronJob = (cronJobId, data) => {
     data,
   });
 };
+
+export const runCronJob = (cronJobId) => {
+  return request({
+    url: `/admin/cronjobs/${cronJobId}/run`,
+    method: 'POST',
+  });
+};
