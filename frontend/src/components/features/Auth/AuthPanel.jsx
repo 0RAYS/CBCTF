@@ -2,8 +2,9 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Button, Input, Modal } from '@/components/common';
 import OAuthLogin from '@/components/features/Auth/OAuthLogin';
+import useCaptcha from '@/components/features/Auth/useCaptcha';
 import { useTranslation } from 'react-i18next';
-import { forgotPassword, getCaptcha } from '@/api/auth';
+import { forgotPassword } from '@/api/auth';
 
 function CaptchaField({ captcha, value, onChange, onRefresh, error, disabled }) {
   const { t } = useTranslation();
@@ -53,30 +54,20 @@ function ForgotPasswordModal({ isOpen, onClose }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
-  const [captcha, setCaptcha] = useState(null);
   const [captchaValue, setCaptchaValue] = useState('');
   const [captchaError, setCaptchaError] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const { captcha, loadCaptcha } = useCaptcha(isOpen && !sent);
 
-  const loadCaptcha = async () => {
-    const response = await getCaptcha();
-    if (response.code === 200) {
-      setCaptcha(response.data);
-      setCaptchaValue('');
-    }
+  const refreshCaptcha = async () => {
+    setCaptchaValue('');
+    await loadCaptcha();
   };
-
-  useEffect(() => {
-    if (isOpen && !sent) {
-      loadCaptcha();
-    }
-  }, [isOpen, sent]);
 
   const handleClose = () => {
     setEmail('');
     setEmailError('');
-    setCaptcha(null);
     setCaptchaValue('');
     setCaptchaError('');
     setIsSending(false);
@@ -103,7 +94,7 @@ function ForgotPasswordModal({ isOpen, onClose }) {
       setSent(true);
     } catch {
       setCaptchaError(t('auth.validation.captchaInvalid'));
-      await loadCaptcha();
+      await refreshCaptcha();
     } finally {
       setIsSending(false);
     }
@@ -141,7 +132,7 @@ function ForgotPasswordModal({ isOpen, onClose }) {
               setCaptchaValue(e.target.value);
               if (captchaError) setCaptchaError('');
             }}
-            onRefresh={loadCaptcha}
+            onRefresh={refreshCaptcha}
             error={captchaError}
             disabled={isSending}
           />
@@ -164,11 +155,11 @@ function AuthPanel({ onSubmit, registrationEnabled = false }) {
     email: '',
     captcha: '',
   });
-  const [captcha, setCaptcha] = useState(null);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const formControls = useAnimationControls();
+  const { captcha, loadCaptcha } = useCaptcha();
 
   useEffect(() => {
     if (!registrationEnabled && !isLogin) {
@@ -191,24 +182,10 @@ function AuthPanel({ onSubmit, registrationEnabled = false }) {
     }
   }, [errors.submit, formControls]);
 
-  const shouldShowCaptcha = true;
-
-  const loadCaptcha = async () => {
-    const response = await getCaptcha();
-    if (response.code === 200) {
-      setCaptcha(response.data);
-      setFormData((prev) => ({ ...prev, captcha: '' }));
-    }
+  const refreshCaptcha = async () => {
+    setFormData((prev) => ({ ...prev, captcha: '' }));
+    await loadCaptcha();
   };
-
-  useEffect(() => {
-    if (shouldShowCaptcha) {
-      loadCaptcha();
-    } else {
-      setCaptcha(null);
-      setFormData((prev) => ({ ...prev, captcha: '' }));
-    }
-  }, [shouldShowCaptcha]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -231,7 +208,7 @@ function AuthPanel({ onSubmit, registrationEnabled = false }) {
       }
     }
 
-    if (shouldShowCaptcha && (!captcha?.id || !formData.captcha.trim())) {
+    if (!captcha?.id || !formData.captcha.trim()) {
       newErrors.captcha = t('auth.validation.captchaRequired');
     }
 
@@ -267,7 +244,7 @@ function AuthPanel({ onSubmit, registrationEnabled = false }) {
         },
       });
     } catch (error) {
-      await loadCaptcha();
+      await refreshCaptcha();
       setErrors((prev) => ({
         ...prev,
         submit: error.message,
@@ -423,23 +400,21 @@ function AuthPanel({ onSubmit, registrationEnabled = false }) {
                   </motion.div>
                 )}
 
-                {shouldShowCaptcha && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
-                  >
-                    <CaptchaField
-                      captcha={captcha}
-                      value={formData.captcha}
-                      onChange={handleChange}
-                      onRefresh={loadCaptcha}
-                      error={errors.captcha}
-                      disabled={isSubmitting}
-                    />
-                  </motion.div>
-                )}
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.15, ease: [0.25, 1, 0.5, 1] }}
+                >
+                  <CaptchaField
+                    captcha={captcha}
+                    value={formData.captcha}
+                    onChange={handleChange}
+                    onRefresh={refreshCaptcha}
+                    error={errors.captcha}
+                    disabled={isSubmitting}
+                  />
+                </motion.div>
               </div>
             </motion.div>
           </AnimatePresence>
