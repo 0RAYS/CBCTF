@@ -76,6 +76,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Docs are an Rspress 2 site in `docs/`; source pages are under `docs/docs`, build output is `docs/doc_build/` and should not be committed.
 - Every docs page needs `title` and `description` frontmatter for SEO, local search, and generated `llms.txt` output.
 - Navigation/sidebar order is controlled by `_nav.json` and `_meta.json`, not filename prefixes.
+- The docs site follows the platform frontend: dark only, the neutral surface scale and the geek accent, with the theme tokens in `docs/styles/global.css`.
 - `docs/AGENTS.md` applies inside `docs/`; keep it in sync with root docs guidance if present.
 
 ## CTF/Kubernetes Domain Rules

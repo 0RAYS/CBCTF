@@ -16,6 +16,12 @@ Docs are an Rspress 2 site. Prefer executable config and `docs/README.md` over s
 - Navigation/sidebar order comes from `_nav.json` and `_meta.json`, not filename prefixes.
 - `rspress.config.ts` strips MDX `style` attributes during rendering; prefer classes/global CSS for styling.
 
+## Theme
+
+- The site follows the platform frontend: dark only (`themeConfig.darkMode: 'force-dark'`), neutral surface scale and the geek accent.
+- `styles/global.css` holds the palette tokens and the component overrides. Theme rules ship after it, so component overrides need the `html.dark` prefix to win on specificity.
+- Maple Mono is loaded by `components/FontFaces.tsx` from imported assets, so the font URL carries the deployment base path; CSS `url()` references do not.
+
 ## Docs
 
 - Rspress: https://rspress.rs/llms.txt

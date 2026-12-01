@@ -37,20 +37,12 @@ export default defineConfig({
     versioned: false,
   },
   globalStyles: path.join(__dirname, 'styles/global.css'),
+  globalUIComponents: [path.join(__dirname, 'components/FontFaces.tsx')],
   markdown: {
     rehypePlugins: [sanitizeMdxStyleAttributes],
   },
-  builderConfig: {
-    html: {
-      tags: [
-        {
-          tag: 'script',
-          children: "window.RSPRESS_THEME = 'dark';",
-        },
-      ],
-    },
-  },
   themeConfig: {
+    darkMode: 'force-dark',
     lastUpdated: true,
     editLink: {
       docRepoBaseUrl: 'https://github.com/0RAYS/CBCTF/tree/main/docs/docs',

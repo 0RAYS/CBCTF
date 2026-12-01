@@ -38,6 +38,12 @@ DOCS_BASE=/CBCTF/ pnpm build
 - 以任务为导向编写标题和示例，保持代码块最小、可复制、版本准确。
 - 新增 MDX 组件前优先使用 Rspress 内置组件；全局样式放在 `styles/global.css`。
 
+## 主题
+
+站点与平台前端共用同一套色板：深色为唯一模式，表面层级取自 neutral 色阶，强调色为 geek-400。样式令牌和组件覆盖都集中在 `styles/global.css`，改版先调这里的变量。
+
+Maple Mono 由 `components/FontFaces.tsx` 引入，字体文件放在 `styles/fonts/`；字体走 JS 资源引用，路径才会带上部署 base。
+
 ## 搜索与 AI 输出
 
 构建时会生成本地搜索索引，并启用 Rspress `llms` 输出：
