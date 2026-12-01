@@ -44,11 +44,15 @@ jobs:
           previous=$(git show HEAD^:chart/Chart.yaml 2>/dev/null | sed -n 's/^version: *//p' | tr -d ' "')
           if [ -n "$previous" ] && [ "$version" != "$previous" ]; then
             echo "publish=false" >> $GITHUB_OUTPUT
-          elif bash .github/scripts/latest_guard.sh "${{ github.sha }}"; then
-            echo "publish=true" >> $GITHUB_OUTPUT
-          else
-            echo "publish=false" >> $GITHUB_OUTPUT
+            exit 0
           fi
+          status=0
+          bash .github/scripts/latest_guard.sh "${{ github.sha }}" || status=$?
+          case "$status" in
+            0) echo "publish=true" >> $GITHUB_OUTPUT ;;
+            1) echo "publish=false" >> $GITHUB_OUTPUT ;;
+            *) echo "::error::the latest guard failed" ; exit "$status" ;;
+          esac
 
       # Release images carry a version tag and must survive, only the untagged
       # leftovers of daily builds are collected.

@@ -130,8 +130,12 @@ jobs:
       # this release owns the latest tag instead.
       - name: Point latest at the release image
         run: |
-          if ! bash .github/scripts/latest_guard.sh "${{ github.sha }}"; then
+          status=0
+          bash .github/scripts/latest_guard.sh "${{ github.sha }}" || status=$?
+          if [ "$status" -eq 1 ]; then
             exit 0
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
           fi
           docker buildx imagetools create \
             --tag "ghcr.io/${{ needs.verify.outputs.repo }}:latest" \

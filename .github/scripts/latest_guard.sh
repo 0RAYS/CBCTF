@@ -3,13 +3,19 @@
 #
 # The application image is built from these paths, a commit that leaves them
 # untouched produces the same image.
+#
+# Exit codes: 0 the commit owns the latest tag, 1 a newer commit replaced the
+# image, 2 the check itself failed.
 set -euo pipefail
 
 paths=(cmd frontend internal '*.go' go.mod go.sum Dockerfile)
 
 commit=$1
 
-git fetch --quiet origin main
+if ! git fetch --quiet origin main; then
+  echo "cannot read the main branch" >&2
+  exit 2
+fi
 
 if git diff --quiet "$commit" FETCH_HEAD -- "${paths[@]}"; then
   exit 0
