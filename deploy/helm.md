@@ -97,7 +97,6 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.gin.upload.writeup`         | 题解上传大小限制，单位 MiB                   | `8`                       |
 | `cbctf.gin.proxies`                | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
 | `cbctf.gin.origins`                | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
-| `cbctf.gin.ratelimit.global`       | 全局限流                              | `100`                     |
 | `cbctf.gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
 | `cbctf.gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
 | `cbctf.asynq.queues.traffic`       | 靶机流量解析任务并发                        | `2`                       |

@@ -577,7 +577,6 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.gin.upload.writeup`         | 题解上传大小限制，单位 MiB                   | `8`                       |
 | `cbctf.gin.proxies`                | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
 | `cbctf.gin.origins`                | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
-| `cbctf.gin.ratelimit.global`       | 全局限流                              | `100`                     |
 | `cbctf.gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
 | `cbctf.gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
 | `cbctf.asynq.queues.traffic`       | 靶机流量解析任务并发                        | `2`                       |
@@ -895,14 +894,14 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 在「系统管理」保存后，不同设置的生效时机如下：
 
-| 设置                                              | 生效时机                                 |
-| ----------------------------------------------- | ------------------------------------ |
-| 注册开关、默认分组、公开地址、Webhook/作弊白名单                    | 当前平台实例的后续操作使用新值                      |
-| 抓包开关、生成器镜像、生成器池容量、FRP 镜像等                       | 后续新建工作负载使用；已有实例不自动重建                 |
-| Gin 模式、可信代理、CORS、上传限制、全局限流；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」                          |
-| 固定部署配置                                          | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
+| 设置                                         | 生效时机                                 |
+| ------------------------------------------ | ------------------------------------ |
+| 注册开关、默认分组、公开地址、Webhook/作弊白名单               | 当前平台实例的后续操作使用新值                      |
+| 抓包开关、生成器镜像、生成器池容量、FRP 镜像等                  | 后续新建工作负载使用；已有实例不自动重建                 |
+| Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」                          |
+| 固定部署配置                                     | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
 
-多副本部署需要让各副本重新加载配置。迁移命名空间时，请同时准备目标命名空间的授权、PVC，并安排已有靶机与生成器的清理；Helm 部署通常使用 Release 所在命名空间。
+迁移命名空间时，请同时准备目标命名空间的授权、PVC，并安排已有靶机与生成器的清理；Helm 部署通常使用 Release 所在命名空间。
 
 图片、题目附件和题解分别通过 `gin.upload.picture`、`gin.upload.challenge`、`gin.upload.writeup` 设置大小上限。
 
@@ -919,7 +918,6 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | `gin.upload.picture`         | 图片上传大小限制，单位 MiB                                    | `8`                         |
 | `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                                  | `8`                         |
 | `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                                    | `8`                         |
-| `gin.ratelimit.global`       | 全局每分钟限流                                            | `100`                       |
 | `gin.ratelimit.whitelist`    | 跳过限流的 IP 或 CIDR                                    | `127.0.0.1`                 |
 | `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断                | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成）                      |
@@ -972,7 +970,7 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 | `k8s.frp.nginx`           | FRP 辅助 Nginx 镜像             | `nginx:latest`                         |
 | `k8s.frp.frps`            | FRPS 地址、端口、token、端口池        | `host: frps.example.com`               |
 
-抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容，其他平台副本需重新加载配置。
+抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容。
 
 私有镜像仓库的拉取凭据不在后台配置：运行时 Pod 使用 Helm 写入的 ServiceAccount `{namespace}-runtime`，它带着 Chart 的 `imagePullSecrets`；平台读取仓库摘要时使用 Helm 写入的 `k8s.image_pull_secret`。
 
@@ -1141,7 +1139,7 @@ url: /deploy/workloads.md
 
 ### NFS 参数
 
-多个平台副本需要共享题目源文件和最终附件。使用 NFS 时，在 PV 或 StorageClass 中配置挂载参数，而不是在 PVC 中配置。例如：
+题目源文件和最终附件存放在挂载到工作负载的存储上。使用 NFS 时，在 PV 或 StorageClass 中配置挂载参数，而不是在 PVC 中配置。例如：
 
 ```yaml
 mountOptions:
@@ -1178,7 +1176,7 @@ cbctf:
       attachment: 32
 ```
 
-Chart 将 `cbctf.k8s.generator.image` 写入 `k8s.generator.image`，生成器镜像的仓库和版本独立于主程序镜像。配置文件提供初始值，随后以数据库设置为准。抓包开关、生成器镜像和池容量可在「系统管理 → Kubernetes 配置」中修改，对后续新建实例及补池生效；不会自动重建或停止已有实例。其他平台副本需重新加载配置。
+Chart 将 `cbctf.k8s.generator.image` 写入 `k8s.generator.image`，生成器镜像的仓库和版本独立于主程序镜像。配置文件提供初始值，随后以数据库设置为准。抓包开关、生成器镜像和池容量可在「系统管理 → Kubernetes 配置」中修改，对后续新建实例及补池生效；不会自动重建或停止已有实例。
 
 开赛前建议按预计并发启动一批测试实例，检查镜像拉取、附件耗时和资源占用，再确定池容量与队列并发。
 
@@ -2907,6 +2905,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 | Files      | 查看、下载、删除平台文件                         |
 | Tasks      | 查看后台任务和实时任务状态                        |
 | System     | 更新系统配置，上传 GeoIP 数据库，重启重载配置           |
+| Routes     | 调整各 API 路由的请求频率限制                    |
 | Logs       | 查看平台日志                               |
 
 **比赛管理**
@@ -2997,6 +2996,7 @@ url: /admin/rbac.md
 | SMTP      | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test`                                                                                                                                                                   |
 | 定时任务      | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run`                                                                                                                                             |
 | 系统配置      | `admin:system:read/update/restart`                                                                                                                                                                          |
+| 路由频率限制    | `admin:route_ratelimit:read/update`                                                                                                                                                                         |
 
 完整权限名称和用途可在后台「权限」页查看。登录用户需保留 `self:read`，用于读取个人信息和正常使用平台。
 
@@ -3442,6 +3442,68 @@ url: /admin/smtp.md
 创建配置需要 `admin:smtp:create`，发送测试邮件需要 `admin:smtp:test`，查看配置列表需要 `admin:smtp:list`。可从配置行的操作菜单查看该账号的邮件历史，或查看全局邮件历史。
 
 若测试成功但验证邮件失败，检查 Valkey、邮件任务队列、SMTP 启用状态，以及其他启用账号是否连接成功。若账号池为空，可修复配置后重新保存启用状态或重启服务以重新连接。
+
+
+
+---
+url: /admin/routes.md
+---
+
+> For AI agents: the complete documentation index is available at /llms.txt, the full documentation bundle is available at /llms-full.txt.
+
+# 路由管理
+
+「路由管理」页面集中管理平台 API 的请求频率限制。页面顶部是全局限流，统计所有路由的请求总量；下方列表按路由列出限流规则。
+
+## 全局限流
+
+全局限流按客户端 IP 统计平台所有路由的请求总量，规则由限制次数和时间窗组成。
+
+## 路由限流
+
+列表列出平台服务的每一条 API 路由：
+
+| 列    | 说明                   |
+| ---- | -------------------- |
+| 方法   | 路由的 HTTP 方法          |
+| 路径   | 路由的路径，路径参数以 `:名称` 表示 |
+| 限制   | 时间窗内允许的请求数，`0` 表示不限流 |
+| 时间窗  | 计数窗口的长度              |
+| 计数维度 | 按客户端 IP 计数，或自动选择     |
+| 来源   | 内置默认，或管理员自定义         |
+
+「来源」为「默认」时，平台使用代码中声明的限流规则；为「自定义」时，管理员修改过的规则覆盖默认规则。
+
+计数维度为「自动」时，需要登录的路由按用户计数，同一用户的请求互不影响；其余请求按客户端 IP 计数。
+
+## 修改与生效
+
+点击列表中的路由行即可修改它的限流规则，右键菜单提供修改和恢复默认。全局限流的修改入口在页面顶部。
+
+保存后规则立即生效，无需重启平台。规则保存在数据库中，升级平台不会丢失已有配置。
+
+被删除的路由不再占用限流配置，平台启动时会清理这些残留记录。
+
+## 接口
+
+路由管理的接口位于 `/admin/route/ratelimits`：
+
+| 方法       | 路径                               | 说明          |
+| -------- | -------------------------------- | ----------- |
+| `GET`    | `/admin/route/ratelimits`        | 查看全局与各路由的限流 |
+| `PUT`    | `/admin/route/ratelimits`        | 修改一条路由的限流   |
+| `DELETE` | `/admin/route/ratelimits`        | 恢复一条路由的默认限流 |
+| `PUT`    | `/admin/route/ratelimits/global` | 修改全局限流      |
+| `DELETE` | `/admin/route/ratelimits/global` | 恢复全局默认限流    |
+
+## 权限
+
+| 权限                             | 说明          |
+| ------------------------------ | ----------- |
+| `admin:route_ratelimit:read`   | 查看路由频率限制    |
+| `admin:route_ratelimit:update` | 修改和重置路由频率限制 |
+
+限流白名单由 `gin.ratelimit.whitelist` 配置，详见[部署配置](/deploy/settings.md)。
 
 
 

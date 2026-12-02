@@ -61,6 +61,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 | Files      | 查看、下载、删除平台文件                         |
 | Tasks      | 查看后台任务和实时任务状态                        |
 | System     | 更新系统配置，上传 GeoIP 数据库，重启重载配置           |
+| Routes     | 调整各 API 路由的请求频率限制                    |
 | Logs       | 查看平台日志                               |
 
 **比赛管理**

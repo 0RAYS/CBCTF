@@ -41,4 +41,5 @@
 - [作弊检测](/admin/cheat.md): 查看和处理 CBCTF IP、跨队 Flag 和异常提交记录。
 - [容器流量分析](/admin/traffic.md): 使用客户端访问证据、内网拓扑回放、CTF flag 提取和攻击线索分析靶机流量。
 - [邮件配置](/admin/smtp.md): 在管理后台配置 SMTP、测试发信，并排查邮箱验证、密码找回和发送历史。
+- [路由管理](/admin/routes.md): 在后台调整各 API 路由的请求频率限制，保存后立即生效，无需重启平台。
 - [监控与日志](/admin/monitoring.md): 使用仪表盘、任务队列、日志和 Prometheus 指标检查平台运行状态并排查问题。
