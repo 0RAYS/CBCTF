@@ -208,12 +208,15 @@ func Init() *gin.Engine {
 			adminPermission.PUT("", UpdatePermission)
 		}
 
-		// 路由频率限制
-		admin.GET("/route/ratelimits", GetRouteRateLimits)
-		admin.PUT("/route/ratelimits", UpdateRouteRateLimit)
-		admin.DELETE("/route/ratelimits", ResetRouteRateLimit)
-		admin.PUT("/route/ratelimits/global", UpdateGlobalRouteRateLimit)
-		admin.DELETE("/route/ratelimits/global", ResetGlobalRouteRateLimit)
+		// 路由管理
+		adminRoute := admin.Group("/route")
+		{
+			adminRoute.GET("/ratelimits", GetRouteRateLimits)
+			adminRoute.PUT("/ratelimits", UpdateRouteRateLimit)
+			adminRoute.DELETE("/ratelimits", ResetRouteRateLimit)
+			adminRoute.PUT("/ratelimits/global", UpdateGlobalRouteRateLimit)
+			adminRoute.DELETE("/ratelimits/global", ResetGlobalRouteRateLimit)
+		}
 
 		admin.GET("/roles", GetRoles)
 		admin.POST("/roles", CreateRole)
