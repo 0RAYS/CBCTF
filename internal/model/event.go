@@ -50,6 +50,11 @@ const (
 	UpdateCronJobEventType = "update_cronjob"
 	RunCronJobEventType    = "run_cronjob"
 
+	UpdateRouteRateLimitEventType       = "update_route_rate_limit"
+	ResetRouteRateLimitEventType        = "reset_route_rate_limit"
+	UpdateGlobalRouteRateLimitEventType = "update_global_route_rate_limit"
+	ResetGlobalRouteRateLimitEventType  = "reset_global_route_rate_limit"
+
 	CreateWebhookEventType = "create_webhook"
 	UpdateWebhookEventType = "update_webhook"
 	DeleteWebhookEventType = "delete_webhook"
@@ -123,6 +128,8 @@ var EventTypes = []string{
 	CreateOauthEventType, UpdateOauthEventType, DeleteOauthEventType,
 	CreateSmtpEventType, UpdateSmtpEventType, DeleteSmtpEventType,
 	UpdateCronJobEventType, RunCronJobEventType,
+	UpdateRouteRateLimitEventType, ResetRouteRateLimitEventType,
+	UpdateGlobalRouteRateLimitEventType, ResetGlobalRouteRateLimitEventType,
 	CreateWebhookEventType, UpdateWebhookEventType, DeleteWebhookEventType,
 	UpdateBrandingEventType,
 	UpdateSettingEventType, UploadGeoCityDBEventType, RestartSystemEventType,

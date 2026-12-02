@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
@@ -61,16 +60,19 @@ func Init() *gin.Engine {
 	RegisterMetricsRouter(router)
 	pprof.Register(router.Group("", middleware.PProfWhitelist))
 
-	router.Use(middleware.RateLimit("globals", config.Env.Gin.RateLimit.Global, time.Minute))
+	// 频率限制中间件注册在 API 路由之前, 注册在它之前的路由不受频率限制。
+	beforeRateLimit := routeKeySet(router)
+	router.Use(middleware.GlobalRateLimit())
+	router.Use(middleware.RouteRateLimit())
 
 	{
-		router.GET("/captcha", middleware.RateLimit("captcha", 20, time.Minute), GetCaptcha)
-		router.POST("/register", middleware.RateLimit("register", 1, time.Minute), Register)
-		router.POST("/login", middleware.RateLimit("login", 10, time.Minute), Login)
+		router.GET("/captcha", GetCaptcha)
+		router.POST("/register", Register)
+		router.POST("/login", Login)
 		router.DELETE("/logout", Logout)
 
-		router.POST("/password/forgot", middleware.RateLimit("forgot-password", 1, time.Minute), ForgotPassword)
-		router.POST("/password/reset", middleware.RateLimit("reset-password", 1, time.Minute), ResetPassword)
+		router.POST("/password/forgot", ForgotPassword)
+		router.POST("/password/reset", ResetPassword)
 
 		router.GET("/config", PublicSystemConfig)
 
@@ -83,7 +85,7 @@ func Init() *gin.Engine {
 			oauth.GET("/callback", OauthCallback)
 		}
 
-		router.POST("/verify", middleware.RateLimit("verify", 5, time.Minute), VerifyEmail)
+		router.POST("/verify", VerifyEmail)
 		router.GET("/assets", DefaultAssets)
 		router.GET("/pictures/:fileID", middleware.SetFile(model.PictureFileType), DownloadFile(model.SkipEventType))
 
@@ -102,9 +104,7 @@ func Init() *gin.Engine {
 		user.PUT("", UpdateUser)
 		user.DELETE("", DeleteUser)
 		user.POST("/picture", middleware.LimitUploadSize(pictureMaxBytes), UploadPicture("self"))
-		user.POST("/activate",
-			middleware.RateLimit("activate", 1, time.Minute), ActivateEmail,
-		)
+		user.POST("/activate", ActivateEmail)
 	}
 
 	auth.GET("/leaderboard", GetUserRanking)
@@ -149,20 +149,17 @@ func Init() *gin.Engine {
 		{
 			challenge.GET("", GetChallengeStatus)
 			challenge.POST("/init",
-				middleware.RateLimit("init_flag", 1, time.Minute),
 				middleware.ContestIsRunning, middleware.CheckSolved, InitTeamFlag,
 			)
 			challenge.GET("/attachment",
-				middleware.RateLimit("download_attachment", 10, time.Minute),
 				middleware.SetAttachmentFile(false), DownloadFile(model.DownloadAttachmentEventType),
 			)
 			challenge.POST("/reset",
-				middleware.RateLimit("init_flag", 1, time.Minute),
 				middleware.ContestIsRunning, middleware.CheckIfGenerated, middleware.CheckSolved, ResetTeamFlag,
 			)
 			challenge.POST("/start",
 				middleware.CheckChallengeType(model.PodsChallengeType),
-				middleware.RateLimit("start_victim", 1, time.Minute), middleware.CheckTeamVictimCount, middleware.CheckIfGenerated, StartVictim,
+				middleware.CheckTeamVictimCount, middleware.CheckIfGenerated, StartVictim,
 			)
 			challenge.POST("/extend",
 				middleware.CheckChallengeType(model.PodsChallengeType), middleware.ContestIsRunning,
@@ -172,7 +169,6 @@ func Init() *gin.Engine {
 				middleware.CheckChallengeType(model.PodsChallengeType), middleware.CheckIfGenerated, StopVictim,
 			)
 			challenge.POST("/submit",
-				middleware.RateLimit("submit_flag", 1, time.Second),
 				middleware.ContestIsRunning, middleware.CheckIfGenerated, middleware.CheckSolved, SubmitFlag,
 			)
 		}
@@ -211,6 +207,13 @@ func Init() *gin.Engine {
 		{
 			adminPermission.PUT("", UpdatePermission)
 		}
+
+		// 路由频率限制
+		admin.GET("/route/ratelimits", GetRouteRateLimits)
+		admin.PUT("/route/ratelimits", UpdateRouteRateLimit)
+		admin.DELETE("/route/ratelimits", ResetRouteRateLimit)
+		admin.PUT("/route/ratelimits/global", UpdateGlobalRouteRateLimit)
+		admin.DELETE("/route/ratelimits/global", ResetGlobalRouteRateLimit)
 
 		admin.GET("/roles", GetRoles)
 		admin.POST("/roles", CreateRole)
@@ -322,12 +325,11 @@ func Init() *gin.Engine {
 				adminChallengeTest.GET("", GetTestChallengeStatus)
 				adminChallengeTest.GET("/run-logs", GetChallengeTestRunLogs)
 				adminChallengeTest.GET("/attachment",
-					middleware.RateLimit("download_attachment", 10, time.Minute),
 					middleware.SetAttachmentFile(true), DownloadFile(model.DownloadAttachmentEventType),
 				)
 				adminChallengeTest.POST("/start",
 					middleware.CheckChallengeType(model.PodsChallengeType),
-					middleware.RateLimit("test_victim", 10, time.Minute), StartTestVictim,
+					StartTestVictim,
 				)
 				adminChallengeTest.POST("/stop", middleware.CheckChallengeType(model.PodsChallengeType), StopTestVictim)
 			}
@@ -355,7 +357,7 @@ func Init() *gin.Engine {
 		adminGenerator := admin.Group("/generators")
 		{
 			adminGenerator.GET("", GetGenerators)
-			adminGenerator.POST("", middleware.RateLimit("test_generators", 1, time.Minute), StartGenerator)
+			adminGenerator.POST("", StartGenerator)
 			adminGenerator.DELETE("", StopGenerator)
 			adminGenerator.GET("/run-logs", GetGeneratorRuns)
 			adminGenerator.GET("/:generatorID/logs", middleware.SetGenerator, GetGeneratorLogs)
@@ -367,8 +369,8 @@ func Init() *gin.Engine {
 		{
 			adminImages.GET("", GetImages)
 			adminImages.GET("/logs", GetImageLogs)
-			adminImages.POST("", middleware.RateLimit("warmup_images", 1, time.Minute), PullImages)
-			adminImages.POST("/detect", middleware.RateLimit("detect_images", 1, time.Minute), DetectImages)
+			adminImages.POST("", PullImages)
+			adminImages.POST("/detect", DetectImages)
 		}
 
 		admin.GET("/contests", GetContests)
@@ -446,14 +448,14 @@ func Init() *gin.Engine {
 			{
 				adminContestImages.GET("", GetContestImage)
 				adminContestImages.GET("/logs", GetContestImageLogs)
-				adminContestImages.POST("", middleware.RateLimit("warmup_images", 5, time.Minute), PullImages)
-				adminContestImages.POST("/detect", middleware.RateLimit("detect_images", 5, time.Minute), DetectContestImages)
+				adminContestImages.POST("", PullImages)
+				adminContestImages.POST("/detect", DetectContestImages)
 			}
 
 			adminContestVictims := adminContest.Group("/victims")
 			{
 				adminContestVictims.GET("", GetVictims)
-				adminContestVictims.POST("", middleware.RateLimit("warmup_victims", 5, time.Minute), StartVictims)
+				adminContestVictims.POST("", StartVictims)
 				adminContestVictims.DELETE("", StopVictims)
 				adminContestVictim := adminContestVictims.Group("/:victimID", middleware.SetVictim)
 				{
@@ -466,7 +468,7 @@ func Init() *gin.Engine {
 			adminContestGenerator := adminContest.Group("/generators")
 			{
 				adminContestGenerator.GET("", GetGenerators)
-				adminContestGenerator.POST("", middleware.RateLimit("warmup_generators", 5, time.Minute), StartGenerator)
+				adminContestGenerator.POST("", StartGenerator)
 				adminContestGenerator.DELETE("", StopGenerator)
 				adminContestGenerator.GET("/:generatorID/logs", middleware.SetGenerator, GetGeneratorLogs)
 				adminContestGenerator.GET("/:generatorID/status", middleware.SetGenerator, GetGeneratorStatus)
@@ -483,5 +485,6 @@ func Init() *gin.Engine {
 
 		admin.GET("/logs", GetLogs)
 	}
+	limitedRoutes = collectLimitedRoutes(router, beforeRateLimit)
 	return router
 }

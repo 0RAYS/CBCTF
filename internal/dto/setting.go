@@ -19,7 +19,6 @@ type UpdateSettingForm struct {
 	GinUploadChallenge    *int      `form:"gin_upload_challenge" json:"gin_upload_challenge" binding:"omitempty,gte=1"`
 	GinUploadWriteup      *int      `form:"gin_upload_writeup" json:"gin_upload_writeup" binding:"omitempty,gte=1"`
 	GinProxies            *[]string `form:"gin_proxies" json:"gin_proxies" binding:"omitempty,dive,ip|cidr"`
-	GinRateLimitGlobal    *int      `form:"gin_ratelimit_global" json:"gin_ratelimit_global" binding:"omitempty,gte=1"`
 	GinRateLimitWhitelist *[]string `form:"gin_ratelimit_whitelist" json:"gin_ratelimit_whitelist" binding:"omitempty,dive,ip|cidr"`
 	GinOrigins            *[]string `form:"gin_origins" json:"gin_origins" binding:"omitempty,dive,url"`
 	GinLogWhitelist       *[]string `form:"gin_log_whitelist" json:"gin_log_whitelist" binding:"omitempty,dive,uri"`

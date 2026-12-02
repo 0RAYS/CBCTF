@@ -24,7 +24,6 @@ const (
 	GinUploadChallengeSettingKey    = "gin.upload.challenge"
 	GinUploadWriteupSettingKey      = "gin.upload.writeup"
 	GinProxiesSettingKey            = "gin.proxies"
-	GinRateLimitGlobalSettingKey    = "gin.ratelimit.global"
 	GinRateLimitWhitelistSettingKey = "gin.ratelimit.whitelist"
 	GinOriginsSettingKey            = "gin.origins"
 	GinLogWhitelistSettingKey       = "gin.log.whitelist"

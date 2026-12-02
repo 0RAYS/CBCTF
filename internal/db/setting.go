@@ -120,7 +120,6 @@ func defaultSettings() []model.Setting {
 		{Key: model.GinUploadChallengeSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Challenge}},
 		{Key: model.GinUploadWriteupSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Writeup}},
 		{Key: model.GinProxiesSettingKey, Value: model.SettingValue{V: config.Env.Gin.Proxies}},
-		{Key: model.GinRateLimitGlobalSettingKey, Value: model.SettingValue{V: config.Env.Gin.RateLimit.Global}},
 		{Key: model.GinRateLimitWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Gin.RateLimit.Whitelist}},
 		{Key: model.GinOriginsSettingKey, Value: model.SettingValue{V: config.Env.Gin.Origins}},
 		{Key: model.GinLogWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Gin.Log.Whitelist}},
@@ -235,9 +234,6 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 		return ret
 	}
 	if next.Gin.Proxies, ret = GetValue[[]string](s, model.GinProxiesSettingKey); !ret.OK {
-		return ret
-	}
-	if next.Gin.RateLimit.Global, ret = GetValue[int](s, model.GinRateLimitGlobalSettingKey); !ret.OK {
 		return ret
 	}
 	if next.Gin.RateLimit.Whitelist, ret = GetValue[[]string](s, model.GinRateLimitWhitelistSettingKey); !ret.OK {

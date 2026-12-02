@@ -95,6 +95,8 @@ model:
   rolePermission:
     createError: "Failed to assign permission to role: {{.Error}}"
     deleteError: "Failed to remove role permission: {{.Error}}"
+  routeRateLimit:
+    unknownRoute: "The platform does not serve this route"
   scoreAdjustment:
     getError: "Failed to load score adjustment: {{.Error}}"
   setting:

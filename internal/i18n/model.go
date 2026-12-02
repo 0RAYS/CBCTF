@@ -112,6 +112,10 @@ type RolePermission struct {
 	DeleteError string
 }
 
+type RouteRateLimit struct {
+	UnknownRoute string
+}
+
 type Setting struct {
 	InvalidType string
 	DeadLock    string
@@ -243,6 +247,7 @@ var Model = struct {
 	Request           Request
 	Role              Role
 	RolePermission    RolePermission
+	RouteRateLimit    RouteRateLimit
 	ScoreAdjustment   ScoreAdjustment
 	Setting           Setting
 	Submission        Submission
@@ -361,6 +366,9 @@ var Model = struct {
 	RolePermission: RolePermission{
 		CreateError: "model.rolePermission.createError",
 		DeleteError: "model.rolePermission.deleteError",
+	},
+	RouteRateLimit: RouteRateLimit{
+		UnknownRoute: "model.routeRateLimit.unknownRoute",
 	},
 	ScoreAdjustment: ScoreAdjustment{
 		GetError: "model.scoreAdjustment.getError",

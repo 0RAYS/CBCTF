@@ -180,7 +180,6 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		model.GinUploadChallengeSettingKey:    form.GinUploadChallenge,
 		model.GinUploadWriteupSettingKey:      form.GinUploadWriteup,
 		model.GinProxiesSettingKey:            form.GinProxies,
-		model.GinRateLimitGlobalSettingKey:    form.GinRateLimitGlobal,
 		model.GinRateLimitWhitelistSettingKey: form.GinRateLimitWhitelist,
 		model.GinOriginsSettingKey:            form.GinOrigins,
 		model.GinLogWhitelistSettingKey:       form.GinLogWhitelist,

@@ -99,6 +99,12 @@ var metadataRegistry = map[reflect.Type]Metadata{
 		Table:        "roles",
 		UniqueFields: []string{"id", "name"},
 	},
+	reflect.TypeFor[RouteRateLimit](): {
+		Name:          "RouteRateLimit",
+		Table:         "route_rate_limits",
+		UniqueFields:  []string{"id"},
+		UniqueIndexes: [][]string{{"method", "path"}},
+	},
 	reflect.TypeFor[Setting](): {
 		Name:         "Setting",
 		Table:        "settings",

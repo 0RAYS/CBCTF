@@ -59,7 +59,6 @@ type Config struct {
 		} `mapstructure:"upload" json:"upload"`
 		Proxies   []string `mapstructure:"proxies" json:"proxies"`
 		RateLimit struct {
-			Global    int      `mapstructure:"global" json:"global"`
 			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
 		} `mapstructure:"ratelimit" json:"ratelimit"`
 		Origins []string `mapstructure:"origins" json:"origins"`

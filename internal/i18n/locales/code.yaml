@@ -95,6 +95,8 @@ model:
   rolePermission:
     createError: "500"
     deleteError: "500"
+  routeRateLimit:
+    unknownRoute: "400"
   scoreAdjustment:
     getError: "500"
   setting:

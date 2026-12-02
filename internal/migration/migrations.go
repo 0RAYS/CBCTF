@@ -1,6 +1,10 @@
 package migration
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
 	"gorm.io/gorm"
 
 	"CBCTF/internal/model"
@@ -12,6 +16,55 @@ import (
 var migrations = []Migration{
 	{Version: "0.2.0", Name: "remove the leftovers of the older releases", Up: removeLeftovers},
 	{Version: "0.2.2", Name: "drop the flags the platform cannot deliver", Up: removeUndeliverableFlags},
+	{Version: "0.4.0", Name: "move the global rate limit into the route rate limits", Up: moveGlobalRateLimit},
+}
+
+// moveGlobalRateLimit stores the global rate limit of the system settings in
+// the route rate limits, so the route management edits it. The setting is
+// dropped by the startup, the value it holds is not lost.
+func moveGlobalRateLimit(tx *gorm.DB) error {
+	var setting model.Setting
+	if err := tx.Where("key = ?", "gin.ratelimit.global").First(&setting).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	limit, err := settingIntValue(setting)
+	if err != nil {
+		return err
+	}
+	var existing model.RouteRateLimit
+	err = tx.Where("method = ? AND path = ?", model.RateLimitGlobalMethod, model.RateLimitGlobalPath).First(&existing).Error
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return tx.Create(&model.RouteRateLimit{
+		Method:  model.RateLimitGlobalMethod,
+		Path:    model.RateLimitGlobalPath,
+		Limit:   limit,
+		Window:  model.RouteRateLimitGlobalDefault.Window,
+		Subject: model.RateLimitSubjectIP,
+	}).Error
+}
+
+// settingIntValue reads the number a setting holds.
+func settingIntValue(setting model.Setting) (int64, error) {
+	switch value := setting.Value.V.(type) {
+	case json.Number:
+		return value.Int64()
+	case float64:
+		return int64(value), nil
+	case int64:
+		return value, nil
+	case int:
+		return int64(value), nil
+	default:
+		return 0, fmt.Errorf("the setting %q does not hold a number", setting.Key)
+	}
 }
 
 // removeLeftovers brings a database that was created by an older release to

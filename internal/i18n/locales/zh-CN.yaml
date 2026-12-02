@@ -95,6 +95,8 @@ model:
   rolePermission:
     createError: "为角色分配权限失败：{{.Error}}"
     deleteError: "移除角色权限失败：{{.Error}}"
+  routeRateLimit:
+    unknownRoute: "平台未提供该路由"
   scoreAdjustment:
     getError: "读取分数变动失败：{{.Error}}"
   setting:

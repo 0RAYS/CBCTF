@@ -18,6 +18,7 @@ import (
 	"CBCTF/internal/prometheus"
 	"CBCTF/internal/redis"
 	"CBCTF/internal/router"
+	"CBCTF/internal/service"
 	"CBCTF/internal/sys"
 	"CBCTF/internal/task"
 	"CBCTF/internal/webhook"
@@ -42,9 +43,13 @@ func run() {
 	sys.RegisterStopSignals(quit)
 	sys.RegisterRestartSignals(restart)
 	redis.InitRateLimiter()
+	engine := router.Init()
+	if ret := service.SyncRouteRateLimits(db.DB.WithContext(context.Background()), router.RateLimitedRoutes()); !ret.OK {
+		log.Logger.Warningf("Failed to sync the route rate limits: %v", ret)
+	}
 	server = &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", ip, port),
-		Handler:           router.Init(),
+		Handler:           engine,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}

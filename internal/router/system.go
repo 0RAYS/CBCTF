@@ -105,7 +105,6 @@ func SystemConfig(ctx *gin.Context) {
 		"gin_upload_challenge":    config.Env.Gin.Upload.Challenge,
 		"gin_upload_writeup":      config.Env.Gin.Upload.Writeup,
 		"gin_proxies":             config.Env.Gin.Proxies,
-		"gin_ratelimit_global":    config.Env.Gin.RateLimit.Global,
 		"gin_ratelimit_whitelist": config.Env.Gin.RateLimit.Whitelist,
 		"gin_origins":             config.Env.Gin.Origins,
 		"gin_log_whitelist":       config.Env.Gin.Log.Whitelist,

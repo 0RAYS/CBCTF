@@ -42,6 +42,9 @@ const (
 	PermAdminPermissionUpdate = "admin:permission:update"
 	PermAdminPermissionList   = "admin:permission:list"
 
+	PermAdminRouteRateLimitRead   = "admin:route_ratelimit:read"
+	PermAdminRouteRateLimitUpdate = "admin:route_ratelimit:update"
+
 	PermAdminRoleCreate = "admin:role:create"
 	PermAdminRoleRead   = "admin:role:read"
 	PermAdminRoleUpdate = "admin:role:update"
@@ -222,6 +225,13 @@ var RoutePermissions = map[string]string{
 	"GET /admin/permissions":               PermAdminPermissionList,
 	"PUT /admin/permissions/:permissionID": PermAdminPermissionUpdate,
 
+	// /admin/route/ratelimits
+	"GET /admin/route/ratelimits":           PermAdminRouteRateLimitRead,
+	"PUT /admin/route/ratelimits":           PermAdminRouteRateLimitUpdate,
+	"DELETE /admin/route/ratelimits":        PermAdminRouteRateLimitUpdate,
+	"PUT /admin/route/ratelimits/global":    PermAdminRouteRateLimitUpdate,
+	"DELETE /admin/route/ratelimits/global": PermAdminRouteRateLimitUpdate,
+
 	// /admin/roles
 	"GET /admin/roles":                        PermAdminRoleList,
 	"POST /admin/roles":                       PermAdminRoleCreate,
@@ -270,9 +280,9 @@ var RoutePermissions = map[string]string{
 	"POST /admin/smtp/:smtpID/test": PermAdminSMTPTest,
 
 	// /admin/cronjobs
-	"GET /admin/cronjobs":            PermAdminCronJobList,
-	"GET /admin/cronjobs/:cronJobID": PermAdminCronJobList,
-	"PUT /admin/cronjobs/:cronJobID": PermAdminCronJobUpdate,
+	"GET /admin/cronjobs":                 PermAdminCronJobList,
+	"GET /admin/cronjobs/:cronJobID":      PermAdminCronJobList,
+	"PUT /admin/cronjobs/:cronJobID":      PermAdminCronJobUpdate,
 	"POST /admin/cronjobs/:cronJobID/run": PermAdminCronJobRun,
 
 	// /admin/webhook
@@ -458,6 +468,9 @@ var Permissions = []Permission{
 
 	{Name: PermAdminPermissionUpdate, Resource: "admin:permission", Operation: "update", Description: "更新权限"},
 	{Name: PermAdminPermissionList, Resource: "admin:permission", Operation: "list", Description: "查看权限列表"},
+
+	{Name: PermAdminRouteRateLimitRead, Resource: "admin:route_ratelimit", Operation: "read", Description: "查看路由频率限制"},
+	{Name: PermAdminRouteRateLimitUpdate, Resource: "admin:route_ratelimit", Operation: "update", Description: "更新路由频率限制"},
 
 	{Name: PermAdminRoleCreate, Resource: "admin:role", Operation: "create", Description: "创建角色"},
 	{Name: PermAdminRoleRead, Resource: "admin:role", Operation: "read", Description: "查看角色详情"},

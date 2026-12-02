@@ -19,17 +19,7 @@ const TokenCookieName = "CBCTF_TOKEN"
 
 // CheckAuth 是否登录, 用户是否被 ban
 func CheckAuth(ctx *gin.Context) {
-	var token string
-	// 优先从 httpOnly Cookie 读取 token
-	if cookie, err := ctx.Cookie(TokenCookieName); err == nil && cookie != "" {
-		token = cookie
-	} else {
-		// 回退到 Authorization 请求头
-		auth := strings.Fields(ctx.GetHeader("Authorization"))
-		if len(auth) == 2 && auth[0] == "Bearer" {
-			token = auth[1]
-		}
-	}
+	token := requestToken(ctx)
 	if token == "" {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Response.Unauthorized, "Token", "", nil))
 		return
@@ -63,6 +53,31 @@ func GetSelf(ctx *gin.Context) model.User {
 		return model.User{}
 	}
 	return self.(model.User)
+}
+
+// requestToken 读取请求携带的令牌, 优先取 httpOnly Cookie, 再回退到 Authorization 请求头。
+func requestToken(ctx *gin.Context) string {
+	if cookie, err := ctx.Cookie(TokenCookieName); err == nil && cookie != "" {
+		return cookie
+	}
+	auth := strings.Fields(ctx.GetHeader("Authorization"))
+	if len(auth) == 2 && auth[0] == "Bearer" {
+		return auth[1]
+	}
+	return ""
+}
+
+// requestUserID 返回请求令牌所属的用户。限流中间件跑在鉴权之前, 所以自己解析令牌。
+func requestUserID(ctx *gin.Context) uint {
+	token := requestToken(ctx)
+	if token == "" {
+		return 0
+	}
+	claims, err := utils.ParseToken(token, config.Env.Gin.JWT.Secret)
+	if err != nil {
+		return 0
+	}
+	return claims.UserID
 }
 
 // CheckCaptain 检查是否为队伍队长, 要求 uri 中必须包含 contestID, admin 路由不能使用
