@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -36,7 +37,22 @@ var acceptTypes = strings.Join([]string{
 }, ", ")
 
 // httpClient talks to the registries.
-var httpClient = &http.Client{Timeout: 10 * time.Second}
+var httpClient = &http.Client{Timeout: requestTimeout}
+
+// requestTimeout bounds one attempt to reach a registry.
+const requestTimeout = 15 * time.Second
+
+// attempts is the number of times a manifest lookup is tried. A registry
+// that answers slowly is asked again, a registry that refuses is not.
+const attempts = 3
+
+// retryDelay is the pause before the next attempt of a lookup.
+const retryDelay = 500 * time.Millisecond
+
+// ErrUnreachable marks a registry that did not answer at all. The caller
+// tells this apart from a registry that answered, because an unreachable
+// registry says nothing about the image it would serve.
+var ErrUnreachable = errors.New("the registry did not answer")
 
 // Host returns the host the manifest API of an image lives on.
 func Host(image string) (string, error) {
@@ -54,7 +70,30 @@ func Host(image string) (string, error) {
 // Digests returns the digests the tag of an image points to: the digest of the
 // tag itself and the digests of the manifests the tag lists. A node image is
 // the one the tag serves when its digest is one of them.
+//
+// A registry that does not answer is asked again, because a single slow
+// answer says nothing about the image the registry serves.
 func Digests(ctx context.Context, image string, credentials Credentials) ([]string, error) {
+	var digests []string
+	var err error
+	for attempt := range attempts {
+		digests, err = digestsOnce(ctx, image, credentials)
+		if err == nil || !errors.Is(err, ErrUnreachable) {
+			return digests, err
+		}
+		if attempt+1 < attempts {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(retryDelay * time.Duration(attempt+1)):
+			}
+		}
+	}
+	return digests, err
+}
+
+// digestsOnce asks the registry for the digests of a tag.
+func digestsOnce(ctx context.Context, image string, credentials Credentials) ([]string, error) {
 	named, err := reference.ParseNormalizedNamed(image)
 	if err != nil {
 		return nil, fmt.Errorf("parse image %s: %w", image, err)
@@ -140,7 +179,7 @@ func requestManifest(ctx context.Context, manifestURL string, authorization stri
 	}
 	response, err := httpClient.Do(request)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, unreachable(ctx, err)
 	}
 	defer func(Body io.ReadCloser) {
 		_ = Body.Close()
@@ -182,7 +221,7 @@ func pullToken(ctx context.Context, challenge string) (string, error) {
 	}
 	response, err := httpClient.Do(request)
 	if err != nil {
-		return "", err
+		return "", unreachable(ctx, err)
 	}
 	defer func(Body io.ReadCloser) {
 		_ = Body.Close()
@@ -208,6 +247,16 @@ func pullToken(ctx context.Context, challenge string) (string, error) {
 		return payload.AccessToken, nil
 	}
 	return "", fmt.Errorf("token endpoint %s returned no token", endpoint.Redacted())
+}
+
+// unreachable marks a transport failure as a registry that did not answer.
+// A cancelled context is the caller's own decision, not a failure of the
+// registry.
+func unreachable(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return fmt.Errorf("%w: %w", ErrUnreachable, err)
 }
 
 // parseChallenge reads the parameters of an authentication challenge.
