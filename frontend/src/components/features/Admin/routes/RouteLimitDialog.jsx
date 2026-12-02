@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Input, Modal, Select } from '@/components/common';
+import { ConfigListField } from '@/components/features/Admin/SystemConfig/fields/ConfigListField';
 
 export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, onReset }) {
   const { t } = useTranslation();
@@ -8,6 +10,7 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
     limit: String(rateLimit.limit ?? 0),
     window: String(rateLimit.window ?? 0),
     subject: rateLimit.subject || 'auto',
+    whitelist: rateLimit.whitelist || [],
   });
   const change = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
 
@@ -16,8 +19,11 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
       limit: Math.max(0, Number(form.limit) || 0),
       window: Math.max(0, Number(form.window) || 0),
       subject: form.subject,
+      whitelist: form.whitelist.map((entry) => entry.trim()).filter(Boolean),
     });
   };
+
+  const limited = mode === 'global' || Number(rateLimit.default_limit) > 0;
 
   return (
     <Modal
@@ -42,6 +48,16 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
       }
     >
       <div className="space-y-4">
+        {limited && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-amber-400/30 bg-amber-400/10 p-3"
+          >
+            <IconAlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-400" />
+            <p className="text-sm text-amber-200">{t('admin.routes.form.warning')}</p>
+          </div>
+        )}
+
         {mode === 'global' ? (
           <p className="text-sm text-neutral-400">{t('admin.routes.global.hint')}</p>
         ) : (
@@ -106,6 +122,29 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
             <p className="text-sm text-neutral-400 mt-2">{t('admin.routes.form.subjectHint')}</p>
           </div>
         )}
+
+        {mode === 'global' ? (
+          <div className="space-y-2">
+            <ConfigListField
+              label={t('admin.routes.form.whitelistLabel')}
+              items={form.whitelist}
+              onAdd={() => change('whitelist', [...form.whitelist, ''])}
+              onUpdate={(index, value) =>
+                change(
+                  'whitelist',
+                  form.whitelist.map((entry, position) => (position === index ? value : entry))
+                )
+              }
+              onRemove={(index) =>
+                change(
+                  'whitelist',
+                  form.whitelist.filter((_, position) => position !== index)
+                )
+              }
+            />
+            <p className="text-sm text-neutral-400">{t('admin.routes.form.whitelistHint')}</p>
+          </div>
+        ) : null}
 
         <p className="text-sm text-neutral-400">{t('admin.routes.modal.hint')}</p>
       </div>

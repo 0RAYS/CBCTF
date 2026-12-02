@@ -64,7 +64,11 @@ export default function RoutesManagement() {
     try {
       const response =
         dialog.mode === 'global'
-          ? await updateGlobalRouteRateLimit({ limit: form.limit, window: form.window })
+          ? await updateGlobalRouteRateLimit({
+              limit: form.limit,
+              window: form.window,
+              whitelist: form.whitelist,
+            })
           : await updateRouteRateLimit({
               method: target.method,
               path: target.path,

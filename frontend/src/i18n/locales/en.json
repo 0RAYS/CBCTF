@@ -2593,7 +2593,8 @@
         "global": {
           "title": "Global rate limit",
           "hint": "Counts the requests of every route together, per client IP.",
-          "value": "Current limit"
+          "value": "Current limit",
+          "whitelist": "Whitelist"
         },
         "searchPlaceholder": "Search by method or path",
         "empty": "No routes",
@@ -2625,7 +2626,10 @@
           "windowLabel": "Window (seconds)",
           "windowHint": "The requests of the window are counted together.",
           "subjectLabel": "Counted by",
-          "subjectHint": "Automatic counts the signed-in users of a protected route per user and every other caller per IP."
+          "subjectHint": "Automatic counts the signed-in users of a protected route per user and every other caller per IP.",
+          "whitelistLabel": "Rate limit whitelist",
+          "whitelistHint": "The clients of these addresses or CIDRs skip every limit.",
+          "warning": "A limit that is too high lets a flood of requests through and may destabilize the platform or the cluster, a limit that is too low blocks the legitimate users of this route."
         },
         "actions": {
           "resetToDefault": "Reset to default"
