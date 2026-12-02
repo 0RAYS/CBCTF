@@ -17,6 +17,49 @@ var migrations = []Migration{
 	{Version: "0.2.0", Name: "remove the leftovers of the older releases", Up: removeLeftovers},
 	{Version: "0.2.2", Name: "drop the flags the platform cannot deliver", Up: removeUndeliverableFlags},
 	{Version: "0.4.0", Name: "move the global rate limit into the route rate limits", Up: moveGlobalRateLimit},
+	{Version: "0.5.0", Name: "move the route rate limit permissions into the route namespace", Up: renameRouteRateLimitPermissions},
+}
+
+// renameRouteRateLimitPermissions moves the route rate limit permissions into
+// the admin:route namespace, where the route management holds its settings.
+// The permission keeps its id, so the roles that hold it keep it.
+func renameRouteRateLimitPermissions(tx *gorm.DB) error {
+	for _, name := range []struct{ from, to string }{
+		{"admin:route_ratelimit:read", "admin:route:ratelimit:read"},
+		{"admin:route_ratelimit:update", "admin:route:ratelimit:update"},
+	} {
+		if err := renamePermission(tx, name.from, name.to, "admin:route:ratelimit"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// renamePermission moves a permission to its new name and resource. A
+// permission that already carries the new name replaces the old one.
+func renamePermission(tx *gorm.DB, oldName, newName, resource string) error {
+	var count int64
+	if err := tx.Model(&model.Permission{}).Where("name = ?", oldName).Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 {
+		return nil
+	}
+	if err := tx.Model(&model.Permission{}).Where("name = ?", newName).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		var old model.Permission
+		if err := tx.Where("name = ?", oldName).First(&old).Error; err != nil {
+			return err
+		}
+		if err := tx.Unscoped().Where("permission_id = ?", old.ID).Delete(&model.RolePermission{}).Error; err != nil {
+			return err
+		}
+		return tx.Unscoped().Where("name = ?", oldName).Delete(&model.Permission{}).Error
+	}
+	return tx.Model(&model.Permission{}).Where("name = ?", oldName).
+		Updates(map[string]any{"name": newName, "resource": resource}).Error
 }
 
 // moveGlobalRateLimit stores the global rate limit of the system settings in

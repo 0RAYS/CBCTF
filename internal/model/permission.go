@@ -42,8 +42,8 @@ const (
 	PermAdminPermissionUpdate = "admin:permission:update"
 	PermAdminPermissionList   = "admin:permission:list"
 
-	PermAdminRouteRateLimitRead   = "admin:route_ratelimit:read"
-	PermAdminRouteRateLimitUpdate = "admin:route_ratelimit:update"
+	PermAdminRouteRateLimitRead   = "admin:route:ratelimit:read"
+	PermAdminRouteRateLimitUpdate = "admin:route:ratelimit:update"
 
 	PermAdminRoleCreate = "admin:role:create"
 	PermAdminRoleRead   = "admin:role:read"
@@ -469,8 +469,8 @@ var Permissions = []Permission{
 	{Name: PermAdminPermissionUpdate, Resource: "admin:permission", Operation: "update", Description: "更新权限"},
 	{Name: PermAdminPermissionList, Resource: "admin:permission", Operation: "list", Description: "查看权限列表"},
 
-	{Name: PermAdminRouteRateLimitRead, Resource: "admin:route_ratelimit", Operation: "read", Description: "查看路由频率限制"},
-	{Name: PermAdminRouteRateLimitUpdate, Resource: "admin:route_ratelimit", Operation: "update", Description: "更新路由频率限制"},
+	{Name: PermAdminRouteRateLimitRead, Resource: "admin:route:ratelimit", Operation: "read", Description: "查看路由频率限制"},
+	{Name: PermAdminRouteRateLimitUpdate, Resource: "admin:route:ratelimit", Operation: "update", Description: "更新路由频率限制"},
 
 	{Name: PermAdminRoleCreate, Resource: "admin:role", Operation: "create", Description: "创建角色"},
 	{Name: PermAdminRoleRead, Resource: "admin:role", Operation: "read", Description: "查看角色详情"},

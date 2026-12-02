@@ -25,6 +25,7 @@ var DefaultRolePermissionMap = map[string][]string{
 		PermAdminIPSearch,
 		PermAdminSystemStatus, PermAdminSystemRead, PermAdminSystemUpdate, PermAdminSystemRestart,
 		PermAdminBrandingRead, PermAdminBrandingUpdate,
+		PermAdminRouteRateLimitRead, PermAdminRouteRateLimitUpdate,
 		PermAdminPermissionUpdate, PermAdminPermissionList,
 		PermAdminRoleCreate, PermAdminRoleRead, PermAdminRoleUpdate, PermAdminRoleDelete, PermAdminRoleList, PermAdminRoleAssign, PermAdminRoleRevoke,
 		PermAdminGroupCreate, PermAdminGroupRead, PermAdminGroupUpdate, PermAdminGroupDelete, PermAdminGroupList,
