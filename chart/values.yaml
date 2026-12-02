@@ -65,6 +65,20 @@ service:
   type: ClusterIP
   port: 8000
 
+# Outbound proxy of the platform Pod. The platform asks the image registries
+# which digest a tag points to, and a registry the cluster cannot reach leaves
+# every image of it in the state "registry unreachable". A proxy in front of
+# the registries restores the comparison. The runtime workloads pull their
+# images through the kubelet, so they do not use this proxy.
+proxy:
+  httpProxy: ""   # e.g. "http://proxy.cluster.local:3128"
+  # The registry lookups are HTTPS, so this is the value that matters. An
+  # empty one falls back to httpProxy.
+  httpsProxy: ""
+  # Hosts that bypass the proxy. The defaults keep the loopback and the
+  # in-cluster service names out of it.
+  noProxy: "localhost,127.0.0.1,::1,.svc,.cluster.local"
+
 ingress:
   enabled: true
   className: ""

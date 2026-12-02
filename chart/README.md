@@ -88,6 +88,22 @@ A release that still ran the chart's own PostgreSQL StatefulSet cannot be upgrad
 in place: delete that StatefulSet and its claim `data-<release>-postgres-0`
 before the upgrade, the Bitnami chart starts from an empty data directory.
 
+## Outbound proxy
+
+The platform asks the image registries which digest a tag points to, and a
+registry the cluster cannot reach leaves every image of it in the state
+"registry unreachable". `proxy.*` points the platform Pod at a proxy that
+reaches the registries.
+
+| Value | Purpose |
+| --- | --- |
+| `proxy.httpProxy` | Proxy for plain HTTP requests of the platform Pod |
+| `proxy.httpsProxy` | Proxy for HTTPS requests; the registry lookups are HTTPS, and an empty value falls back to `proxy.httpProxy` |
+| `proxy.noProxy` | Hosts that bypass the proxy; the defaults keep the loopback and the in-cluster service names out of it |
+
+The proxy covers the platform Pod only: the runtime workloads pull their images
+through the kubelet, which uses the proxy configuration of the node.
+
 ## Storage and external services
 
 - Disable `postgres.enabled` / `valkey.enabled` and set the corresponding `externalHost` to use external services. Hostnames and IPs are used verbatim; credentials and ports remain under `auth` and `service.ports.postgresql` / `service.port`.

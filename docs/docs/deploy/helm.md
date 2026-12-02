@@ -73,6 +73,16 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `persistence.storageClass`  | 共享 PVC 的 StorageClass       | `nfs-client`          |
 | `persistence.accessMode`    | 访问模式                        | `ReadWriteMany`       |
 | `persistence.size`          | 共享 PVC 容量                   | `20Gi`                |
+| `proxy.httpsProxy`          | 平台访问镜像仓库的代理            | `http://proxy:3128`   |
+| `proxy.noProxy`             | 不走代理的地址                    | `localhost,127.0.0.1` |
+
+## 出站代理
+
+平台要向镜像仓库查询标签当前指向的摘要，仓库不可达时该镜像在镜像页显示为「仓库不可达」。集群出口不通镜像仓库时，用 `proxy.httpProxy` / `proxy.httpsProxy` 为平台 Pod 指定代理；仓库查询走 HTTPS，`proxy.httpsProxy` 留空时沿用 `proxy.httpProxy`。
+
+`proxy.noProxy` 是不走代理的地址列表，默认保留回环地址与集群内服务名。
+
+代理只作用于平台 Pod：运行时工作负载由 kubelet 拉取镜像，走的是节点的代理配置。
 
 ## 应用配置
 

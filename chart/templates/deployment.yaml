@@ -78,10 +78,28 @@ spec:
               containerPort: {{ .Values.cbctf.gin.port }}
               protocol: TCP
 
-          {{- if .Values.timezone }}
+          {{- $httpProxy := .Values.proxy.httpProxy }}
+          {{- $httpsProxy := .Values.proxy.httpsProxy | default .Values.proxy.httpProxy }}
+          {{- if or .Values.timezone $httpProxy $httpsProxy }}
           env:
+            {{- if .Values.timezone }}
             - name: TZ
               value: {{ .Values.timezone | quote }}
+            {{- end }}
+            {{- with $httpProxy }}
+            - name: HTTP_PROXY
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with $httpsProxy }}
+            - name: HTTPS_PROXY
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if or $httpProxy $httpsProxy }}
+            {{- with .Values.proxy.noProxy }}
+            - name: NO_PROXY
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
           {{- end }}
 
           # ── Liveness / Readiness probes ────────────────────────────────────

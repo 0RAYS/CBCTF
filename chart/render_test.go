@@ -473,3 +473,41 @@ func TestApplicationImageUsesTheChartAppVersion(t *testing.T) {
 		t.Fatalf("the application image %q does not use the chart appVersion %q", image, chart.AppVersion)
 	}
 }
+
+// The platform asks the image registries which digest a tag points to, so the
+// proxy of the operator has to reach the Pod of the platform.
+func TestProxyReachesTheApplicationPod(t *testing.T) {
+	documents := render(t, "proxy.httpProxy=http://proxy.cluster.local:3128")
+	pod := appDeployment(t, documents)["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+	containers := pod["containers"].([]any)
+	env := map[string]string{}
+	for _, entry := range containers[0].(map[string]any)["env"].([]any) {
+		variable := entry.(map[string]any)
+		env[variable["name"].(string)] = variable["value"].(string)
+	}
+	if env["HTTP_PROXY"] != "http://proxy.cluster.local:3128" {
+		t.Fatalf("HTTP_PROXY = %q", env["HTTP_PROXY"])
+	}
+	// The registry lookups are HTTPS, so an empty httpsProxy falls back to the
+	// httpProxy instead of leaving the registries unreachable.
+	if env["HTTPS_PROXY"] != "http://proxy.cluster.local:3128" {
+		t.Fatalf("HTTPS_PROXY = %q", env["HTTPS_PROXY"])
+	}
+	if env["NO_PROXY"] == "" {
+		t.Fatal("the proxy has no bypass list")
+	}
+}
+
+// Without a proxy the platform reaches the registries on its own.
+func TestWithoutProxyTheApplicationHasNoProxyVariables(t *testing.T) {
+	documents := render(t)
+	pod := appDeployment(t, documents)["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+	containers := pod["containers"].([]any)
+	env, _ := containers[0].(map[string]any)["env"].([]any)
+	for _, entry := range env {
+		name := entry.(map[string]any)["name"].(string)
+		if name != "TZ" {
+			t.Fatalf("the application carries the unexpected variable %s", name)
+		}
+	}
+}
