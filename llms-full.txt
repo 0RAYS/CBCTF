@@ -918,7 +918,6 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | `gin.upload.picture`         | 图片上传大小限制，单位 MiB                                    | `8`                         |
 | `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                                  | `8`                         |
 | `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                                    | `8`                         |
-| `gin.ratelimit.whitelist`    | 跳过限流的 IP 或 CIDR                                    | `127.0.0.1`                 |
 | `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断                | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成）                      |
 | `gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR                        | `10.0.0.0/8`                |
@@ -1261,6 +1260,16 @@ url: /deploy/troubleshooting.md
 > For AI agents: the complete documentation index is available at /llms.txt, the full documentation bundle is available at /llms-full.txt.
 
 # 常见问题
+
+## 健康检查
+
+`GET /health` 返回平台与依赖服务的连接状态，响应只包含各部分的状态：
+
+```json
+{ "server": true, "valkey": true, "postgres": true }
+```
+
+该路由不受频率限制约束，可直接用于存活与就绪探针。数据库或 Valkey 不可用时，对应的值为 `false`，响应状态码为 `503`。
 
 ## 服务启动失败
 
@@ -2996,7 +3005,7 @@ url: /admin/rbac.md
 | SMTP      | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test`                                                                                                                                                                   |
 | 定时任务      | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run`                                                                                                                                             |
 | 系统配置      | `admin:system:read/update/restart`                                                                                                                                                                          |
-| 路由频率限制    | `admin:route_ratelimit:read/update`                                                                                                                                                                         |
+| 路由频率限制    | `admin:route:ratelimit:read/update`                                                                                                                                                                         |
 
 完整权限名称和用途可在后台「权限」页查看。登录用户需保留 `self:read`，用于读取个人信息和正常使用平台。
 
@@ -3459,6 +3468,8 @@ url: /admin/routes.md
 
 全局限流按客户端 IP 统计平台所有路由的请求总量，规则由限制次数和时间窗组成。
 
+全局限流同时携带限流白名单，白名单中的 IP 或 CIDR 的请求不受任何限流约束。
+
 ## 路由限流
 
 列表列出平台服务的每一条 API 路由：
@@ -3480,6 +3491,8 @@ url: /admin/routes.md
 
 点击列表中的路由行即可修改它的限流规则，右键菜单提供修改和恢复默认。全局限流的修改入口在页面顶部。
 
+修改内置限流路由的规则时，弹窗会提示频率限制过高或过低的影响：过高的限制让洪泛请求进入平台，可能拖垮平台或集群；过低的限制会误伤该路由的正常用户。
+
 保存后规则立即生效，无需重启平台。规则保存在数据库中，升级平台不会丢失已有配置。
 
 被删除的路由不再占用限流配置，平台启动时会清理这些残留记录。
@@ -3500,10 +3513,8 @@ url: /admin/routes.md
 
 | 权限                             | 说明          |
 | ------------------------------ | ----------- |
-| `admin:route_ratelimit:read`   | 查看路由频率限制    |
-| `admin:route_ratelimit:update` | 修改和重置路由频率限制 |
-
-限流白名单由 `gin.ratelimit.whitelist` 配置，详见[部署配置](/deploy/settings.md)。
+| `admin:route:ratelimit:read`   | 查看路由频率限制    |
+| `admin:route:ratelimit:update` | 修改和重置路由频率限制 |
 
 
 
