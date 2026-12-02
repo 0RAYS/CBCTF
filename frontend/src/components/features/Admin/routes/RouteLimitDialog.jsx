@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Input, Modal, Select } from '@/components/common';
+
+export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, onReset }) {
+  const { t } = useTranslation();
+  const [form, setForm] = useState({
+    limit: String(rateLimit.limit ?? 0),
+    window: String(rateLimit.window ?? 0),
+    subject: rateLimit.subject || 'auto',
+  });
+  const change = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
+
+  const submit = () => {
+    onSubmit({
+      limit: Math.max(0, Number(form.limit) || 0),
+      window: Math.max(0, Number(form.window) || 0),
+      subject: form.subject,
+    });
+  };
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={mode === 'global' ? t('admin.routes.modal.globalTitle') : t('admin.routes.modal.editTitle')}
+      size="lg"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="ghost" onClick={onReset} disabled={!rateLimit.customized}>
+            {t('admin.routes.actions.resetToDefault')}
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="primary" onClick={submit}>
+              {t('common.save')}
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        {mode === 'global' ? (
+          <p className="text-sm text-neutral-400">{t('admin.routes.global.hint')}</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-neutral-300 text-sm font-medium mb-2">
+                {t('admin.routes.columns.method')}
+              </label>
+              <Input type="text" value={rateLimit.method} fullWidth disabled />
+            </div>
+            <div>
+              <label className="block text-neutral-300 text-sm font-medium mb-2">
+                {t('admin.routes.columns.path')}
+              </label>
+              <Input type="text" value={rateLimit.path} fullWidth disabled />
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-neutral-300 text-sm font-medium mb-2">
+              {t('admin.routes.form.limitLabel')}
+            </label>
+            <Input
+              type="number"
+              min="0"
+              value={form.limit}
+              onChange={(event) => change('limit', event.target.value)}
+              fullWidth
+            />
+            <p className="text-sm text-neutral-400 mt-2">{t('admin.routes.form.limitHint')}</p>
+          </div>
+          <div>
+            <label className="block text-neutral-300 text-sm font-medium mb-2">
+              {t('admin.routes.form.windowLabel')}
+            </label>
+            <Input
+              type="number"
+              min="0"
+              value={form.window}
+              onChange={(event) => change('window', event.target.value)}
+              fullWidth
+            />
+            <p className="text-sm text-neutral-400 mt-2">{t('admin.routes.form.windowHint')}</p>
+          </div>
+        </div>
+
+        {mode === 'global' ? null : (
+          <div>
+            <label className="block text-neutral-300 text-sm font-medium mb-2">
+              {t('admin.routes.form.subjectLabel')}
+            </label>
+            <Select
+              value={form.subject}
+              onChange={(event) => change('subject', event.target.value)}
+              options={[
+                { value: 'auto', label: t('admin.routes.subject.auto') },
+                { value: 'ip', label: t('admin.routes.subject.ip') },
+              ]}
+            />
+            <p className="text-sm text-neutral-400 mt-2">{t('admin.routes.form.subjectHint')}</p>
+          </div>
+        )}
+
+        <p className="text-sm text-neutral-400">{t('admin.routes.modal.hint')}</p>
+      </div>
+    </Modal>
+  );
+}

@@ -10,6 +10,7 @@ const RbacManagement = lazy(() => import('@/pages/admin/Rbac'));
 const ChallengesManagement = lazy(() => import('@/pages/admin/Challenges'));
 const FilesManagement = lazy(() => import('@/pages/admin/Files.jsx'));
 const SystemSettings = lazy(() => import('@/pages/admin/System'));
+const RoutesManagement = lazy(() => import('@/pages/admin/Routes'));
 const OAuthProvidersManagement = lazy(() => import('@/pages/admin/OAuthProviders'));
 const SmtpManagement = lazy(() => import('@/pages/admin/Smtp'));
 const CronJobsManagement = lazy(() => import('@/pages/admin/CronJobs'));
@@ -35,6 +36,7 @@ const ADMIN_ROUTES = [
   { path: 'files', Component: FilesManagement, apiRoute: 'GET /admin/files' },
   { path: 'tasks', Component: TaskManagement, apiRoute: 'GET /admin/tasks' },
   { path: 'system', Component: SystemSettings, apiRoute: 'GET /admin/system/config' },
+  { path: 'routes', Component: RoutesManagement, apiRoute: 'GET /admin/route/ratelimits' },
   { path: 'logs', Component: AdminLogs, apiRoute: 'GET /admin/logs' },
   { path: 'victims', Component: AdminVictims, apiRoute: 'GET /admin/victims' },
   { path: 'generators', Component: AdminGenerators, apiRoute: 'GET /admin/generators' },

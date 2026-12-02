@@ -137,6 +137,7 @@
     "files": "文件",
     "tasks": "任务队列",
     "system": "系统",
+    "routes": "路由管理",
     "logs": "日志",
     "images": "镜像",
     "cheats": "风控",
@@ -2531,7 +2532,6 @@
         "ginUploadPicture": "图片上传大小 (MB)",
         "ginUploadChallenge": "题目附件上传大小 (MB)",
         "ginUploadWriteup": "题解上传大小 (MB)",
-        "ginGlobalRate": "全局频率限制（次/分钟）",
         "ginProxies": "信任上游代理列表",
         "ginLogWhitelist": "请求日志白名单路径",
         "ginRateWhitelist": "IP 速率限制白名单",
@@ -2589,6 +2589,55 @@
         "token": "令牌",
         "allowedPorts": "允许端口"
       }
+    },
+    "routes": {
+        "global": {
+          "title": "全局频率限制",
+          "hint": "统计所有路由的请求总量，按客户端 IP 计算。",
+          "value": "当前限制"
+        },
+        "searchPlaceholder": "按方法或路径搜索",
+        "empty": "没有路由",
+        "unlimited": "不限制",
+        "columns": {
+          "method": "方法",
+          "path": "路径",
+          "limit": "限制",
+          "window": "时间窗",
+          "subject": "计数维度",
+          "source": "来源"
+        },
+        "subject": {
+          "auto": "自动",
+          "ip": "客户端 IP"
+        },
+        "source": {
+          "default": "默认",
+          "customized": "自定义"
+        },
+        "modal": {
+          "editTitle": "编辑路由频率限制",
+          "globalTitle": "编辑全局频率限制",
+          "hint": "修改后立即生效，无需重启平台。"
+        },
+        "form": {
+          "limitLabel": "时间窗内的请求数",
+          "limitHint": "0 表示不限制。",
+          "windowLabel": "时间窗（秒）",
+          "windowHint": "时间窗内的请求一起计数。",
+          "subjectLabel": "计数维度",
+          "subjectHint": "自动模式下，需要登录的路由按用户计数，其余请求按 IP 计数。"
+        },
+        "actions": {
+          "resetToDefault": "恢复默认"
+        },
+        "toast": {
+          "fetchFailed": "获取路由频率限制失败",
+          "updateSuccess": "频率限制已更新",
+          "updateFailed": "更新频率限制失败",
+          "resetSuccess": "频率限制已恢复默认",
+          "resetFailed": "恢复默认频率限制失败"
+        }
     },
     "branding": {
       "identityHint": "统一配置站点品牌内容",

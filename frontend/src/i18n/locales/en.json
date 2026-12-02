@@ -137,6 +137,7 @@
     "files": "FILES",
     "tasks": "TASKS",
     "system": "SYSTEM",
+    "routes": "ROUTES",
     "logs": "LOGS",
     "images": "IMAGES",
     "cheats": "CHEATS",
@@ -2531,7 +2532,6 @@
         "ginUploadPicture": "Picture Upload Size (MB)",
         "ginUploadChallenge": "Challenge Attachment Upload Size (MB)",
         "ginUploadWriteup": "Writeup Upload Size (MB)",
-        "ginGlobalRate": "Global Rate Limit (requests/minute)",
         "ginProxies": "Trusted Proxy List",
         "ginLogWhitelist": "Request Log Filter Whitelist",
         "ginRateWhitelist": "IP Rate Limit Whitelist",
@@ -2589,6 +2589,55 @@
         "token": "Token",
         "allowedPorts": "Allowed Ports"
       }
+    },
+    "routes": {
+        "global": {
+          "title": "Global rate limit",
+          "hint": "Counts the requests of every route together, per client IP.",
+          "value": "Current limit"
+        },
+        "searchPlaceholder": "Search by method or path",
+        "empty": "No routes",
+        "unlimited": "Unlimited",
+        "columns": {
+          "method": "Method",
+          "path": "Path",
+          "limit": "Limit",
+          "window": "Window",
+          "subject": "Counted by",
+          "source": "Source"
+        },
+        "subject": {
+          "auto": "Automatic",
+          "ip": "Client IP"
+        },
+        "source": {
+          "default": "Default",
+          "customized": "Customized"
+        },
+        "modal": {
+          "editTitle": "Edit Route Rate Limit",
+          "globalTitle": "Edit Global Rate Limit",
+          "hint": "The change applies to the running platform, no restart needed."
+        },
+        "form": {
+          "limitLabel": "Requests per window",
+          "limitHint": "0 means no limit.",
+          "windowLabel": "Window (seconds)",
+          "windowHint": "The requests of the window are counted together.",
+          "subjectLabel": "Counted by",
+          "subjectHint": "Automatic counts the signed-in users of a protected route per user and every other caller per IP."
+        },
+        "actions": {
+          "resetToDefault": "Reset to default"
+        },
+        "toast": {
+          "fetchFailed": "Failed to load the route rate limits",
+          "updateSuccess": "The rate limit has been updated",
+          "updateFailed": "Failed to update the rate limit",
+          "resetSuccess": "The rate limit is back to its default",
+          "resetFailed": "Failed to reset the rate limit"
+        }
     },
     "branding": {
       "identityHint": "Manage site branding in one place.",

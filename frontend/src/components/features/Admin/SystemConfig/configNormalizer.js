@@ -36,7 +36,6 @@ export function normalizeConfig(source) {
         writeup: fallback(source?.gin_upload_writeup, 0),
       },
       ratelimit: {
-        global: fallback(source?.gin_ratelimit_global, 0),
         whitelist: fallback(source?.gin_ratelimit_whitelist, []),
       },
       proxies: fallback(source?.gin_proxies, []),

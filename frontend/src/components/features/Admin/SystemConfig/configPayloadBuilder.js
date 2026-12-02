@@ -15,7 +15,6 @@ export function buildPayload(config) {
     gin_upload_challenge: config.gin.upload.challenge,
     gin_upload_writeup: config.gin.upload.writeup,
     gin_proxies: config.gin.proxies,
-    gin_ratelimit_global: config.gin.ratelimit.global,
     gin_ratelimit_whitelist: config.gin.ratelimit.whitelist,
     gin_origins: config.gin.origins,
     gin_log_whitelist: config.gin.log.whitelist,

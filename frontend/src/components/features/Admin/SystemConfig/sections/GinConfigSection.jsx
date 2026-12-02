@@ -60,16 +60,6 @@ export function GinConfigSection({ config, updateConfig }) {
           })
         }
       />
-      <ConfigField
-        label={t('admin.system.labels.ginGlobalRate')}
-        type="number"
-        value={config.gin.ratelimit.global}
-        onChange={(value) =>
-          updateConfig((draft) => {
-            draft.gin.ratelimit.global = sanitizeNumber(value, config.gin.ratelimit.global);
-          })
-        }
-      />
       <ConfigListField
         label={t('admin.system.labels.ginProxies')}
         items={config.gin.proxies || []}
