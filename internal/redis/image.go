@@ -30,7 +30,7 @@ const imageDetectionMergeAttempts = 5
 // The merge runs in a watched transaction, so two runs that reach the cache at
 // the same time merge into the result of each other instead of overwriting it.
 func SaveImageDetection(ctx context.Context, detection model.ImageDetection) error {
-	for attempt := 0; attempt < imageDetectionMergeAttempts; attempt++ {
+	for range imageDetectionMergeAttempts {
 		err := RDB.Watch(ctx, func(tx *redis.Tx) error {
 			existing, err := loadImageDetection(ctx, tx)
 			if err != nil {
