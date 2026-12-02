@@ -20,8 +20,8 @@ export const getAdminNavSections = (t, routes = null) => {
     { id: 'tasks', label: t('nav.tasks'), path: '/admin/tasks', apiRoute: 'GET /admin/tasks' },
     { id: 'files', label: t('nav.files'), path: '/admin/files', apiRoute: 'GET /admin/files' },
     { id: 'branding', label: t('nav.branding'), path: '/admin/branding', apiRoute: 'GET /admin/branding' },
-    { id: 'system', label: t('nav.system'), path: '/admin/system', apiRoute: 'GET /admin/system/config' },
     { id: 'routes', label: t('nav.routes'), path: '/admin/routes', apiRoute: 'GET /admin/route/ratelimits' },
+    { id: 'system', label: t('nav.system'), path: '/admin/system', apiRoute: 'GET /admin/system/config' },
     { id: 'logs', label: t('nav.logs'), path: '/admin/logs', apiRoute: 'GET /admin/logs' },
   ];
 
