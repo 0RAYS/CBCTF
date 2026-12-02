@@ -55,5 +55,6 @@ description: 通过用户分组和角色配置后台访问、比赛管理与选�
 | SMTP | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test` |
 | 定时任务 | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run` |
 | 系统配置 | `admin:system:read/update/restart` |
+| 路由频率限制 | `admin:route_ratelimit:read/update` |
 
 完整权限名称和用途可在后台「权限」页查看。登录用户需保留 `self:read`，用于读取个人信息和正常使用平台。

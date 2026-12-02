@@ -35,7 +35,7 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | --- | --- |
 | 注册开关、默认分组、公开地址、Webhook/作弊白名单 | 当前平台实例的后续操作使用新值 |
 | 抓包开关、生成器镜像、生成器池容量、FRP 镜像等 | 后续新建工作负载使用；已有实例不自动重建 |
-| Gin 模式、可信代理、CORS、上传限制、全局限流；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」 |
+| Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」 |
 | 固定部署配置 | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
 
 多副本部署需要让各副本重新加载配置。迁移命名空间时，请同时准备目标命名空间的授权、PVC，并安排已有靶机与生成器的清理；Helm 部署通常使用 Release 所在命名空间。
@@ -55,7 +55,6 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | `gin.upload.picture`         | 图片上传大小限制，单位 MiB                            | `8`                         |
 | `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                          | `8`                         |
 | `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                            | `8`                         |
-| `gin.ratelimit.global`       | 全局每分钟限流                                    | `100`                       |
 | `gin.ratelimit.whitelist`    | 跳过限流的 IP 或 CIDR                            | `127.0.0.1`                 |
 | `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断         | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成） |

@@ -50,6 +50,7 @@ src/
         network/               IP 查询和日志中的 IP 交互
         Contests/              仅比赛管理使用的 editor/teams/challenges
         SystemConfig/          系统配置字段、分区和业务 hook
+        routes/                路由频率限制的列表与编辑表单
       CTFGame/
         Challenges/
           models/              题目/实例数据转换
