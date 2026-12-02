@@ -52,7 +52,7 @@ func updateFlagScoreTask() model.RetVal {
 			return batch.Result(ctx)
 		}
 		ret = db.WithTransactionDB(root, func(tx *db.Tx) model.RetVal {
-			// Share the database row lock with flag submission across replicas.
+			// The row lock keeps the recalculation from racing with a flag submission.
 			repo := db.InitChallengeFlagRepo(tx)
 			current, ret := repo.GetByIDForUpdate(flag.ID)
 			if !ret.OK {

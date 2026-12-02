@@ -13,8 +13,8 @@ import (
 	"CBCTF/internal/utils"
 )
 
-// EnsureGeneratorPool Pool admission is serialized across platform replicas; capacity is reserved
-// by waiting/pending records before a start task is enqueued.
+// EnsureGeneratorPool reserves the pool capacity with the waiting and pending
+// records before a start task is enqueued.
 // 生成器池按题目 id 划分，不同题目的池互不干扰。
 func EnsureGeneratorPool(ctx context.Context, source model.GeneratorSourceSnapshot) error {
 	if source.Type != model.DynamicChallengeType || config.Env.K8S.Generator.PoolSize <= 0 {

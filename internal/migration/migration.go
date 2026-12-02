@@ -7,7 +7,6 @@
 package migration
 
 import (
-	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -40,12 +39,6 @@ func (applied) TableName() string { return "cbctf_migrations" }
 
 // Apply runs the migrations the running release needs, in version order.
 func Apply(tx *gorm.DB, currentVersion string) error {
-	release, err := lock(tx)
-	if err != nil {
-		return err
-	}
-	defer release()
-
 	if err := tx.AutoMigrate(&applied{}); err != nil {
 		return fmt.Errorf("create the migration table: %w", err)
 	}
@@ -76,27 +69,6 @@ func Apply(tx *gorm.DB, currentVersion string) error {
 		log.Logger.Infof("Applied the migration %s: %s", m.Version, m.Name)
 	}
 	return nil
-}
-
-// lock serializes the migration run between the platform replicas, so a
-// rollout that starts several pods at once applies every migration once.
-func lock(tx *gorm.DB) (func(), error) {
-	pool, err := tx.DB()
-	if err != nil {
-		return nil, err
-	}
-	conn, err := pool.Conn(context.Background())
-	if err != nil {
-		return nil, err
-	}
-	if _, err := conn.ExecContext(context.Background(), "SELECT pg_advisory_lock(hashtextextended($1, 0))", "cbctf:migration"); err != nil {
-		_ = conn.Close()
-		return nil, fmt.Errorf("lock the migrations: %w", err)
-	}
-	return func() {
-		_, _ = conn.ExecContext(context.Background(), "SELECT pg_advisory_unlock(hashtextextended($1, 0))", "cbctf:migration")
-		_ = conn.Close()
-	}, nil
 }
 
 // pending returns the migrations that did not run yet, oldest version first.
