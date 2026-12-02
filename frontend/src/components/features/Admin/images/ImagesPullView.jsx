@@ -8,7 +8,7 @@ import RunLogPanel from '@/components/features/Admin/workloads/RunLogPanel';
 import ImageTargetSelection from '@/components/features/Admin/images/ImageTargetSelection';
 import ManualImagePull from '@/components/features/Admin/images/ManualImagePull';
 import NodeImageInventory from '@/components/features/Admin/images/NodeImageInventory';
-import { coverageCounts } from '@/components/features/Admin/images/imageModel';
+import { statusCounts } from '@/components/features/Admin/images/imageModel';
 import { formatLogDateTime } from '@/components/features/Admin/workloads/runLogModel';
 
 export default function ImagesPullView({ scope, loading, onRefresh, ...props }) {
@@ -58,7 +58,7 @@ export default function ImagesPullView({ scope, loading, onRefresh, ...props }) 
         nodeCount={props.nodes.length}
         targetCount={props.targetImages.length}
         imageCount={props.allImages.length}
-        coverage={coverageCounts(props.nodes, props.targetImages)}
+        coverage={statusCounts(props.nodes, props.targetImages)}
         pullPolicy={props.pullPolicy}
         onPullPolicyChange={props.onPullPolicyChange}
       />
@@ -106,7 +106,6 @@ export default function ImagesPullView({ scope, loading, onRefresh, ...props }) 
         nodes={props.nodes}
         imageCount={props.allImages.length}
         filteredTargetImages={filteredTargetImages}
-        normalizedFilter={normalizedFilter}
       />
     </div>
   );

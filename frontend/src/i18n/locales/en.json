@@ -637,15 +637,13 @@
           "placeholder": "registry.example.com/team/image:tag\nbusybox:latest",
           "count": "{{count}} images entered"
         },
-        "freshness": {
+        "state": {
           "latest": "Latest",
-          "outdated": "Outdated",
-          "unknown": "Unknown"
-        },
-        "coverage": {
-          "missing": "Missing",
+          "outdated": "Update available",
           "present": "Present",
-          "updatable": "Updatable"
+          "unreachable": "Registry unreachable",
+          "missing": "Missing",
+          "unverified": "Unverified"
         },
         "node": {
           "presentTitle": "Present contest images",
@@ -672,11 +670,6 @@
           "ifNotPresent": "IfNotPresent - pull when missing locally"
         },
         "empty": "No node image data",
-        "status": {
-          "present": "Present",
-          "missing": "Missing",
-          "unverified": "Unverified"
-        },
         "detect": {
           "lastResult": "Last detection: {{time}}",
           "noResult": "No detection result yet. Detect combines the node image list, the running Pods and an imagePullPolicy: Never probe."
@@ -2647,7 +2640,9 @@
         "subtitle": "Compare all challenge library images and enabled runtime dependencies against each node."
       },
       "summary": {
-        "unionLabel": "Required Images"
+        "unionLabel": "Required Images",
+        "totalLabel": "Present Required Images",
+        "coverageLabel": "Coverage"
       },
       "selection": {
         "title": "Required Image Status",

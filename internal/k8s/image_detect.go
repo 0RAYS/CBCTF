@@ -12,7 +12,6 @@ import (
 	"k8s.io/client-go/tools/cache"
 
 	"CBCTF/internal/log"
-	"CBCTF/internal/model"
 	"CBCTF/internal/utils"
 )
 
@@ -34,6 +33,19 @@ const (
 	detectionProbeDeadline = 150
 )
 
+// NodeImages is what a detection run found on one node.
+// Present holds the images the node holds.
+// Absent holds the images the node does not hold.
+// Unverified holds the images the probe did not answer for.
+// Digests holds the digest the node holds an image by.
+type NodeImages struct {
+	Node       string
+	Present    []string
+	Absent     []string
+	Unverified []string
+	Digests    map[string]string
+}
+
 // DetectNodeImages determines the images of every node from three sources:
 // the image list the node reports, the images the node already runs and a
 // probe with imagePullPolicy: Never.
@@ -45,7 +57,7 @@ const (
 // already holds the image, so a started container proves presence and
 // ErrImageNeverPull proves absence. The probe never contacts a registry, so it
 // never changes the node.
-func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node, progress *RunProgress) ([]model.NodeImageDetection, error) {
+func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node, progress *RunProgress) ([]NodeImages, error) {
 	probes := make([]string, 0, len(images))
 	for _, image := range images {
 		if image = NormalizeImage(image); image != "" {
@@ -55,9 +67,9 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 	slices.Sort(probes)
 	probes = slices.Compact(probes)
 	progress.Info("Detecting %d images on %d nodes", len(probes), len(nodes))
-	detections := make([]model.NodeImageDetection, 0, len(nodes))
+	detections := make([]NodeImages, 0, len(nodes))
 	for _, node := range nodes {
-		detections = append(detections, model.NodeImageDetection{
+		detections = append(detections, NodeImages{
 			Node:       node.Name,
 			Present:    []string{},
 			Absent:     []string{},
@@ -108,7 +120,7 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 		}
 	}
 	if len(pending) == 0 {
-		return buildDetections(detections, probes, present, absent, nil, nodes), nil
+		return buildNodeImages(detections, probes, present, absent, nil, nodes), nil
 	}
 
 	batch := utils.RandHexStr(16)
@@ -196,15 +208,15 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 		case <-observed.changed:
 		}
 	}
-	detections = buildDetections(detections, probes, present, absent, results(), nodes)
+	detections = buildNodeImages(detections, probes, present, absent, results(), nodes)
 	for _, detection := range detections {
 		progress.Info("Node %s: %d present, %d absent, %d unverified", detection.Node, len(detection.Present), len(detection.Absent), len(detection.Unverified))
 	}
 	return detections, nil
 }
 
-// buildDetections merges the three sources into one result per node.
-func buildDetections(detections []model.NodeImageDetection, probes []string, present map[string]map[string]struct{}, absent map[string]map[string]struct{}, answers map[pullTarget]pullResult, nodes []*corev1.Node) []model.NodeImageDetection {
+// buildNodeImages merges the three sources into one result per node.
+func buildNodeImages(detections []NodeImages, probes []string, present map[string]map[string]struct{}, absent map[string]map[string]struct{}, answers map[pullTarget]pullResult, nodes []*corev1.Node) []NodeImages {
 	reported := nodeDigests(nodes)
 	for i := range detections {
 		node := detections[i].Node

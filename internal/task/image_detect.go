@@ -69,7 +69,6 @@ func HandleImageDetectTask(ctx context.Context, t *asynq.Task) error {
 	}
 	return redis.SaveImageDetection(ctx, model.ImageDetection{
 		DetectedAt: time.Now(),
-		Nodes:      detections,
-		Freshness:  k8s.ImageFreshness(ctx, detections, payload.Images, progress),
+		Nodes:      k8s.ImageStates(ctx, detections, payload.Images, progress),
 	})
 }

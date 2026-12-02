@@ -23,46 +23,25 @@ func formatNodeImages(nodes []string, detection *model.ImageDetection, targetIma
 		targetSet[image] = struct{}{}
 	}
 	results := make(map[string]model.NodeImageDetection)
-	freshness := make(map[string]map[string]string)
 	if detection != nil {
 		for _, node := range detection.Nodes {
 			results[node.Node] = node
 		}
-		for node, states := range detection.Freshness {
-			filtered := make(map[string]string, len(states))
-			for image, state := range states {
-				if _, ok := targetSet[image]; ok {
-					filtered[image] = state
-				}
-			}
-			freshness[node] = filtered
-		}
 	}
 	data := make([]gin.H, 0, len(nodes))
 	for _, node := range nodes {
-		current := make([]string, 0)
-		missing := make([]string, 0)
+		states := make(map[string]string)
 		if result, ok := results[node]; ok {
-			for _, image := range result.Present {
+			for image, state := range result.States {
 				if _, ok := targetSet[image]; ok {
-					current = append(current, image)
-				}
-			}
-			for _, image := range result.Absent {
-				if _, ok := targetSet[image]; ok {
-					missing = append(missing, image)
+					states[image] = state
 				}
 			}
 		}
-		sort.Strings(current)
-		sort.Strings(missing)
 		data = append(data, gin.H{
 			"node": node,
-			// images holds the images the node holds, missing the ones it lacks.
-			"images":  current,
-			"missing": missing,
-			// freshness tells whether the node holds the image the registry serves.
-			"freshness": freshness[node],
+			// states holds the state of every target image on the node.
+			"states": states,
 		})
 	}
 	sort.Slice(data, func(i, j int) bool { return data[i]["node"].(string) < data[j]["node"].(string) })

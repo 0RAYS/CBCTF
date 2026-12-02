@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"slices"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -21,12 +20,6 @@ const imageDetectionTTL = 24 * time.Hour
 // merges into it, so the system-wide view and the contest views read the same
 // results.
 const imageDetectionKey = "images:detect:common"
-
-const (
-	imageStatePresent    = "present"
-	imageStateAbsent     = "absent"
-	imageStateUnverified = "unverified"
-)
 
 // imageDetectionMergeAttempts bounds the retries of a merge that lost the race
 // against another detection run.
@@ -89,27 +82,17 @@ func loadImageDetection(ctx context.Context, reader detectionReader) (*model.Ima
 // run answers for the nodes it probed, so the nodes it did not see are gone.
 func mergeImageDetection(cached *model.ImageDetection, detection model.ImageDetection) model.ImageDetection {
 	cachedNodes := make(map[string]model.NodeImageDetection)
-	cachedFreshness := make(map[string]map[string]string)
 	if cached != nil {
 		for _, node := range cached.Nodes {
 			cachedNodes[node.Node] = node
 		}
-		maps.Copy(cachedFreshness, cached.Freshness)
 	}
 	merged := model.ImageDetection{
 		DetectedAt: detection.DetectedAt,
 		Nodes:      make([]model.NodeImageDetection, 0, len(detection.Nodes)),
-		Freshness:  make(map[string]map[string]string, len(cachedFreshness)),
 	}
-	maps.Copy(merged.Freshness, cachedFreshness)
 	for _, node := range detection.Nodes {
 		merged.Nodes = append(merged.Nodes, mergeNodeDetection(cachedNodes[node.Node], node))
-		// The run answers for the node, so its freshness replaces the cached one.
-		if states, ok := detection.Freshness[node.Node]; ok {
-			merged.Freshness[node.Node] = states
-		} else {
-			delete(merged.Freshness, node.Node)
-		}
 	}
 	return merged
 }
@@ -117,33 +100,21 @@ func mergeImageDetection(cached *model.ImageDetection, detection model.ImageDete
 // mergeNodeDetection keeps the state of the images the run did not probe. A
 // run that could not answer for an image leaves the known state alone.
 func mergeNodeDetection(cached model.NodeImageDetection, node model.NodeImageDetection) model.NodeImageDetection {
-	states := nodeImageStates(cached)
-	digests := make(map[string]string, len(cached.Digests)+len(node.Digests))
-	maps.Copy(digests, cached.Digests)
-	maps.Copy(digests, node.Digests)
-	for image, state := range nodeImageStates(node) {
+	states := make(map[string]string, len(cached.States)+len(node.States))
+	maps.Copy(states, cached.States)
+	for image, state := range node.States {
 		// A probe that never answered proves nothing, so a known state stays.
-		if state == imageStateUnverified {
-			if known, ok := states[image]; ok && known != imageStateUnverified {
+		if state == model.ImageStateUnverified {
+			if known, ok := states[image]; ok && known != model.ImageStateUnverified {
 				continue
 			}
 		}
 		states[image] = state
 	}
-	merged := model.NodeImageDetection{Node: node.Node}
-	for image, state := range states {
-		switch state {
-		case imageStatePresent:
-			merged.Present = append(merged.Present, image)
-		case imageStateAbsent:
-			merged.Absent = append(merged.Absent, image)
-		default:
-			merged.Unverified = append(merged.Unverified, image)
-		}
-	}
-	slices.Sort(merged.Present)
-	slices.Sort(merged.Absent)
-	slices.Sort(merged.Unverified)
+	digests := make(map[string]string, len(cached.Digests)+len(node.Digests))
+	maps.Copy(digests, cached.Digests)
+	maps.Copy(digests, node.Digests)
+	merged := model.NodeImageDetection{Node: node.Node, States: states}
 	if len(digests) > 0 {
 		merged.Digests = digests
 	}
@@ -154,8 +125,7 @@ func mergeNodeDetection(cached model.NodeImageDetection, node model.NodeImageDet
 const imageDigestKeyTmpl = "images:remote:%s"
 
 // LoadImageDigests returns the digests the registry served for an image. The
-// second return value tells whether the cache knows the image at all, an empty
-// list means the registry was unreachable when the cache was written.
+// second return value tells whether the cache knows the image at all.
 func LoadImageDigests(ctx context.Context, image string) ([]string, bool, error) {
 	data, err := RDB.Get(ctx, fmt.Sprintf(imageDigestKeyTmpl, image)).Bytes()
 	if errors.Is(err, redis.Nil) {
@@ -178,19 +148,4 @@ func SaveImageDigests(ctx context.Context, image string, digests []string, ttl t
 		return err
 	}
 	return RDB.Set(ctx, fmt.Sprintf(imageDigestKeyTmpl, image), data, ttl).Err()
-}
-
-// nodeImageStates maps every image of one node to its detected state.
-func nodeImageStates(node model.NodeImageDetection) map[string]string {
-	states := make(map[string]string, len(node.Present)+len(node.Absent)+len(node.Unverified))
-	for _, image := range node.Present {
-		states[image] = imageStatePresent
-	}
-	for _, image := range node.Absent {
-		states[image] = imageStateAbsent
-	}
-	for _, image := range node.Unverified {
-		states[image] = imageStateUnverified
-	}
-	return states
 }

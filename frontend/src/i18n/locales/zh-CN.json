@@ -637,15 +637,13 @@
           "placeholder": "registry.example.com/team/image:tag\nbusybox:latest",
           "count": "已输入 {{count}} 个镜像"
         },
-        "freshness": {
+        "state": {
           "latest": "最新",
           "outdated": "有更新",
-          "unknown": "未知"
-        },
-        "coverage": {
-          "missing": "缺失",
           "present": "已存在",
-          "updatable": "可更新"
+          "unreachable": "仓库不可达",
+          "missing": "缺失",
+          "unverified": "未验证"
         },
         "node": {
           "presentTitle": "已存在的比赛镜像",
@@ -672,11 +670,6 @@
           "ifNotPresent": "IfNotPresent - 仅在节点缺失时拉取"
         },
         "empty": "暂无节点镜像数据",
-        "status": {
-          "present": "已存在",
-          "missing": "缺失",
-          "unverified": "未验证"
-        },
         "detect": {
           "lastResult": "最近检测：{{time}}",
           "noResult": "暂无检测结果，点击「检测镜像」会结合节点镜像清单、运行中的 Pod 和 imagePullPolicy: Never 探针逐节点核对镜像"
@@ -2647,7 +2640,9 @@
         "subtitle": "以题库全部镜像及已启用的运行时依赖镜像为目标，逐节点对比存在状态"
       },
       "summary": {
-        "unionLabel": "所需镜像"
+        "unionLabel": "所需镜像",
+        "totalLabel": "已存在的所需镜像",
+        "coverageLabel": "覆盖情况"
       },
       "selection": {
         "title": "所需镜像状态",

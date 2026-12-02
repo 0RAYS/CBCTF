@@ -17,18 +17,22 @@ func TestMergeImageDetectionKeepsTheImagesTheRunDidNotProbe(t *testing.T) {
 	cached := &model.ImageDetection{
 		DetectedAt: time.Now(),
 		Nodes: []model.NodeImageDetection{
-			{Node: "worker-a", Present: []string{"app:v1"}, Absent: []string{"db:v1"}},
+			{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest, "db:v1": model.ImageStateMissing}},
 		},
 	}
 	run := model.ImageDetection{
 		DetectedAt: time.Now().Add(time.Minute),
 		Nodes: []model.NodeImageDetection{
-			{Node: "worker-a", Present: []string{"web:v1"}, Absent: []string{"db:v1"}},
+			{Node: "worker-a", States: map[string]string{"web:v1": model.ImageStateLatest, "db:v1": model.ImageStateMissing}},
 		},
 	}
 	merged := mergeImageDetection(cached, run)
 	want := []model.NodeImageDetection{
-		{Node: "worker-a", Present: []string{"app:v1", "web:v1"}, Absent: []string{"db:v1"}},
+		{Node: "worker-a", States: map[string]string{
+			"app:v1": model.ImageStateLatest,
+			"db:v1":  model.ImageStateMissing,
+			"web:v1": model.ImageStateLatest,
+		}},
 	}
 	if !reflect.DeepEqual(merged.Nodes, want) {
 		t.Fatalf("merged nodes = %+v, want %+v", merged.Nodes, want)
@@ -41,13 +45,13 @@ func TestMergeImageDetectionKeepsTheImagesTheRunDidNotProbe(t *testing.T) {
 // A probe that never answered proves nothing, so the known state stays.
 func TestMergeImageDetectionKeepsAKnownStateOverAnUnverifiedOne(t *testing.T) {
 	cached := &model.ImageDetection{
-		Nodes: []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}},
+		Nodes: []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest}}},
 	}
 	run := model.ImageDetection{
-		Nodes: []model.NodeImageDetection{{Node: "worker-a", Unverified: []string{"app:v1"}}},
+		Nodes: []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateUnverified}}},
 	}
 	merged := mergeImageDetection(cached, run)
-	want := []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}}
+	want := []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest}}}
 	if !reflect.DeepEqual(merged.Nodes, want) {
 		t.Fatalf("merged nodes = %+v, want %+v", merged.Nodes, want)
 	}
@@ -57,15 +61,15 @@ func TestMergeImageDetectionKeepsAKnownStateOverAnUnverifiedOne(t *testing.T) {
 func TestMergeImageDetectionDropsTheNodesTheRunDidNotSee(t *testing.T) {
 	cached := &model.ImageDetection{
 		Nodes: []model.NodeImageDetection{
-			{Node: "worker-a", Present: []string{"app:v1"}},
-			{Node: "worker-b", Present: []string{"app:v1"}},
+			{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest}},
+			{Node: "worker-b", States: map[string]string{"app:v1": model.ImageStateLatest}},
 		},
 	}
 	run := model.ImageDetection{
-		Nodes: []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}},
+		Nodes: []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest}}},
 	}
 	merged := mergeImageDetection(cached, run)
-	want := []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}}
+	want := []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest}}}
 	if !reflect.DeepEqual(merged.Nodes, want) {
 		t.Fatalf("merged nodes = %+v, want %+v", merged.Nodes, want)
 	}
@@ -174,7 +178,7 @@ func TestSaveImageDetectionMergesIntoTheResultOfAConcurrentRun(t *testing.T) {
 	fake := newDetectionCacheFake(t)
 	concurrent := model.ImageDetection{
 		DetectedAt: time.Now(),
-		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1"}}},
+		Nodes:      []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"app:v1": model.ImageStateLatest}}},
 	}
 	concurrentData, err := json.Marshal(concurrent)
 	if err != nil {
@@ -184,7 +188,7 @@ func TestSaveImageDetectionMergesIntoTheResultOfAConcurrentRun(t *testing.T) {
 
 	run := model.ImageDetection{
 		DetectedAt: time.Now().Add(time.Minute),
-		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"web:v1"}}},
+		Nodes:      []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"web:v1": model.ImageStateLatest}}},
 	}
 	if err := SaveImageDetection(context.Background(), run); err != nil {
 		t.Fatal(err)
@@ -194,7 +198,10 @@ func TestSaveImageDetectionMergesIntoTheResultOfAConcurrentRun(t *testing.T) {
 	if err := json.Unmarshal([]byte(fake.stored()), &stored); err != nil {
 		t.Fatal(err)
 	}
-	want := []model.NodeImageDetection{{Node: "worker-a", Present: []string{"app:v1", "web:v1"}}}
+	want := []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{
+		"app:v1": model.ImageStateLatest,
+		"web:v1": model.ImageStateLatest,
+	}}}
 	if !reflect.DeepEqual(stored.Nodes, want) {
 		t.Fatalf("stored nodes = %+v, want %+v", stored.Nodes, want)
 	}
@@ -205,7 +212,7 @@ func TestSaveImageDetectionStoresTheRun(t *testing.T) {
 	fake := newDetectionCacheFake(t)
 	run := model.ImageDetection{
 		DetectedAt: time.Now(),
-		Nodes:      []model.NodeImageDetection{{Node: "worker-a", Present: []string{"web:v1"}}},
+		Nodes:      []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"web:v1": model.ImageStateLatest}}},
 	}
 	if err := SaveImageDetection(context.Background(), run); err != nil {
 		t.Fatal(err)
@@ -214,7 +221,7 @@ func TestSaveImageDetectionStoresTheRun(t *testing.T) {
 	if err := json.Unmarshal([]byte(fake.stored()), &stored); err != nil {
 		t.Fatal(err)
 	}
-	want := []model.NodeImageDetection{{Node: "worker-a", Present: []string{"web:v1"}}}
+	want := []model.NodeImageDetection{{Node: "worker-a", States: map[string]string{"web:v1": model.ImageStateLatest}}}
 	if !reflect.DeepEqual(stored.Nodes, want) {
 		t.Fatalf("stored nodes = %+v, want %+v", stored.Nodes, want)
 	}

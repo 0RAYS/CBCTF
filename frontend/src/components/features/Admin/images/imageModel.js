@@ -9,14 +9,39 @@ function normalizeImageList(images) {
   return Array.from(new Set(images.map((image) => String(image || '').trim()).filter(hasImageTag))).sort();
 }
 
-export const IMAGE_FRESHNESS_LATEST = 'latest';
-export const IMAGE_FRESHNESS_OUTDATED = 'outdated';
-export const IMAGE_FRESHNESS_UNKNOWN = 'unknown';
+export const IMAGE_STATE_LATEST = 'latest';
+export const IMAGE_STATE_OUTDATED = 'outdated';
+export const IMAGE_STATE_PRESENT = 'present';
+export const IMAGE_STATE_UNREACHABLE = 'unreachable';
+export const IMAGE_STATE_MISSING = 'missing';
+export const IMAGE_STATE_UNVERIFIED = 'unverified';
 
-export function normalizeFreshness(data) {
+// The states ordered by severity: the state of an image over all nodes is the
+// most severe one of them.
+export const IMAGE_STATES = [
+  IMAGE_STATE_LATEST,
+  IMAGE_STATE_PRESENT,
+  IMAGE_STATE_UNREACHABLE,
+  IMAGE_STATE_OUTDATED,
+  IMAGE_STATE_UNVERIFIED,
+  IMAGE_STATE_MISSING,
+];
+
+// The states that mean the node holds the image.
+const HELD_STATES = [IMAGE_STATE_LATEST, IMAGE_STATE_OUTDATED, IMAGE_STATE_PRESENT, IMAGE_STATE_UNREACHABLE];
+
+export const IMAGE_STATE_COLORS = {
+  [IMAGE_STATE_LATEST]: 'border-emerald-500/40 text-emerald-300',
+  [IMAGE_STATE_PRESENT]: 'border-green-400/30 text-green-300',
+  [IMAGE_STATE_OUTDATED]: 'border-amber-500/40 text-amber-300',
+  [IMAGE_STATE_UNREACHABLE]: 'border-orange-400/30 text-orange-300',
+  [IMAGE_STATE_MISSING]: 'border-red-400/30 text-red-300',
+  [IMAGE_STATE_UNVERIFIED]: 'border-neutral-300/20 text-neutral-500',
+};
+
+function normalizeStates(data) {
   if (!data || typeof data !== 'object') return {};
-  const states = [IMAGE_FRESHNESS_LATEST, IMAGE_FRESHNESS_OUTDATED, IMAGE_FRESHNESS_UNKNOWN];
-  return Object.fromEntries(Object.entries(data).filter(([, state]) => states.includes(state)));
+  return Object.fromEntries(Object.entries(data).filter(([, state]) => IMAGE_STATES.includes(state)));
 }
 
 export function normalizeNodes(data) {
@@ -24,19 +49,24 @@ export function normalizeNodes(data) {
   return data
     .map((item) => ({
       node: item?.node || '',
-      images: normalizeImageList(item?.images),
-      missing: normalizeImageList(item?.missing),
-      freshness: normalizeFreshness(item?.freshness),
+      states: normalizeStates(item?.states),
     }))
     .filter((item) => item.node)
     .sort((a, b) => a.node.localeCompare(b.node));
+}
+
+// nodeImages returns the images the node holds.
+export function nodeImages(node) {
+  return Object.keys(node.states)
+    .filter((image) => HELD_STATES.includes(node.states[image]))
+    .sort();
 }
 
 export function normalizeTargetImages(data, nodes) {
   if (Array.isArray(data)) {
     return normalizeImageList(data);
   }
-  return Array.from(new Set(nodes.flatMap((node) => node.images))).sort();
+  return Array.from(new Set(nodes.flatMap((node) => nodeImages(node)))).sort();
 }
 
 export function normalizePayload(data) {
@@ -81,50 +111,39 @@ export function buildTargets(nodes, images) {
   return nodes.flatMap((node) => images.map((image) => ({ node, image })));
 }
 
-export const IMAGE_STATE_PRESENT = 'present';
-export const IMAGE_STATE_MISSING = 'missing';
-export const IMAGE_STATE_UNVERIFIED = 'unverified';
-
-export const IMAGE_COVERAGE_PRESENT = 'present';
-export const IMAGE_COVERAGE_MISSING = 'missing';
-export const IMAGE_COVERAGE_UPDATABLE = 'updatable';
-
-export const IMAGE_COVERAGE_COLORS = {
-  [IMAGE_COVERAGE_MISSING]: 'border-red-400/30 text-red-300',
-  [IMAGE_COVERAGE_UPDATABLE]: 'border-amber-400/30 text-amber-300',
-  [IMAGE_COVERAGE_PRESENT]: 'border-green-400/30 text-green-300',
-};
-
-// A node holds an image only when the last detection proved it; the rest is proven absent or unverified.
+// The state of an image on a node. An image the last detection did not cover
+// was never proven, so it stays unverified.
 export function imageState(node, image) {
-  if (node.images.includes(image)) return IMAGE_STATE_PRESENT;
-  if (node.missing.includes(image)) return IMAGE_STATE_MISSING;
-  return IMAGE_STATE_UNVERIFIED;
+  return node.states[image] || IMAGE_STATE_UNVERIFIED;
 }
 
-// Coverage of a required image: a node that cannot prove it holds the image counts as missing,
-// and an image every node holds but the registry serves a newer digest for counts as updatable.
-export function imageCoverage(nodes, image) {
-  if (nodes.some((node) => imageState(node, image) !== IMAGE_STATE_PRESENT)) return IMAGE_COVERAGE_MISSING;
-  if (nodes.some((node) => node.freshness[image] === IMAGE_FRESHNESS_OUTDATED)) return IMAGE_COVERAGE_UPDATABLE;
-  return IMAGE_COVERAGE_PRESENT;
+// The state of an image over all nodes is the most severe state of them.
+export function imageStatus(nodes, image) {
+  if (nodes.length === 0) return IMAGE_STATE_UNVERIFIED;
+  let status = IMAGE_STATE_LATEST;
+  for (const node of nodes) {
+    const state = imageState(node, image);
+    if (IMAGE_STATES.indexOf(state) > IMAGE_STATES.indexOf(status)) {
+      status = state;
+    }
+  }
+  return status;
 }
 
-export function coverageCounts(nodes, images) {
-  const counts = {
-    [IMAGE_COVERAGE_MISSING]: 0,
-    [IMAGE_COVERAGE_PRESENT]: 0,
-    [IMAGE_COVERAGE_UPDATABLE]: 0,
-  };
+// statusCounts counts the state of every required image.
+export function statusCounts(nodes, images) {
+  const counts = Object.fromEntries(IMAGE_STATES.map((state) => [state, 0]));
   images.forEach((image) => {
-    counts[imageCoverage(nodes, image)] += 1;
+    counts[imageStatus(nodes, image)] += 1;
   });
   return counts;
 }
 
 export function unconfirmedTargetKeys(nodes, images) {
   return images.flatMap((image) =>
-    nodes.filter((node) => !node.images.includes(image)).map((node) => buildTargetKey(node.node, image))
+    nodes
+      .filter((node) => !HELD_STATES.includes(imageState(node, image)))
+      .map((node) => buildTargetKey(node.node, image))
   );
 }
 
@@ -141,15 +160,22 @@ export function selectableTargetKeys(nodes, images, pullPolicy) {
 // Pairs of nodes that do not hold the image yet.
 export function missingTargetKeys(nodes, images) {
   return images.flatMap((image) =>
-    nodes.filter((node) => !node.images.includes(image)).map((node) => buildTargetKey(node.node, image))
+    nodes
+      .filter((node) => {
+        const state = imageState(node, image);
+        return state === IMAGE_STATE_MISSING || state === IMAGE_STATE_UNVERIFIED;
+      })
+      .map((node) => buildTargetKey(node.node, image))
   );
 }
 
 // Pairs of nodes that hold an image the registry serves a different digest for.
 export function updatableTargetKeys(nodes, images) {
-  return images
-    .filter((image) => imageCoverage(nodes, image) === IMAGE_COVERAGE_UPDATABLE)
-    .flatMap((image) => nodes.map((node) => buildTargetKey(node.node, image)));
+  return images.flatMap((image) =>
+    nodes
+      .filter((node) => imageState(node, image) === IMAGE_STATE_OUTDATED)
+      .map((node) => buildTargetKey(node.node, image))
+  );
 }
 
 export function completedImageTargetKeys(targets, batch) {

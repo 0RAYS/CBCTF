@@ -17,14 +17,17 @@ import {
     buildTargetKey,
     buildTargets,
     completedImageTargetKeys,
-    coverageCounts,
     hasImageTag,
-    imageCoverage,
-    IMAGE_COVERAGE_MISSING,
-    IMAGE_COVERAGE_PRESENT,
-    IMAGE_COVERAGE_UPDATABLE,
     imageState,
+    imageStatus,
+    IMAGE_STATE_LATEST,
+    IMAGE_STATE_MISSING,
+    IMAGE_STATE_OUTDATED,
+    IMAGE_STATE_PRESENT,
+    IMAGE_STATE_UNREACHABLE,
+    IMAGE_STATE_UNVERIFIED,
     missingTargetKeys,
+    nodeImages,
     normalizeImageLogs,
     normalizeNodes,
     normalizePayload,
@@ -33,6 +36,7 @@ import {
     parseTargetKey,
     selectableTargetKeys,
     selectedNodeNames,
+    statusCounts,
     toggleDeselectedNode,
     unconfirmedTargetKeys,
     updatableTargetKeys,
@@ -163,40 +167,40 @@ test('image reference detection preserves tags, registry ports, and digests', ()
   for (const empty of ['', null, undefined, 'alpine']) assert.equal(hasImageTag(empty), false);
 });
 
-test('node normalization trims, filters, deduplicates, and sorts without changing input', () => {
+test('node normalization keeps the states the platform reports and sorts the nodes', () => {
   const input = [
-    { node: 'z', images: [' b:2 ', 'a:1', 'b:2', 'untagged', null] },
+    { node: 'z', states: { 'b:2': 'latest', 'a:1': 'latest' } },
     null,
-    { images: ['ignored:1'] },
-    { node: 'a', images: null },
+    { states: { 'ignored:1': 'latest' } },
+    { node: 'a', states: null },
   ];
   assert.deepEqual(normalizeNodes(input), [
-    { node: 'a', images: [], missing: [], freshness: {} },
-    { node: 'z', images: ['a:1', 'b:2'], missing: [], freshness: {} },
+    { node: 'a', states: {} },
+    { node: 'z', states: { 'a:1': 'latest', 'b:2': 'latest' } },
   ]);
-  assert.equal(input[0].images[0], ' b:2 ');
   assert.deepEqual(normalizeNodes({}), []);
 });
 
-test('node freshness keeps the states the platform reports and drops the rest', () => {
+test('node states drop the values that are not states', () => {
   const nodes = normalizeNodes([
-    { node: 'worker-a', images: ['nginx:latest'], freshness: { 'nginx:latest': 'outdated', 'php:latest': 'weird' } },
+    { node: 'worker-a', states: { 'nginx:latest': 'outdated', 'php:latest': 'weird' } },
   ]);
-  assert.deepEqual(nodes[0].freshness, { 'nginx:latest': 'outdated' });
+  assert.deepEqual(nodes[0].states, { 'nginx:latest': 'outdated' });
 });
 
 test('canonical and digest image inventory from warmup is retained and does not appear missing', () => {
   const digest = `ghcr.io/0rays/cbctf-generator@sha256:${'a'.repeat(64)}`;
   const images = ['docker.io/library/nginx:latest', digest];
-  const payload = normalizePayload({ nodes: [{ node: 'worker-a', images }], target_images: images });
+  const states = Object.fromEntries(images.map((image) => [image, 'latest']));
+  const payload = normalizePayload({ nodes: [{ node: 'worker-a', states }], target_images: images });
   assert.deepEqual(payload.targetImages, images);
   assert.deepEqual(unconfirmedTargetKeys(payload.nodes, payload.targetImages), []);
 });
 
 test('image payloads support node arrays and explicit contest targets, including an empty target list', () => {
   const nodes = [
-    { node: 'a', images: ['a:1'] },
-    { node: 'b', images: ['b:2', 'a:1'] },
+    { node: 'a', states: { 'a:1': 'latest' } },
+    { node: 'b', states: { 'b:2': 'latest', 'a:1': 'latest' } },
   ];
   assert.deepEqual(normalizePayload({ nodes }), { nodes: normalizeNodes(nodes), targetImages: ['a:1', 'b:2'], detectedAt: '' });
   assert.deepEqual(normalizePayload({ nodes, target_images: [' c:3 ', 'c:3', 'untagged'] }).targetImages, ['c:3']);
@@ -218,8 +222,8 @@ test('target keys round-trip and distinguish ambiguous hyphenated combinations',
 
 test('missing targets exclude present images while manual targets retain every chosen pair', () => {
   const nodes = [
-    { node: 'a', images: ['app:1'] },
-    { node: 'b', images: [] },
+    { node: 'a', states: { 'app:1': 'latest' } },
+    { node: 'b', states: {} },
   ];
   assert.deepEqual(unconfirmedTargetKeys(nodes, ['app:1', 'db:2']).map(parseTargetKey), [
     { node: 'b', image: 'app:1' },
@@ -238,7 +242,7 @@ test('missing targets exclude present images while manual targets retain every c
 
 test('required images absent from every node remain selectable and unrelated images are not targets', () => {
   const payload = normalizePayload({
-    nodes: [{ node: 'a', images: ['unrelated:v1'] }, { node: 'b', images: [] }],
+    nodes: [{ node: 'a', states: { 'unrelated:v1': 'latest' } }, { node: 'b', states: {} }],
     target_images: ['challenge:v1', 'nginx:latest'],
   });
   assert.deepEqual(payload.targetImages, ['challenge:v1', 'nginx:latest']);
@@ -246,33 +250,34 @@ test('required images absent from every node remain selectable and unrelated ima
 });
 
 test('pull policy controls selection of present and missing pairs', () => {
-  const nodes = [{ node: 'a', images: ['app:1'] }, { node: 'b', images: [] }];
+  const nodes = [{ node: 'a', states: { 'app:1': 'latest' } }, { node: 'b', states: {} }];
   const images = ['app:1', 'nginx:latest'];
   assert.deepEqual(selectableTargetKeys(nodes, images, 'IfNotPresent'), unconfirmedTargetKeys(nodes, images));
   assert.deepEqual(selectableTargetKeys(nodes, images, 'Always').map(parseTargetKey), buildTargets(['a', 'b'], images));
 });
 
 test('the last detection decides the image state of every node', () => {
-  const node = { node: 'a', images: ['app:1'], missing: ['db:2'] };
-  assert.equal(imageState(node, 'app:1'), 'present');
-  assert.equal(imageState(node, 'db:2'), 'missing');
-  assert.equal(imageState(node, 'other:1'), 'unverified');
-  const withoutDetection = { node: 'b', images: [], missing: [] };
-  assert.equal(imageState(withoutDetection, 'app:1'), 'unverified');
+  const node = { node: 'a', states: { 'app:1': 'latest', 'db:2': 'missing' } };
+  assert.equal(imageState(node, 'app:1'), IMAGE_STATE_LATEST);
+  assert.equal(imageState(node, 'db:2'), IMAGE_STATE_MISSING);
+  assert.equal(imageState(node, 'other:1'), IMAGE_STATE_UNVERIFIED);
+  const withoutDetection = { node: 'b', states: {} };
+  assert.equal(imageState(withoutDetection, 'app:1'), IMAGE_STATE_UNVERIFIED);
+  assert.deepEqual(nodeImages(node), ['app:1']);
 });
 
 test('a detection result carries its time and the per node answers', () => {
   const payload = normalizePayload({
     nodes: [
-      { node: 'a', images: ['app:1'], missing: ['db:2'] },
-      { node: 'b', images: [], missing: ['app:1', 'db:2'] },
+      { node: 'a', states: { 'app:1': 'latest', 'db:2': 'missing' } },
+      { node: 'b', states: { 'app:1': 'missing', 'db:2': 'missing' } },
     ],
     target_images: ['app:1', 'db:2'],
     detected_at: '2026-01-02T03:04:05Z',
   });
   assert.equal(payload.detectedAt, '2026-01-02T03:04:05Z');
   assert.deepEqual(payload.targetImages, ['app:1', 'db:2']);
-  assert.deepEqual(payload.nodes[0].missing, ['db:2']);
+  assert.equal(payload.nodes[0].states['db:2'], IMAGE_STATE_MISSING);
   assert.deepEqual(normalizePayload(null).detectedAt, '');
 });
 
@@ -291,38 +296,50 @@ test('every node is selected by default and only explicit deselections are kept'
   assert.deepEqual(selectedNodeNames(nodes, toggleDeselectedNode(deselected, 'a')), ['a', 'b']);
 });
 
-test('the required image coverage separates missing, updatable and present images', () => {
+test('the state of a required image over the nodes is the most severe one', () => {
   const nodes = normalizeNodes([
-    { node: 'node-a', images: ['app:v1', 'old:v1'], missing: [], freshness: { 'app:v1': 'latest', 'old:v1': 'outdated' } },
-    { node: 'node-b', images: ['app:v1', 'old:v1'], missing: [], freshness: { 'app:v1': 'latest', 'old:v1': 'outdated' } },
-    { node: 'node-c', images: ['old:v1'], missing: ['app:v1'], freshness: { 'old:v1': 'outdated' } },
+    { node: 'node-a', states: { 'app:v1': 'latest', 'old:v1': 'outdated' } },
+    { node: 'node-b', states: { 'app:v1': 'latest', 'old:v1': 'outdated' } },
+    { node: 'node-c', states: { 'old:v1': 'outdated', 'app:v1': 'missing' } },
   ]);
-  assert.equal(imageCoverage(nodes, 'old:v1'), IMAGE_COVERAGE_UPDATABLE);
-  assert.equal(imageCoverage(nodes, 'app:v1'), IMAGE_COVERAGE_MISSING);
-  assert.deepEqual(coverageCounts(nodes, ['old:v1', 'app:v1', 'gone:v1']), {
-    [IMAGE_COVERAGE_MISSING]: 2,
-    [IMAGE_COVERAGE_PRESENT]: 0,
-    [IMAGE_COVERAGE_UPDATABLE]: 1,
+  assert.equal(imageStatus(nodes, 'old:v1'), IMAGE_STATE_OUTDATED);
+  assert.equal(imageStatus(nodes, 'app:v1'), IMAGE_STATE_MISSING);
+  assert.deepEqual(statusCounts(nodes, ['old:v1', 'app:v1', 'gone:v1']), {
+    [IMAGE_STATE_LATEST]: 0,
+    [IMAGE_STATE_PRESENT]: 0,
+    [IMAGE_STATE_UNREACHABLE]: 0,
+    [IMAGE_STATE_OUTDATED]: 1,
+    [IMAGE_STATE_UNVERIFIED]: 1,
+    [IMAGE_STATE_MISSING]: 1,
   });
+  assert.equal(imageStatus([], 'app:v1'), IMAGE_STATE_UNVERIFIED);
+});
+
+test('a registry that does not answer is a state of its own', () => {
+  const nodes = normalizeNodes([{ node: 'node-a', states: { 'app:v1': 'unreachable' } }]);
+  assert.equal(imageState(nodes[0], 'app:v1'), IMAGE_STATE_UNREACHABLE);
+  assert.equal(imageStatus(nodes, 'app:v1'), IMAGE_STATE_UNREACHABLE);
 });
 
 test('quick selection separates unpulled pairs from outdated copies', () => {
   const nodes = normalizeNodes([
-    { node: 'node-a', images: ['old:v1'], missing: [], freshness: { 'old:v1': 'outdated' } },
-    { node: 'node-b', images: [], missing: ['old:v1'] },
+    { node: 'node-a', states: { 'old:v1': 'outdated' } },
+    { node: 'node-b', states: { 'old:v1': 'missing' } },
   ]);
   assert.deepEqual(missingTargetKeys(nodes, ['old:v1', 'app:v1']).map(parseTargetKey), [
     { node: 'node-b', image: 'old:v1' },
     { node: 'node-a', image: 'app:v1' },
     { node: 'node-b', image: 'app:v1' },
   ]);
-  assert.deepEqual(updatableTargetKeys(nodes, ['old:v1', 'app:v1']), []);
+  assert.deepEqual(updatableTargetKeys(nodes, ['old:v1', 'app:v1']).map(parseTargetKey), [
+    { node: 'node-a', image: 'old:v1' },
+  ]);
 });
 
 test('quick selection of outdated copies covers every node holding the image', () => {
   const nodes = normalizeNodes([
-    { node: 'node-a', images: ['old:v1'], missing: [], freshness: { 'old:v1': 'outdated' } },
-    { node: 'node-b', images: ['old:v1'], missing: [], freshness: { 'old:v1': 'outdated' } },
+    { node: 'node-a', states: { 'old:v1': 'outdated' } },
+    { node: 'node-b', states: { 'old:v1': 'outdated' } },
   ]);
   assert.deepEqual(updatableTargetKeys(nodes, ['old:v1', 'app:v1']).map(parseTargetKey), [
     { node: 'node-a', image: 'old:v1' },

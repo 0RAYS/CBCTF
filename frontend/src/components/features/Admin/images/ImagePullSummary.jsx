@@ -1,14 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { IconServer, IconStack2 } from '@tabler/icons-react';
 import { Card, Chip } from '@/components/common';
-import {
-  IMAGE_COVERAGE_COLORS,
-  IMAGE_COVERAGE_MISSING,
-  IMAGE_COVERAGE_PRESENT,
-  IMAGE_COVERAGE_UPDATABLE,
-} from '@/components/features/Admin/images/imageModel';
-
-const COVERAGE_STATES = [IMAGE_COVERAGE_MISSING, IMAGE_COVERAGE_PRESENT, IMAGE_COVERAGE_UPDATABLE];
+import { IMAGE_STATE_COLORS, IMAGE_STATES } from '@/components/features/Admin/images/imageModel';
 
 export default function ImagePullSummary({
   scopeKey,
@@ -50,23 +43,19 @@ export default function ImagePullSummary({
             <div className="text-2xl text-neutral-50 font-mono">{targetCount}</div>
           </div>
           <div className="rounded-md border border-neutral-300/20 bg-black/20 p-4">
-            <div className="text-xs text-neutral-500 font-mono mb-2">
-              {t('admin.contests.imagesPull.summary.totalLabel')}
-            </div>
+            <div className="text-xs text-neutral-500 font-mono mb-2">{t(`${scopeKey}.summary.totalLabel`)}</div>
             <div className="text-2xl text-neutral-50 font-mono">{imageCount}</div>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono text-neutral-500">
-            {t('admin.contests.imagesPull.summary.coverageLabel')}
-          </span>
-          {COVERAGE_STATES.map((state) => (
+          <span className="text-xs font-mono text-neutral-500">{t(`${scopeKey}.summary.coverageLabel`)}</span>
+          {IMAGE_STATES.filter((state) => coverage[state] > 0).map((state) => (
             <Chip
               key={state}
-              label={`${t(`admin.contests.imagesPull.coverage.${state}`)} ${coverage[state]}`}
+              label={`${t(`admin.contests.imagesPull.state.${state}`)} ${coverage[state]}`}
               variant="tag"
               size="sm"
-              colorClass={IMAGE_COVERAGE_COLORS[state]}
+              colorClass={IMAGE_STATE_COLORS[state]}
             />
           ))}
         </div>
@@ -87,7 +76,7 @@ export default function ImagePullSummary({
             </option>
           ))}
         </select>
-        <p className="mt-3 text-xs text-neutral-500 font-mono leading-5">
+        <p className="mt-3 text-xs font-mono text-neutral-500 leading-5">
           {t('admin.contests.imagesPull.labels.pullPolicyHint')}
         </p>
       </Card>

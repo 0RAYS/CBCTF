@@ -3,9 +3,9 @@ import { IconCheck, IconDownload, IconSearch } from '@tabler/icons-react';
 import { Button, Card, Chip, EmptyState, Input } from '@/components/common';
 import {
   buildTargetKey,
-  imageCoverage,
-  IMAGE_COVERAGE_COLORS,
   imageState,
+  imageStatus,
+  IMAGE_STATE_COLORS,
   missingTargetKeys,
   selectableTargetKeys,
   updatableTargetKeys,
@@ -107,57 +107,54 @@ export default function ImageTargetSelection({
           <EmptyState title={t(`${scopeKey}.intersection.empty`)} />
         ) : (
           <div className="max-h-130 overflow-y-auto pr-1 space-y-2">
-            {filteredTargetImages.map((imageName) => (
-              <div key={imageName} className="rounded-md border border-neutral-300/20 bg-black/20 p-3">
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="break-all text-sm font-mono text-neutral-50">{imageName}</span>
-                  <Chip
-                    label={t(`admin.contests.imagesPull.coverage.${imageCoverage(nodes, imageName)}`)}
-                    variant="tag"
-                    size="sm"
-                    colorClass={IMAGE_COVERAGE_COLORS[imageCoverage(nodes, imageName)]}
-                  />
+            {filteredTargetImages.map((imageName) => {
+              const status = imageStatus(nodes, imageName);
+              return (
+                <div key={imageName} className="rounded-md border border-neutral-300/20 bg-black/20 p-3">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <span className="break-all text-sm font-mono text-neutral-50">{imageName}</span>
+                    <Chip
+                      label={t(`admin.contests.imagesPull.state.${status}`)}
+                      variant="tag"
+                      size="sm"
+                      colorClass={IMAGE_STATE_COLORS[status]}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {nodes.map((node) => {
+                      const state = imageState(node, imageName);
+                      const isSelected = selectedTargetKeys.includes(buildTargetKey(node.node, imageName));
+                      const isSelectable = selectableKeys.has(buildTargetKey(node.node, imageName));
+                      return (
+                        <button
+                          key={buildTargetKey(node.node, imageName)}
+                          type="button"
+                          disabled={!isSelectable}
+                          aria-pressed={isSelected}
+                          onClick={() => onTargetToggle(node.node, imageName)}
+                          className={`flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-sm transition-colors ${
+                            !isSelectable
+                              ? 'border-neutral-300/10 bg-black/10 text-neutral-500 cursor-not-allowed'
+                              : isSelected
+                                ? 'border-geek-400/60 bg-geek-400/10 text-geek-300'
+                                : 'border-neutral-300/20 bg-black/20 text-neutral-300 hover:border-neutral-300/40'
+                          }`}
+                        >
+                          <span>{node.node}</span>
+                          <Chip
+                            label={t(`admin.contests.imagesPull.state.${state}`)}
+                            variant="tag"
+                            size="sm"
+                            colorClass={IMAGE_STATE_COLORS[state]}
+                          />
+                          {isSelected && <IconCheck size={14} />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {nodes.map((node) => {
-                    const state = imageState(node, imageName);
-                    const isSelected = selectedTargetKeys.includes(buildTargetKey(node.node, imageName));
-                    const isSelectable = selectableKeys.has(buildTargetKey(node.node, imageName));
-                    return (
-                      <button
-                        key={buildTargetKey(node.node, imageName)}
-                        type="button"
-                        disabled={!isSelectable}
-                        aria-pressed={isSelected}
-                        onClick={() => onTargetToggle(node.node, imageName)}
-                        className={`flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-sm transition-colors ${
-                          !isSelectable
-                            ? 'border-neutral-300/10 bg-black/10 text-neutral-500 cursor-not-allowed'
-                            : isSelected
-                              ? 'border-geek-400/60 bg-geek-400/10 text-geek-300'
-                              : 'border-neutral-300/20 bg-black/20 text-neutral-300 hover:border-neutral-300/40'
-                        }`}
-                      >
-                        <span>{node.node}</span>
-                        <Chip
-                          label={t(`admin.contests.imagesPull.status.${state}`)}
-                          variant="tag"
-                          size="sm"
-                          colorClass={
-                            state === 'present'
-                              ? 'border-green-400/30 text-green-300'
-                              : state === 'missing'
-                                ? 'border-amber-400/30 text-amber-300'
-                                : 'border-neutral-300/20 text-neutral-500'
-                          }
-                        />
-                        {isSelected && <IconCheck size={14} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
