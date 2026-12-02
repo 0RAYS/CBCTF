@@ -24,6 +24,7 @@ var publicRoutes = map[string]bool{
 	"GET /captcha":               true,
 	"GET /config":                true,
 	"GET /contests":              true,
+	"GET /health":                true,
 	"GET /metrics":               true,
 	"GET /oauth":                 true,
 	"GET /oauth/token":           true,

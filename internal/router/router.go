@@ -58,6 +58,7 @@ func Init() *gin.Engine {
 	}
 
 	RegisterMetricsRouter(router)
+	router.GET("/health", Health)
 	pprof.Register(router.Group("", middleware.PProfWhitelist))
 
 	// 频率限制中间件注册在 API 路由之前, 注册在它之前的路由不受频率限制。

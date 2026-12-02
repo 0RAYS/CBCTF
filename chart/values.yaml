@@ -27,7 +27,8 @@ serviceAccount:
 terminationGracePeriodSeconds: 120
 # Slow migrations/resource checks must finish before liveness restarts the app.
 startupProbe:
-  tcpSocket:
+  httpGet:
+    path: /health
     port: http
   periodSeconds: 5
   timeoutSeconds: 2
