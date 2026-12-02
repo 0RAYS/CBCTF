@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { IconCopy, IconWriting } from '@tabler/icons-react';
 import { Button, Card, Chip, EmptyState, Textarea } from '@/components/common';
-import { parseManualImages } from '@/components/features/Admin/images/imageModel';
+import { nodeImages, parseManualImages } from '@/components/features/Admin/images/imageModel';
 
 export default function ManualImagePull({
   scopeKey,
@@ -54,7 +54,7 @@ export default function ManualImagePull({
                 >
                   <span>{node.node}</span>
                   <Chip
-                    label={t('admin.contests.imagesPull.selection.nodeImages', { count: node.images.length })}
+                    label={t('admin.contests.imagesPull.selection.nodeImages', { count: nodeImages(node).length })}
                     variant="tag"
                     size="sm"
                     colorClass={isSelected ? 'border-geek-400/40 text-geek-300' : undefined}
