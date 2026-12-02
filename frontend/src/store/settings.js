@@ -4,6 +4,8 @@ import { getPublicConfig } from '@/api/settings.js';
 const initialState = {
   data: {
     registration_enabled: false,
+    version: '',
+    commit: '',
   },
   loading: false,
   loaded: false,

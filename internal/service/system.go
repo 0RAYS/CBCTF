@@ -17,6 +17,7 @@ import (
 	"CBCTF/internal/model"
 	"CBCTF/internal/redis"
 	"CBCTF/internal/resp"
+	"CBCTF/internal/version"
 )
 
 func GetHomePageData(tx *gorm.DB) gin.H {
@@ -234,5 +235,7 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 func GetPublicSystemConfig() map[string]any {
 	return map[string]any{
 		"registration_enabled": config.Env.Registration.Enabled,
+		"version":              version.Version,
+		"commit":               version.Commit,
 	}
 }

@@ -1,11 +1,14 @@
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { REPO_URL } from '@/config/footer';
 
 // AdminShellLayout reserves space for a fixed footer.
 function Footer({ copyright, icp, links, fixed = true }) {
   const { t } = useTranslation();
+  const version = useSelector((state) => state.publicConfig?.data?.version || '');
+  const commit = useSelector((state) => state.publicConfig?.data?.commit || '');
 
   const resolvedCopyright = copyright ?? t('footer.copyright');
   const resolvedIcp = icp ?? {
@@ -73,6 +76,15 @@ function Footer({ copyright, icp, links, fixed = true }) {
                 ) : (
                   <span className="text-neutral-400 text-xs tracking-wider">{resolvedIcp.number}</span>
                 )}
+              </>
+            )}
+            {version && (
+              <>
+                <div className="w-[1px] h-[12px] bg-neutral-600/60 hidden sm:block"></div>
+                <span className="text-neutral-400 text-xs tracking-wider font-mono">
+                  {version}
+                  {commit && commit !== 'unknown' ? ` ${commit.slice(0, 7)}` : ''}
+                </span>
               </>
             )}
           </div>
