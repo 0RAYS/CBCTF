@@ -32,7 +32,6 @@ data:
         writeup: {{ .Values.cbctf.gin.upload.writeup }}
       proxies: {{ toYaml .Values.cbctf.gin.proxies | nindent 8 }}
       ratelimit:
-        global: {{ .Values.cbctf.gin.ratelimit.global }}
         whitelist: {{ toYaml .Values.cbctf.gin.ratelimit.whitelist | nindent 10 }}
       origins: {{ toYaml .Values.cbctf.gin.origins | nindent 8 }}
       log:
