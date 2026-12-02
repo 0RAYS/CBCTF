@@ -55,7 +55,6 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | `gin.upload.picture`         | 图片上传大小限制，单位 MiB                            | `8`                         |
 | `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                          | `8`                         |
 | `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                            | `8`                         |
-| `gin.ratelimit.whitelist`    | 跳过限流的 IP 或 CIDR                            | `127.0.0.1`                 |
 | `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断         | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成） |
 | `gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR                | `10.0.0.0/8`                |

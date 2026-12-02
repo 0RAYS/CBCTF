@@ -57,10 +57,7 @@ type Config struct {
 			Challenge int `mapstructure:"challenge" json:"challenge"`
 			Writeup   int `mapstructure:"writeup" json:"writeup"`
 		} `mapstructure:"upload" json:"upload"`
-		Proxies   []string `mapstructure:"proxies" json:"proxies"`
-		RateLimit struct {
-			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
-		} `mapstructure:"ratelimit" json:"ratelimit"`
+		Proxies []string `mapstructure:"proxies" json:"proxies"`
 		Origins []string `mapstructure:"origins" json:"origins"`
 		Log     struct {
 			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`

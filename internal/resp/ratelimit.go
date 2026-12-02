@@ -14,6 +14,7 @@ func GetRouteRateLimitResp(routeRateLimit view.RouteRateLimitView) gin.H {
 		"limit":           routeRateLimit.Limit,
 		"window":          int64(routeRateLimit.Window.Seconds()),
 		"subject":         routeRateLimit.Subject,
+		"whitelist":       routeRateLimit.Whitelist,
 		"customized":      routeRateLimit.Customized,
 		"default_limit":   routeRateLimit.DefaultLimit,
 		"default_window":  int64(routeRateLimit.DefaultWindow.Seconds()),

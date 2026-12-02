@@ -17,7 +17,18 @@ var migrations = []Migration{
 	{Version: "0.2.0", Name: "remove the leftovers of the older releases", Up: removeLeftovers},
 	{Version: "0.2.2", Name: "drop the flags the platform cannot deliver", Up: removeUndeliverableFlags},
 	{Version: "0.4.0", Name: "move the global rate limit into the route rate limits", Up: moveGlobalRateLimit},
-	{Version: "0.5.0", Name: "move the route rate limit permissions into the route namespace", Up: renameRouteRateLimitPermissions},
+	{Version: "0.5.0", Name: "move the rate limit settings into the route management", Up: moveRateLimitSettings},
+}
+
+// moveRateLimitSettings hands the rate limit settings of the system settings
+// to the route management: the permissions of the route management move into
+// the route namespace and the whitelist of the limiter becomes a part of the
+// global rate limit.
+func moveRateLimitSettings(tx *gorm.DB) error {
+	if err := renameRouteRateLimitPermissions(tx); err != nil {
+		return err
+	}
+	return moveRateLimitWhitelist(tx)
 }
 
 // renameRouteRateLimitPermissions moves the route rate limit permissions into
@@ -107,6 +118,58 @@ func settingIntValue(setting model.Setting) (int64, error) {
 		return int64(value), nil
 	default:
 		return 0, fmt.Errorf("the setting %q does not hold a number", setting.Key)
+	}
+}
+
+// moveRateLimitWhitelist stores the whitelist of the limiter in the global
+// rate limit, so the route management edits it. The setting is dropped by the
+// startup, the value it holds is not lost.
+func moveRateLimitWhitelist(tx *gorm.DB) error {
+	var setting model.Setting
+	if err := tx.Where("key = ?", "gin.ratelimit.whitelist").First(&setting).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	whitelist, err := settingStringSliceValue(setting)
+	if err != nil {
+		return err
+	}
+	if len(whitelist) == 0 {
+		return nil
+	}
+	var global model.RouteRateLimit
+	err = tx.Where("method = ? AND path = ?", model.RateLimitGlobalMethod, model.RateLimitGlobalPath).First(&global).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		global = model.RouteRateLimitGlobalDefault
+		global.Whitelist = whitelist
+		return tx.Create(&global).Error
+	}
+	if err != nil {
+		return err
+	}
+	global.Whitelist = whitelist
+	return tx.Save(&global).Error
+}
+
+// settingStringSliceValue reads the list of strings a setting holds.
+func settingStringSliceValue(setting model.Setting) ([]string, error) {
+	switch value := setting.Value.V.(type) {
+	case []string:
+		return value, nil
+	case []any:
+		list := make([]string, 0, len(value))
+		for _, item := range value {
+			text, ok := item.(string)
+			if !ok {
+				return nil, fmt.Errorf("the setting %q does not hold a list of strings", setting.Key)
+			}
+			list = append(list, text)
+		}
+		return list, nil
+	default:
+		return nil, fmt.Errorf("the setting %q does not hold a list of strings", setting.Key)
 	}
 }
 

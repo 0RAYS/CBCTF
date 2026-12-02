@@ -116,10 +116,6 @@ cbctf:
     # Browser request Origins allowed by CORS and auth cookie SameSite handling
     origins:
       - "http://cbctf.local"
-    ratelimit:
-      whitelist:
-        - "::1"
-        - "127.0.0.1"
     log:
       whitelist:
         - "/metrics"

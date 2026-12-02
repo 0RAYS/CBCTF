@@ -17,9 +17,10 @@ type RouteRateLimitRepo struct {
 }
 
 type UpdateRouteRateLimitOptions struct {
-	Limit   *int64
-	Window  *time.Duration
-	Subject *string
+	Limit     *int64
+	Window    *time.Duration
+	Subject   *string
+	Whitelist *[]string
 }
 
 func (u UpdateRouteRateLimitOptions) Convert2Map() map[string]any {
@@ -32,6 +33,9 @@ func (u UpdateRouteRateLimitOptions) Convert2Map() map[string]any {
 	}
 	if u.Subject != nil {
 		options["subject"] = *u.Subject
+	}
+	if u.Whitelist != nil {
+		options["whitelist"] = *u.Whitelist
 	}
 	return options
 }
@@ -56,17 +60,24 @@ func (r *RouteRateLimitRepo) GetByRoute(method, path string) (model.RouteRateLim
 func (r *RouteRateLimitRepo) Upsert(routeLimit model.RouteRateLimit) (model.RouteRateLimit, model.RetVal) {
 	existing, ret := r.GetByRoute(routeLimit.Method, routeLimit.Path)
 	if ret.OK {
-		if ret = r.Update(existing.ID, UpdateRouteRateLimitOptions{
+		options := UpdateRouteRateLimitOptions{
 			Limit:   &routeLimit.Limit,
 			Window:  &routeLimit.Window,
 			Subject: &routeLimit.Subject,
-		}); !ret.OK {
+		}
+		if routeLimit.Whitelist != nil {
+			options.Whitelist = &routeLimit.Whitelist
+		}
+		if ret = r.Update(existing.ID, options); !ret.OK {
 			return model.RouteRateLimit{}, ret
 		}
 		return r.GetByID(existing.ID)
 	}
 	if ret.Msg != i18n.Model.NotFound {
 		return model.RouteRateLimit{}, ret
+	}
+	if routeLimit.Whitelist == nil {
+		routeLimit.Whitelist = []string{}
 	}
 	return r.Create(routeLimit)
 }

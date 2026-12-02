@@ -76,6 +76,9 @@ func rateLimitSubject(ctx *gin.Context, subject string) string {
 // allowRequest counts the request against the rule and writes the rejection
 // when the limit is reached.
 func allowRequest(ctx *gin.Context, rule redis.RateLimitRule, subject redis.RateLimitSubject) bool {
+	if ratelimit.Allowed(ctx.ClientIP()) {
+		return true
+	}
 	decision, err := redis.RateLimiter.Allow(ctx.Request.Context(), rule, subject)
 	if err != nil {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Redis.SetError, "Cache", rule.Name, err))

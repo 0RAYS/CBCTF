@@ -22,9 +22,10 @@ type ResetRouteRateLimitForm struct {
 }
 
 // UpdateGlobalRouteRateLimitForm carries the global rate limit, the one that
-// counts the requests of every route together. The window is counted in
-// seconds.
+// counts the requests of every route together, and the clients that skip every
+// limit. The window is counted in seconds.
 type UpdateGlobalRouteRateLimitForm struct {
-	Limit  int64 `form:"limit" json:"limit" binding:"gte=0,lte=1000000"`
-	Window int64 `form:"window" json:"window" binding:"gte=0,lte=86400"`
+	Limit     int64    `form:"limit" json:"limit" binding:"gte=0,lte=1000000"`
+	Window    int64    `form:"window" json:"window" binding:"gte=0,lte=86400"`
+	Whitelist []string `form:"whitelist" json:"whitelist" binding:"omitempty,dive,ip|cidr"`
 }

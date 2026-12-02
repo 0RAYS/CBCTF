@@ -4,14 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/netip"
 	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
-
-	"CBCTF/internal/config"
 )
 
 const redisRateLimitScript = `
@@ -44,7 +41,7 @@ var RateLimiter *Limiter
 func InitRateLimiter() {
 	RateLimiter = NewLimiter(NewRateLimitRedisStore(func() *redis.Client {
 		return RDB
-	}), config.Env.Gin.RateLimit.Whitelist)
+	}))
 }
 
 type RateLimitRule struct {
@@ -74,29 +71,17 @@ type RateLimitStore interface {
 }
 
 type Limiter struct {
-	store     RateLimitStore
-	allowlist rateLimitAllowlist
+	store RateLimitStore
 }
 
-func NewLimiter(store RateLimitStore, allowlist []string) *Limiter {
+func NewLimiter(store RateLimitStore) *Limiter {
 	return &Limiter{
-		store:     store,
-		allowlist: newRateLimitAllowlist(allowlist),
+		store: store,
 	}
 }
 
 func (l *Limiter) Allow(ctx context.Context, rule RateLimitRule, subject RateLimitSubject) (RateLimitDecision, error) {
 	if rule.Limit <= 0 || rule.Window <= 0 {
-		return RateLimitDecision{
-			Name:      rule.Name,
-			Subject:   subject.Key,
-			Allowed:   true,
-			Bypassed:  true,
-			Limit:     rule.Limit,
-			Remaining: rule.Limit,
-		}, nil
-	}
-	if l.allowlist.Contains(subject.ClientIP) {
 		return RateLimitDecision{
 			Name:      rule.Name,
 			Subject:   subject.Key,
@@ -178,44 +163,6 @@ func (s *RateLimitRedisStore) Allow(ctx context.Context, rule RateLimitRule, sub
 		Remaining:  remaining,
 		RetryAfter: time.Duration(retryAfterMS) * time.Millisecond,
 	}, nil
-}
-
-type rateLimitAllowlist struct {
-	addrs    map[netip.Addr]struct{}
-	prefixes []netip.Prefix
-}
-
-func newRateLimitAllowlist(entries []string) rateLimitAllowlist {
-	allowlist := rateLimitAllowlist{
-		addrs: make(map[netip.Addr]struct{}, len(entries)),
-	}
-	for _, entry := range entries {
-		if prefix, err := netip.ParsePrefix(entry); err == nil {
-			allowlist.prefixes = append(allowlist.prefixes, prefix)
-			continue
-		}
-		if addr, err := netip.ParseAddr(entry); err == nil {
-			allowlist.addrs[addr.Unmap()] = struct{}{}
-		}
-	}
-	return allowlist
-}
-
-func (a rateLimitAllowlist) Contains(rawIP string) bool {
-	addr, err := netip.ParseAddr(rawIP)
-	if err != nil {
-		return false
-	}
-	addr = addr.Unmap()
-	if _, ok := a.addrs[addr]; ok {
-		return true
-	}
-	for _, prefix := range a.prefixes {
-		if prefix.Contains(addr) {
-			return true
-		}
-	}
-	return false
 }
 
 func defaultRateLimitRedisKey(rule RateLimitRule, subject string) string {

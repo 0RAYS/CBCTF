@@ -23,9 +23,11 @@ func ListRouteRateLimits(tx *gorm.DB, routes []gin.RouteInfo) (view.RouteRateLim
 	}
 	overrides := make(map[string]model.RouteRateLimit, len(stored))
 	global := model.RouteRateLimitGlobalDefault
+	globalCustomized := false
 	for _, routeLimit := range stored {
 		if model.IsGlobalRouteRateLimit(routeLimit.Method, routeLimit.Path) {
 			global = routeLimit
+			globalCustomized = true
 			continue
 		}
 		overrides[model.RouteKey(routeLimit.Method, routeLimit.Path)] = routeLimit
@@ -51,8 +53,10 @@ func ListRouteRateLimits(tx *gorm.DB, routes []gin.RouteInfo) (view.RouteRateLim
 		}
 		routeLimits = append(routeLimits, routeRateLimitView)
 	}
+	globalView := routeLimitView(global)
+	globalView.Customized = globalCustomized
 	return view.RouteRateLimitsView{
-		Global:      routeLimitView(global),
+		Global:      globalView,
 		RouteLimits: routeLimits,
 	}, model.SuccessRetVal()
 }
@@ -65,15 +69,20 @@ func routeLimitView(routeLimit model.RouteRateLimit) view.RouteRateLimitView {
 		Limit:      routeLimit.Limit,
 		Window:     routeLimit.Window,
 		Subject:    routeLimit.Subject,
+		Whitelist:  routeLimit.Whitelist,
 		Customized: true,
 	}
-	defaultRouteLimit := model.RouteRateLimitGlobalDefault
-	if routeLimitDefault, ok := model.DefaultRouteRateLimit(model.RouteKey(routeLimit.Method, routeLimit.Path)); ok {
-		defaultRouteLimit = routeLimitDefault
+	if model.IsGlobalRouteRateLimit(routeLimit.Method, routeLimit.Path) {
+		routeRateLimitView.DefaultLimit = model.RouteRateLimitGlobalDefault.Limit
+		routeRateLimitView.DefaultWindow = model.RouteRateLimitGlobalDefault.Window
+		routeRateLimitView.DefaultSubject = model.RouteRateLimitGlobalDefault.Subject
+		return routeRateLimitView
 	}
-	routeRateLimitView.DefaultLimit = defaultRouteLimit.Limit
-	routeRateLimitView.DefaultWindow = defaultRouteLimit.Window
-	routeRateLimitView.DefaultSubject = defaultRouteLimit.Subject
+	if routeLimitDefault, ok := model.DefaultRouteRateLimit(model.RouteKey(routeLimit.Method, routeLimit.Path)); ok {
+		routeRateLimitView.DefaultLimit = routeLimitDefault.Limit
+		routeRateLimitView.DefaultWindow = routeLimitDefault.Window
+		routeRateLimitView.DefaultSubject = routeLimitDefault.Subject
+	}
 	return routeRateLimitView
 }
 
@@ -115,14 +124,15 @@ func ResetRouteRateLimit(tx *gorm.DB, routes []gin.RouteInfo, form dto.ResetRout
 }
 
 // SetGlobalRouteRateLimit stores the global rate limit, the one that counts
-// the requests of every route together.
+// the requests of every route together, and the clients that skip every limit.
 func SetGlobalRouteRateLimit(tx *gorm.DB, form dto.UpdateGlobalRouteRateLimitForm) (view.RouteRateLimitView, model.RetVal) {
 	routeLimit, ret := db.InitRouteRateLimitRepo(tx).Upsert(model.RouteRateLimit{
-		Method:  model.RateLimitGlobalMethod,
-		Path:    model.RateLimitGlobalPath,
-		Limit:   form.Limit,
-		Window:  time.Duration(form.Window) * time.Second,
-		Subject: model.RateLimitSubjectIP,
+		Method:    model.RateLimitGlobalMethod,
+		Path:      model.RateLimitGlobalPath,
+		Limit:     form.Limit,
+		Window:    time.Duration(form.Window) * time.Second,
+		Subject:   model.RateLimitSubjectIP,
+		Whitelist: form.Whitelist,
 	})
 	if !ret.OK {
 		return view.RouteRateLimitView{}, ret

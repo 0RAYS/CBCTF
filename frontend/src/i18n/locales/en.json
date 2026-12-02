@@ -2534,7 +2534,6 @@
         "ginUploadWriteup": "Writeup Upload Size (MB)",
         "ginProxies": "Trusted Proxy List",
         "ginLogWhitelist": "Request Log Filter Whitelist",
-        "ginRateWhitelist": "IP Rate Limit Whitelist",
         "ginOrigins": "Allowed origins",
         "ginJWTSecret": "JWT Secret",
         "dbHost": "DB Host",

@@ -99,25 +99,6 @@ export function GinConfigSection({ config, updateConfig }) {
         }
       />
       <ConfigListField
-        label={t('admin.system.labels.ginRateWhitelist')}
-        items={config.gin.ratelimit.whitelist || []}
-        onAdd={() =>
-          updateConfig((draft) => {
-            draft.gin.ratelimit.whitelist.push('');
-          })
-        }
-        onUpdate={(index, value) =>
-          updateConfig((draft) => {
-            draft.gin.ratelimit.whitelist[index] = value;
-          })
-        }
-        onRemove={(index) =>
-          updateConfig((draft) => {
-            draft.gin.ratelimit.whitelist.splice(index, 1);
-          })
-        }
-      />
-      <ConfigListField
         label={t('admin.system.labels.ginOrigins')}
         items={config.gin.origins || []}
         onAdd={() =>

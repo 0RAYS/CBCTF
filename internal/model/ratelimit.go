@@ -21,21 +21,24 @@ const (
 // RouteRateLimitGlobalDefault is the global rate limit a deployment starts
 // from.
 var RouteRateLimitGlobalDefault = RouteRateLimit{
-	Method:  RateLimitGlobalMethod,
-	Path:    RateLimitGlobalPath,
-	Limit:   100,
-	Window:  time.Minute,
-	Subject: RateLimitSubjectIP,
+	Method:    RateLimitGlobalMethod,
+	Path:      RateLimitGlobalPath,
+	Limit:     100,
+	Window:    time.Minute,
+	Subject:   RateLimitSubjectIP,
+	Whitelist: []string{"::1", "127.0.0.1"},
 }
 
 // RouteRateLimit is the rate limit of one API route. A route without a stored
-// row keeps the default the code declares.
+// row keeps the default the code declares. The whitelist of the global scope
+// holds the clients that skip every limit.
 type RouteRateLimit struct {
-	Method  string        `gorm:"size:10;not null;uniqueIndex:idx_route_rate_limits_route,where:deleted_at IS NULL" json:"method"`
-	Path    string        `gorm:"size:255;not null;uniqueIndex:idx_route_rate_limits_route,where:deleted_at IS NULL" json:"path"`
-	Limit   int64         `gorm:"not null;default:0" json:"limit"`
-	Window  time.Duration `gorm:"not null;default:0" json:"window"`
-	Subject string        `gorm:"size:16;not null;default:'auto'" json:"subject"`
+	Method    string        `gorm:"size:10;not null;uniqueIndex:idx_route_rate_limits_route,where:deleted_at IS NULL" json:"method"`
+	Path      string        `gorm:"size:255;not null;uniqueIndex:idx_route_rate_limits_route,where:deleted_at IS NULL" json:"path"`
+	Limit     int64         `gorm:"not null;default:0" json:"limit"`
+	Window    time.Duration `gorm:"not null;default:0" json:"window"`
+	Subject   string        `gorm:"size:16;not null;default:'auto'" json:"subject"`
+	Whitelist []string      `gorm:"serializer:json;type:jsonb;default:'[]'" json:"whitelist"`
 	BaseModel
 }
 
