@@ -1,0 +1,2 @@
+# 文本统一 LF：Windows 检出 CRLF 会让 gofmt、go mod tidy -diff 与 prettier 报整文件噪声。
+* text=auto eol=lf
