@@ -181,7 +181,6 @@ Backend:
 
 Frontend:
 
-- `Admin/workloads/useRunLogs.js`: `load` has no generation guard and the polling effect does not depend on `enabled`.
 - `pages/OAuthCallback.jsx`: the code is exchanged twice under StrictMode and the navigation timer is not cleaned up.
 - `pages/Home.jsx`, `pages/admin/Branding.jsx`, `pages/admin/CronJobs.jsx`: `setState` after `await` without a scope guard.
 - `CTFGame/Team/useTeamSettings.js`: a rejected clipboard write still reports success.

@@ -100,3 +100,71 @@ test('a disabled hook asks for nothing', async (t) => {
   assert.equal(requests.length, 0);
   assert.deepEqual(host.value.logs, []);
 });
+
+test('a response for a previous target never replaces the logs of the current one', async (t) => {
+  requests.length = 0;
+  let victimId = 12;
+  const host = mountHook(() => useRunLogs({ fetchLogs: () => getAdminVictimRunLogs(victimId), reloadKey: victimId }));
+  t.after(() => host.unmount());
+
+  await host.flush();
+  assert.equal(requests.length, 1);
+
+  victimId = 13;
+  host.render();
+  await host.flush();
+  assert.equal(requests.length, 2);
+
+  requests[1].resolve({ code: 200, data: { logs: [{ ...startLog, id: 'run-13', target: 'victim:13' }] } });
+  await host.flush();
+  assert.equal(host.value.logs[0].id, 'run-13');
+
+  requests[0].resolve({ code: 200, data: { logs: [startLog] } });
+  await host.flush();
+  assert.equal(host.value.logs[0].id, 'run-13');
+});
+
+test('a response that arrives after the hook was disabled is dropped', async (t) => {
+  requests.length = 0;
+  let enabled = true;
+  const host = mountHook(() => useRunLogs({ fetchLogs: () => getAdminVictimRunLogs(12), reloadKey: 12, enabled }));
+  t.after(() => host.unmount());
+
+  await host.flush();
+  assert.equal(requests.length, 1);
+
+  enabled = false;
+  host.render();
+  await host.flush();
+  assert.equal(requests.length, 1);
+
+  requests[0].resolve({ code: 200, data: { logs: [startLog] } });
+  await host.flush();
+  assert.deepEqual(host.value.logs, []);
+});
+
+test('polling stops when the hook is disabled', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  requests.length = 0;
+  let enabled = true;
+  const host = mountHook(() => useRunLogs({ fetchLogs: () => getAdminVictimRunLogs(12), reloadKey: 12, enabled }));
+  t.after(() => host.unmount());
+
+  await host.flush();
+  requests[0].resolve({ code: 200, data: { logs: [startLog] } });
+  await host.flush();
+
+  t.mock.timers.tick(2000);
+  await host.flush();
+  assert.equal(requests.length, 2);
+
+  enabled = false;
+  host.render();
+  await host.flush();
+
+  t.mock.timers.tick(2000);
+  await host.flush();
+  t.mock.timers.tick(2000);
+  await host.flush();
+  assert.equal(requests.length, 2);
+});

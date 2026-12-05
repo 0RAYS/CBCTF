@@ -15,13 +15,16 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
   const [polling, setPolling] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
   const pollState = useRef({ running: false, since: 0 });
+  const generation = useRef(0);
 
   const load = useEffectEvent(async () => {
     if (!fetchLogs) return null;
+    const request = ++generation.current;
     try {
       const response = await fetchLogs();
       if (response?.code !== 200) return null;
       const payload = normalizeRunLogs(response.data);
+      if (request !== generation.current) return null;
       setLogs(payload);
       return payload;
     } catch {
@@ -30,7 +33,10 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
   });
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      generation.current += 1;
+      return;
+    }
     pollState.current = { running: false, since: Date.now() };
     setPolling(true);
     load();
@@ -50,7 +56,7 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
       }
     }, POLL_INTERVAL);
     return stop;
-  }, [polling]);
+  }, [polling, enabled]);
 
   const refresh = useCallback(() => {
     pollState.current = { running: false, since: Date.now() };
