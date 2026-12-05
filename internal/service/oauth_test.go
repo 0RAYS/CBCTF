@@ -15,8 +15,8 @@ import (
 func jsonTags(form any) []string {
 	value := reflect.TypeOf(form)
 	tags := make([]string, 0, value.NumField())
-	for i := range value.NumField() {
-		tags = append(tags, value.Field(i).Tag.Get("json"))
+	for field := range value.Fields() {
+		tags = append(tags, field.Tag.Get("json"))
 	}
 	return tags
 }

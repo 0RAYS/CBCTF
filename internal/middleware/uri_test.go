@@ -87,7 +87,7 @@ func TestGetResourceWithoutTheMiddleware(t *testing.T) {
 	if got := GetTeam(ctx); got.ID != 0 {
 		t.Fatalf("a nil value must read as the zero value, got %+v", got)
 	}
-	ctx.Set("Team", model.Team{BaseModel: model.BaseModel{ID: 7}})
+	ctx.Set("Team", model.Team{ID: 7})
 	if got := GetTeam(ctx); got.ID != 7 {
 		t.Fatalf("stored team: %+v", got)
 	}
@@ -104,7 +104,7 @@ func TestOwnedByContest(t *testing.T) {
 		{3, 5, false},
 	}
 	for _, tc := range cases {
-		contest := model.Contest{BaseModel: model.BaseModel{ID: tc.contestID}}
+		contest := model.Contest{ID: tc.contestID}
 		if got := ownedByContest(contest, tc.resource); got != tc.want {
 			t.Errorf("contest %d, resource %d: got %v, want %v", tc.contestID, tc.resource, got, tc.want)
 		}
@@ -123,7 +123,7 @@ func TestOwnedByNullableContest(t *testing.T) {
 		{3, sql.Null[uint]{V: 5, Valid: true}, false},
 	}
 	for _, tc := range cases {
-		contest := model.Contest{BaseModel: model.BaseModel{ID: tc.contestID}}
+		contest := model.Contest{ID: tc.contestID}
 		if got := ownedByNullableContest(contest, tc.resource); got != tc.want {
 			t.Errorf("contest %d, resource %+v: got %v, want %v", tc.contestID, tc.resource, got, tc.want)
 		}
