@@ -172,6 +172,10 @@ html.dark .rp-nav__others {
   gap: 16px;
 }
 
+html.dark .rp-nav-menu {
+  gap: 8px;
+}
+
 html.dark .rp-nav-menu__item__container {
   height: 36px;
   padding: 0 16px;
@@ -182,6 +186,12 @@ html.dark .rp-nav-menu__item__container {
   letter-spacing: 0.04em;
   color: var(--cbctf-text-soft);
   transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+/* 主题去掉首尾菜单项的外侧内边距，带上边框后文字会贴边 */
+html.dark .rp-nav-menu__item:first-child > .rp-nav-menu__item__container,
+html.dark .rp-nav-menu__item:last-child > .rp-nav-menu__item__container {
+  padding: 0 16px;
 }
 
 html.dark .rp-nav-menu__item__container:hover {
@@ -217,6 +227,11 @@ html.dark .rp-search-button__word {
 }
 
 html.dark .rp-search-button__hotkey {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
   background: var(--cbctf-surface-overlay);
   border: 1px solid var(--cbctf-border);
   border-radius: 3px;
@@ -226,6 +241,8 @@ html.dark .rp-search-button__hotkey {
 }
 
 html.dark .rp-social-links__item {
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--cbctf-border);
   border-radius: var(--rp-radius);
   color: var(--cbctf-text-soft);
@@ -478,6 +495,8 @@ html.dark .rp-codeblock__content code {
 
 html.dark .rp-code-copy-button,
 html.dark .rp-code-button-group__button {
+  width: 28px;
+  height: 28px;
   background: var(--cbctf-surface-overlay);
   border: 1px solid var(--cbctf-border);
   border-radius: var(--rp-radius-small);
@@ -502,6 +521,11 @@ html.dark .rp-callout__title {
   font-family: var(--rp-font-family-mono);
   font-size: 0.875rem;
   letter-spacing: 0.04em;
+}
+
+/* 标题左侧的色条对齐提示块的边框：内边距 20px 加 1px 边框 */
+html.dark .rp-callout__title::before {
+  left: -21px;
 }
 
 html.dark .rp-callout__content {
@@ -607,6 +631,14 @@ html.dark .rp-button {
   letter-spacing: 0.06em;
 }
 
+html.dark .rp-button--big {
+  height: 44px;
+  min-width: 0;
+  padding: 0 28px;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
 html.dark .rp-button--brand {
   color: var(--cbctf-accent);
   background: transparent;
@@ -631,6 +663,17 @@ html.dark .rp-button--alt:hover {
   color: var(--cbctf-heading);
   background: rgba(179, 179, 179, 0.06);
   border-color: var(--cbctf-text-soft);
+}
+
+/* 窄屏下主题把首页按钮排成通栏一列，按钮被拉成细长条 */
+@media (max-width: 768px) {
+  html.dark .rp-home-hero__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    width: auto;
+  }
 }
 
 /* 首页 */
@@ -733,14 +776,14 @@ html.dark .rp-doc-footer {
   border-top: 1px solid var(--cbctf-surface-overlay);
 }
 
-html.dark .rp-edit-link,
+html.dark .rp-doc-footer .rp-edit-link,
 html.dark .rp-last-updated {
   color: var(--cbctf-text-muted);
   font-family: var(--rp-font-family-mono);
   font-size: 0.8125rem;
 }
 
-html.dark .rp-edit-link:hover {
+html.dark .rp-doc-footer .rp-edit-link:hover {
   color: var(--cbctf-accent);
 }
 
@@ -756,15 +799,16 @@ html.dark .rp-prev-next-page__item:hover {
   background: rgba(89, 126, 247, 0.06);
 }
 
-html.dark .rp-prev-next-page__title {
+html.dark .rp-prev-next-page__item__title {
   color: var(--cbctf-heading);
   font-family: var(--rp-font-family-mono);
   font-size: 0.9375rem;
 }
 
-html.dark .rp-prev-next-page__desc {
+html.dark .rp-prev-next-page__item__desc {
   color: var(--cbctf-text-muted);
-  font-size: 0.8125rem;
+  font-family: var(--rp-font-family-mono);
+  font-size: 0.75rem;
 }
 
 /* 其他组件 */
@@ -816,6 +860,21 @@ html.dark .rp-search-panel__input {
 
 html.dark .rp-search-panel__input:focus {
   border-color: var(--cbctf-accent);
+}
+
+html.dark .rp-suggest-item--current .rp-suggest-item__link {
+  background-color: rgba(89, 126, 247, 0.16);
+}
+
+html.dark .rp-suggest-item--current .rp-suggest-item__link,
+html.dark .rp-suggest-item--current .rp-suggest-item__icon,
+html.dark .rp-suggest-item--current .rp-suggest-item__statement,
+html.dark .rp-suggest-item--current .rp-suggest-item__title {
+  color: var(--cbctf-heading);
+}
+
+html.dark .rp-suggest-item--current .rp-suggest-item__mark {
+  color: var(--cbctf-accent-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
