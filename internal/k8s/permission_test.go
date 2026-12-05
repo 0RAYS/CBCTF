@@ -50,7 +50,8 @@ func TestPermissionChecksUseScopedSubresources(t *testing.T) {
 }
 
 // TestHelmRuntimeRBAC checks the rendered chart permissions against the backend
-// self-check contract. It needs no cluster and skips when Helm is missing.
+// self-check contract. It needs no cluster and skips when Helm is missing or
+// the chart dependencies are not vendored.
 func TestHelmRuntimeRBAC(t *testing.T) {
 	helm, err := exec.LookPath("helm")
 	if err != nil {
@@ -74,6 +75,9 @@ func TestHelmRuntimeRBAC(t *testing.T) {
 			defer cancel()
 			output, err := exec.CommandContext(ctx, helm, args...).CombinedOutput()
 			if err != nil {
+				if strings.Contains(string(output), "missing in charts/ directory") {
+					t.Skip("chart dependencies are not vendored; run `helm dependency build chart/`")
+				}
 				t.Fatalf("helm: %v\n%s", err, output)
 			}
 			decoder := yaml.NewYAMLOrJSONDecoder(bytes.NewReader(output), 4096)
