@@ -23,7 +23,7 @@ type UpdateGroupOptions struct {
 func (u UpdateGroupOptions) Convert2Map() map[string]any {
 	options := make(map[string]any)
 	if u.RoleID != nil {
-		options["role_id"] = u.RoleID
+		options["role_id"] = *u.RoleID
 	}
 	if u.Name != nil {
 		options["name"] = *u.Name

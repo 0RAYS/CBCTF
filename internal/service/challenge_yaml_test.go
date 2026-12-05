@@ -30,6 +30,17 @@ services:
     x-volumes:
       - path: /flag
         content: uuid{}
+    x-cloudinit:
+      ssh_authorized_keys:
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey
+      users:
+        - name: ctf
+          groups: [wheel]
+          sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+      write_files:
+        - path: /root/flag.txt
+          content: |
+            flag is uuid{}
     networks:
       lan: {ipv4_address: 10.1.0.2, mac_address: "02:00:00:00:00:01"}
 networks:
@@ -110,5 +121,36 @@ func TestTemplate2YamlKeepsVirtualMachineVolumes(t *testing.T) {
 	}
 	if !strings.Contains(content, "uuid{}") {
 		t.Fatalf("virtual machine volume content: %q", content)
+	}
+	userData := roundTrip.Pods[0].Containers[0].UserData
+	if len(userData.WriteFiles) != 1 || !strings.Contains(userData.WriteFiles[0].Content, "flag is uuid{}") {
+		t.Fatalf("virtual machine cloud-init write_files lost: %+v", userData)
+	}
+	if len(userData.SSHAuthorizedKeys) != 1 || len(userData.Users) != 1 {
+		t.Fatalf("virtual machine cloud-init user config lost: %+v", userData)
+	}
+}
+
+func TestCloudInitConfigDeepCopy(t *testing.T) {
+	orig := model.CloudInitConfig{
+		SSHAuthorizedKeys: []string{"ssh-ed25519 AAAA"},
+		Users: []model.CloudInitUser{{
+			Name:              "ctf",
+			Groups:            []string{"wheel"},
+			Sudo:              []string{"ALL=(ALL) NOPASSWD:ALL"},
+			SSHAuthorizedKeys: []string{"ssh-ed25519 BBBB"},
+		}},
+	}
+	copied := orig.DeepCopy()
+	copied.SSHAuthorizedKeys[0] = "changed"
+	copied.Users[0].Groups[0] = "root"
+	copied.Users[0].Sudo[0] = "NONE"
+	copied.Users[0].SSHAuthorizedKeys[0] = "changed"
+
+	if orig.SSHAuthorizedKeys[0] != "ssh-ed25519 AAAA" {
+		t.Fatalf("top-level ssh_authorized_keys shared backing array: %v", orig.SSHAuthorizedKeys)
+	}
+	if orig.Users[0].Groups[0] != "wheel" || orig.Users[0].Sudo[0] != "ALL=(ALL) NOPASSWD:ALL" || orig.Users[0].SSHAuthorizedKeys[0] != "ssh-ed25519 BBBB" {
+		t.Fatalf("user slices shared backing array: %+v", orig.Users[0])
 	}
 }

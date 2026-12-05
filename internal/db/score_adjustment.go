@@ -20,6 +20,10 @@ func InitScoreAdjustmentRepo(tx *gorm.DB) *ScoreAdjustmentRepo {
 	}
 }
 
+func (r *ScoreAdjustmentRepo) DeleteByTeamID(teamIDL ...uint) model.RetVal {
+	return r.deleteByField("team_id", teamIDL...)
+}
+
 // SumByTeamID 汇总队伍在比赛中的分数变动总和，没有变动记录的队伍不在结果中。
 func (r *ScoreAdjustmentRepo) SumByTeamID(contestID uint, teamIDL ...uint) (map[uint]float64, model.RetVal) {
 	sums := make(map[uint]float64, len(teamIDL))

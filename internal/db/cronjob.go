@@ -16,12 +16,8 @@ type CronJobRepo struct {
 }
 
 type UpdateCronJobOptions struct {
-	Schedule    *time.Duration
-	RunOnStart  *bool
-	Success     *int64
-	SuccessLast *time.Time
-	Failure     *int64
-	FailureLast *time.Time
+	Schedule   *time.Duration
+	RunOnStart *bool
 }
 
 func (u UpdateCronJobOptions) Convert2Map() map[string]any {
@@ -31,34 +27,6 @@ func (u UpdateCronJobOptions) Convert2Map() map[string]any {
 	}
 	if u.RunOnStart != nil {
 		options["run_on_start"] = *u.RunOnStart
-	}
-	if u.Success != nil {
-		options["success"] = *u.Success
-	}
-	if u.SuccessLast != nil {
-		options["success_last"] = *u.SuccessLast
-	}
-	if u.Failure != nil {
-		options["failure"] = *u.Failure
-	}
-	if u.FailureLast != nil {
-		options["failure_last"] = *u.FailureLast
-	}
-	return options
-}
-
-type DiffUpdateCronJobOptions struct {
-	Success int64
-	Failure int64
-}
-
-func (d DiffUpdateCronJobOptions) Convert2Expr() map[string]any {
-	options := make(map[string]any)
-	if d.Success != 0 {
-		options["success"] = gorm.Expr("success + ?", d.Success)
-	}
-	if d.Failure != 0 {
-		options["failure"] = gorm.Expr("failure + ?", d.Failure)
 	}
 	return options
 }

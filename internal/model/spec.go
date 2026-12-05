@@ -2,6 +2,7 @@ package model
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,13 +53,6 @@ type XBoot struct {
 	SecureBoot bool   `json:"secure_boot,omitempty" yaml:"secure_boot,omitempty"`
 }
 
-type XCloudInit struct {
-	Users             []CloudInitUser      `yaml:"users,omitempty" json:"users"`
-	Groups            []CloudInitGroup     `yaml:"groups,omitempty" json:"groups"`
-	WriteFiles        []CloudInitWriteFile `yaml:"write_files,omitempty" json:"write_files"`
-	SSHAuthorizedKeys []string             `yaml:"ssh_authorized_keys,omitempty" json:"ssh_authorized_keys"`
-}
-
 type CloudInitConfig struct {
 	Users             []CloudInitUser      `yaml:"users,omitempty" json:"users"`
 	Groups            []CloudInitGroup     `yaml:"groups,omitempty" json:"groups"`
@@ -84,25 +78,6 @@ type CloudInitUser struct {
 type CloudInitGroup struct {
 	Name    string   `yaml:"name" json:"name"`
 	Members []string `yaml:"members,omitempty" json:"members"`
-}
-
-func (x XCloudInit) CloudConfig() CloudInitConfig {
-	return CloudInitConfig{
-		Users:             x.Users,
-		Groups:            x.Groups,
-		WriteFiles:        x.WriteFiles,
-		SSHAuthorizedKeys: x.SSHAuthorizedKeys,
-	}
-}
-
-// XCloudInit 返回 cloud-init 配置的 compose 扩展形式。
-func (c CloudInitConfig) XCloudInit() XCloudInit {
-	return XCloudInit{
-		Users:             c.Users,
-		Groups:            c.Groups,
-		WriteFiles:        c.WriteFiles,
-		SSHAuthorizedKeys: c.SSHAuthorizedKeys,
-	}
 }
 
 type CloudInitWriteFile struct {
@@ -323,16 +298,21 @@ func copyChallengeContainers(containers []ChallengeContainerTemplate) []Challeng
 }
 
 func (c CloudInitConfig) DeepCopy() CloudInitConfig {
-	if c.Users == nil && c.Groups == nil && c.WriteFiles == nil {
+	if c.Empty() {
 		return CloudInitConfig{}
 	}
-	result := CloudInitConfig{WriteFiles: append([]CloudInitWriteFile(nil), c.WriteFiles...)}
+	result := CloudInitConfig{
+		WriteFiles:        slices.Clone(c.WriteFiles),
+		SSHAuthorizedKeys: slices.Clone(c.SSHAuthorizedKeys),
+	}
 	for _, user := range c.Users {
-		user.SSHAuthorizedKeys = append([]string(nil), user.SSHAuthorizedKeys...)
+		user.Groups = slices.Clone(user.Groups)
+		user.Sudo = slices.Clone(user.Sudo)
+		user.SSHAuthorizedKeys = slices.Clone(user.SSHAuthorizedKeys)
 		result.Users = append(result.Users, user)
 	}
 	for _, group := range c.Groups {
-		group.Members = append([]string(nil), group.Members...)
+		group.Members = slices.Clone(group.Members)
 		result.Groups = append(result.Groups, group)
 	}
 	return result

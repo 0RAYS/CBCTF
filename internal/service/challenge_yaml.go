@@ -137,7 +137,7 @@ func composeService(pod model.ChallengePodTemplate, container model.ChallengeCon
 		}
 	}
 	if !container.UserData.Empty() {
-		extensions[model.XCloudInitExtension] = container.UserData.XCloudInit()
+		extensions[model.XCloudInitExtension] = container.UserData
 	}
 	if len(extensions) > 0 {
 		service.Extensions = extensions

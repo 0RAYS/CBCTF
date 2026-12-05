@@ -58,19 +58,19 @@ func (s *SubmissionRepo) LockAttemptScope(teamID, challengeID uint) model.RetVal
 }
 
 func (s *SubmissionRepo) DeleteByUserID(userIDL ...uint) model.RetVal {
-	return s.DeleteByFieldID("user_id", userIDL...)
+	return s.deleteByField("user_id", userIDL...)
 }
 
 func (s *SubmissionRepo) DeleteByTeamID(teamIDL ...uint) model.RetVal {
-	return s.DeleteByFieldID("team_id", teamIDL...)
+	return s.deleteByField("team_id", teamIDL...)
 }
 
 func (s *SubmissionRepo) DeleteByChallengeID(challengeIDL ...uint) model.RetVal {
-	return s.DeleteByFieldID("challenge_id", challengeIDL...)
+	return s.deleteByField("challenge_id", challengeIDL...)
 }
 
 func (s *SubmissionRepo) DeleteByChallengeFlagID(challengeFlagIDL ...uint) model.RetVal {
-	return s.DeleteByFieldID("challenge_flag_id", challengeFlagIDL...)
+	return s.deleteByField("challenge_flag_id", challengeFlagIDL...)
 }
 
 func (s *SubmissionRepo) GetBloodRankMap(challengeFlagIDL ...uint) (map[uint]map[uint]int, model.RetVal) {

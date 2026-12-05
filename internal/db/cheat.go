@@ -109,5 +109,5 @@ func (c *CheatRepo) Create(cheat model.Cheat) (model.Cheat, bool, model.RetVal) 
 }
 
 func (c *CheatRepo) DeleteByContestID(idL ...uint) model.RetVal {
-	return c.DeleteByFieldID("contest_id", idL...)
+	return c.deleteByField("contest_id", idL...)
 }

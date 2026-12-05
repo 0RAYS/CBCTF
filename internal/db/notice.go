@@ -37,5 +37,5 @@ func InitNoticeRepo(tx *gorm.DB) *NoticeRepo {
 }
 
 func (n *NoticeRepo) DeleteByContestID(contestIDL ...uint) model.RetVal {
-	return n.DeleteByFieldID("contest_id", contestIDL...)
+	return n.deleteByField("contest_id", contestIDL...)
 }

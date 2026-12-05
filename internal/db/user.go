@@ -113,24 +113,6 @@ func (u *UserRepo) InitAdmin() model.RetVal {
 	return model.SuccessRetVal()
 }
 
-func (u *UserRepo) IsInGroup(userID uint, groupName string) bool {
-	var exists bool
-	res := u.DB.Raw(`
-		SELECT EXISTS (
-			SELECT 1
-			FROM user_groups
-			INNER JOIN "groups" ON user_groups.group_id = "groups".id AND "groups".deleted_at IS NULL
-			INNER JOIN users ON user_groups.user_id = users.id AND users.deleted_at IS NULL
-			WHERE user_groups.user_id = ? AND "groups".name = ?
-		)
-	`, userID, groupName).Scan(&exists)
-	if res.Error != nil {
-		log.Logger.Warningf("Failed to check user group membership: %v", res.Error)
-		return false
-	}
-	return exists
-}
-
 func (u *UserRepo) CountGroupUser(group string) (int64, model.RetVal) {
 	var count int64
 	res := u.DB.Table("users").

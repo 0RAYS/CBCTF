@@ -33,5 +33,5 @@ func (p *PodRepo) CreateBatch(pods []model.Pod) ([]model.Pod, model.RetVal) {
 }
 
 func (p *PodRepo) DeleteByVictimID(victimIDL ...uint) model.RetVal {
-	return p.DeleteByFieldID("victim_id", victimIDL...)
+	return p.deleteByField("victim_id", victimIDL...)
 }

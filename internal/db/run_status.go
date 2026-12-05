@@ -1,61 +1,36 @@
 package db
 
 import (
+	"fmt"
 	"time"
 
 	"gorm.io/gorm"
 
+	"CBCTF/internal/i18n"
+	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 )
 
-// UpdateRunStatusOptions carries the run timestamps shared by the cron job,
-// generator, SMTP and webhook records.
-type UpdateRunStatusOptions struct {
-	SuccessLast *time.Time
-	FailureLast *time.Time
-}
-
-func (u UpdateRunStatusOptions) Convert2Map() map[string]any {
-	options := make(map[string]any)
-	if u.SuccessLast != nil {
-		options["success_last"] = *u.SuccessLast
-	}
-	if u.FailureLast != nil {
-		options["failure_last"] = *u.FailureLast
-	}
-	return options
-}
-
-// DiffUpdateRunStatusOptions increments the run counters of a record.
-type DiffUpdateRunStatusOptions struct {
-	Success int64
-	Failure int64
-}
-
-func (d DiffUpdateRunStatusOptions) Convert2Expr() map[string]any {
-	options := make(map[string]any)
-	if d.Success != 0 {
-		options["success"] = gorm.Expr("success + ?", d.Success)
-	}
-	if d.Failure != 0 {
-		options["failure"] = gorm.Expr("failure + ?", d.Failure)
-	}
-	return options
-}
-
 // updateRunStatus counts a run of a scheduled record and stores when it happened.
 func updateRunStatus[M model.Model](repo *BaseRepo[M], id uint, success bool, last time.Time) model.RetVal {
-	var diffOptions DiffUpdateRunStatusOptions
-	var options UpdateRunStatusOptions
+	updates := map[string]any{
+		"failure":      gorm.Expr("failure + 1"),
+		"failure_last": last,
+	}
 	if success {
-		diffOptions = DiffUpdateRunStatusOptions{Success: 1}
-		options = UpdateRunStatusOptions{SuccessLast: &last}
-	} else {
-		diffOptions = DiffUpdateRunStatusOptions{Failure: 1}
-		options = UpdateRunStatusOptions{FailureLast: &last}
+		updates = map[string]any{
+			"success":      gorm.Expr("success + 1"),
+			"success_last": last,
+		}
 	}
-	if ret := repo.DiffUpdate(id, diffOptions); !ret.OK {
-		return ret
+	target := fmt.Sprintf("id=%d", id)
+	res := repo.DB.Model(new(M)).Where("id = ?", id).Updates(updates)
+	if res.Error != nil {
+		log.Logger.Warningf("Failed to update %s: %s (target=%s)", model.Name(*new(M)), res.Error, target)
+		return model.FailRetVal(i18n.Model.UpdateError, model.Name(*new(M)), target, res.Error)
 	}
-	return repo.Update(id, options)
+	if res.RowsAffected == 0 {
+		return model.FailRetVal(i18n.Model.NotFound, model.Name(*new(M)), target, nil)
+	}
+	return model.SuccessRetVal()
 }
