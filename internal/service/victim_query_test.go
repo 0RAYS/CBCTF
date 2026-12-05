@@ -4,30 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
 	"CBCTF/internal/dto"
 	"CBCTF/internal/model"
 )
-
-// dryRunDB 返回只生成 SQL、不连接数据库的会话，查询形状可以被断言。
-func dryRunDB(t *testing.T) *gorm.DB {
-	t.Helper()
-	tx, err := gorm.Open(postgres.Open("host=127.0.0.1 user=test dbname=test"), &gorm.Config{
-		DryRun: true, DisableAutomaticPing: true, Logger: logger.Default.LogMode(logger.Silent),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	pool, err := tx.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = pool.Close() })
-	return tx
-}
 
 // captureSQL 记录会话上每条查询生成的 SQL。
 func captureSQL(t *testing.T, tx *gorm.DB) *[]string {
@@ -42,7 +23,7 @@ func captureSQL(t *testing.T, tx *gorm.DB) *[]string {
 }
 
 func TestVictimRunningCountFollowsTheDeletedFilter(t *testing.T) {
-	tx := dryRunDB(t)
+	tx := queryFailureDB(t)
 	statements := captureSQL(t, tx)
 	if _, _, _, ret := GetVictims(tx, model.Contest{}, dto.GetVictimsForm{Deleted: true}); !ret.OK {
 		t.Fatal(ret)
@@ -62,7 +43,7 @@ func TestVictimRunningCountFollowsTheDeletedFilter(t *testing.T) {
 }
 
 func TestVictimRunningCountExcludesDeletedByDefault(t *testing.T) {
-	tx := dryRunDB(t)
+	tx := queryFailureDB(t)
 	statements := captureSQL(t, tx)
 	if _, _, _, ret := GetVictims(tx, model.Contest{}, dto.GetVictimsForm{}); !ret.OK {
 		t.Fatal(ret)

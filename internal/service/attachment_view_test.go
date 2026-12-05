@@ -16,7 +16,7 @@ func TestChallengeListAndStatusUseDownloadNameInsteadOfServerPath(t *testing.T) 
 	log.Init()
 	t.Cleanup(func() { config.Env, log.Logger = previous, previousLog })
 	// Only file presentation is exercised; database queries run without a connection.
-	tx := dryRunDB(t)
+	tx := queryFailureDB(t)
 	challenge := model.Challenge{ID: 3, Type: model.StaticChallengeType}
 	if err := os.MkdirAll(filepath.Dir(challenge.StaticPath()), 0700); err != nil {
 		t.Fatal(err)
