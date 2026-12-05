@@ -36,13 +36,13 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
+运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `public_url`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
 :::
 
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.2
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.5.0
 helm uninstall cbctf -n cbctf
 ```
 
@@ -83,27 +83,27 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 ## 应用配置
 
-图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture`、`cbctf.gin.upload.challenge`、`cbctf.gin.upload.writeup`。
+图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture_mib`、`cbctf.gin.upload.challenge_mib`、`cbctf.gin.upload.writeup_mib`。
 
-| 配置项                                | 说明                                | 示例                        |
-| ---------------------------------- | --------------------------------- | ------------------------- |
-| `cbctf.host`                       | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
-| `cbctf.gorm.log.slow_threshold`    | 慢查询阈值                             | `500ms`                   |
-| `cbctf.gin.mode`                   | Gin 运行模式                          | `release`                 |
-| `cbctf.gin.host`                   | 容器内监听地址                           | `0.0.0.0`                 |
-| `cbctf.gin.port`                   | 容器内监听端口                           | `8000`                    |
-| `cbctf.gin.upload.picture`         | 图片上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                 | `8`                       |
-| `cbctf.gin.upload.writeup`         | 题解上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.proxies`                | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
-| `cbctf.gin.origins`                | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
-| `cbctf.gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
-| `cbctf.gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
-| `cbctf.asynq.queues.traffic`       | 靶机流量解析任务并发                        | `2`                       |
-| `cbctf.registration.enabled`       | 是否允许公开注册                          | `true`                    |
-| `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定              | `0`                       |
-| `cbctf.cheat.ip.whitelist`         | 作弊检测 IP 白名单                       | `10.0.0.0/8`              |
-| `cbctf.webhook.whitelist`          | Webhook 目标白名单                     | `example.com`             |
+| 配置项                                 | 说明                                | 示例                        |
+| ----------------------------------- | --------------------------------- | ------------------------- |
+| `cbctf.public_url`                  | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
+| `cbctf.database.log.slow_threshold` | 慢查询阈值                             | `500ms`                   |
+| `cbctf.gin.mode`                    | Gin 运行模式                          | `release`                 |
+| `cbctf.gin.host`                    | 容器内监听地址                           | `0.0.0.0`                 |
+| `cbctf.gin.port`                    | 容器内监听端口                           | `8000`                    |
+| `cbctf.gin.upload.picture_mib`      | 图片上传大小限制，单位 MiB                   | `8`                       |
+| `cbctf.gin.upload.challenge_mib`    | 题目附件上传大小限制，单位 MiB                 | `8`                       |
+| `cbctf.gin.upload.writeup_mib`      | 题解上传大小限制，单位 MiB                   | `8`                       |
+| `cbctf.gin.trusted_proxies`         | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
+| `cbctf.gin.allowed_origins`         | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
+| `cbctf.gin.metrics.allow_ips`       | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
+| `cbctf.gin.pprof.allow_ips`         | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
+| `cbctf.asynq.concurrency.traffic`   | 靶机流量解析任务并发                        | `2`                       |
+| `cbctf.registration.enabled`        | 是否允许公开注册                          | `true`                    |
+| `cbctf.registration.default_group`  | 新用户默认分组 ID，`0` 表示不指定              | `0`                       |
+| `cbctf.cheat.ip.exclude`            | 作弊检测排除的 IP                        | `10.0.0.0/8`              |
+| `cbctf.webhook.allowed_targets`     | Webhook 允许的目标                     | `example.com`             |
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
@@ -202,9 +202,9 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 | `cbctf.k8s.capture.enabled`     | 是否开启抓包容器                             | `true`                                 |
 | `cbctf.k8s.generator.image`     | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
 | `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量                      | `2`                                    |
-| `cbctf.k8s.frp.on`              | 是否启用 FRP 端口暴露                        | `false`                                |
-| `cbctf.k8s.frp.frpc`            | FRP client 镜像                        | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `cbctf.k8s.frp.nginx`           | FRP 转发辅助 Nginx 镜像                    | `nginx:latest`                         |
+| `cbctf.k8s.frp.enabled`         | 是否启用 FRP 端口暴露                        | `false`                                |
+| `cbctf.k8s.frp.frpc_image`      | FRP client 镜像                        | `ghcr.io/fatedier/frpc:v0.72.0`        |
+| `cbctf.k8s.frp.nginx_image`     | FRP 转发辅助 Nginx 镜像                    | `nginx:latest`                         |
 | `cbctf.k8s.frp.frps`            | FRPS 服务端、token 和端口池                  | `host: frps.example.com`               |
 | `cbctf.k8s.victim.timeout.pod`  | Pod 形态靶机的就绪时限，秒                      | `240`                                  |
 | `cbctf.k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机的就绪时限，秒                   | `600`                                  |
@@ -245,14 +245,14 @@ kubectl auth can-i create subnets.kubeovn.io --as=system:serviceaccount:cbctf:cb
 
 ```yaml
 cbctf:
-  host: "https://ctf.example.com"
+  public_url: "https://ctf.example.com"
   gin:
-    origins:
+    allowed_origins:
       - "https://ctf.example.com"
-    proxies:
+    trusted_proxies:
       - "10.244.0.0/16"
     pprof:
-      whitelist:
+      allow_ips:
         - "127.0.0.1"
         - "10.244.0.0/16"
 

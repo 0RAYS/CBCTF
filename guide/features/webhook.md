@@ -4,20 +4,20 @@
 
 入口：「管理后台 → Webhook」。选择需要订阅的事件后，平台会以 JSON 请求向接收服务发送通知。
 
-## 先配置目标白名单
+## 先配置允许目标
 
-在「系统管理」配置 `webhook.whitelist`。**空列表拒绝创建目标，不是不限制**。白名单匹配主机名、主机名加端口、IP 或 IP CIDR，不接受 URL 路径前缀：
+在「系统管理」配置 `webhook.allowed_targets`。**空列表拒绝创建目标，不是不限制**。列表匹配主机名、主机名加端口、IP 或 IP CIDR，不接受 URL 路径前缀：
 
 ```yaml
 webhook:
-  whitelist:
+  allowed_targets:
     - hooks.example.com
     - notify.example.com:8443
     - 192.0.2.10
     - 192.0.2.0/24
 ```
 
-Helm 初次部署写入 `cbctf.webhook.whitelist`；已有数据库通过系统管理更新。白名单在创建/修改 URL 时校验，不是对已有投递、DNS 解析结果和 HTTP 重定向的网络防火墙。
+Helm 初次部署写入 `cbctf.webhook.allowed_targets`；已有数据库通过系统管理更新。允许目标在创建/修改 URL 时校验，不是对已有投递、DNS 解析结果和 HTTP 重定向的网络防火墙。
 
 ## 创建与启用
 

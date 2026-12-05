@@ -195,7 +195,7 @@ helm repo update
 helm show values cbctf/cbctf > values.yaml
 ```
 
-修改 `values.yaml`：至少设置公开地址 `cbctf.host`、`cbctf.gin.origins`、Ingress 域名、StorageClass 和数据库密码。JWT 签名密钥无需设置——首次启动自动生成并写入数据库。完整示例、外部数据库及持久化说明见 [Helm 部署](/deploy/helm.md)。
+修改 `values.yaml`：至少设置公开地址 `cbctf.public_url`、`cbctf.gin.allowed_origins`、Ingress 域名、StorageClass 和数据库密码。JWT 签名密钥无需设置——首次启动自动生成并写入数据库。完整示例、外部数据库及持久化说明见 [Helm 部署](/deploy/helm.md)。
 
 ```bash
 helm upgrade --install cbctf cbctf/cbctf \
@@ -222,7 +222,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 kubectl port-forward -n cbctf svc/cbctf 8000:8000
 ```
 
-直接打开 `http://localhost:8000/platform/`。根路径跳转、邮件链接和 OAuth 仍使用 `host` 设置的公开地址；端口转发不会自动修改它。
+直接打开 `http://localhost:8000/platform/`。根路径跳转、邮件链接和 OAuth 仍使用 `public_url` 设置的公开地址；端口转发不会自动修改它。
 
 ## 4. 完成第一场比赛
 
@@ -516,13 +516,13 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ```
 
 :::info
-运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `host`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
+运行时设置首次写入数据库后，以数据库为准。修改 values 中的 `public_url`、JWT、注册、上传限制或 Kubernetes 运行参数再升级，并不会覆盖已经保存的设置；请到「系统管理」修改并按需重启。参见[配置来源与生效时机](/deploy/settings.md)。
 :::
 
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.2
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.5.0
 helm uninstall cbctf -n cbctf
 ```
 
@@ -563,27 +563,27 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 ## 应用配置
 
-图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture`、`cbctf.gin.upload.challenge`、`cbctf.gin.upload.writeup`。
+图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture_mib`、`cbctf.gin.upload.challenge_mib`、`cbctf.gin.upload.writeup_mib`。
 
-| 配置项                                | 说明                                | 示例                        |
-| ---------------------------------- | --------------------------------- | ------------------------- |
-| `cbctf.host`                       | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
-| `cbctf.gorm.log.slow_threshold`    | 慢查询阈值                             | `500ms`                   |
-| `cbctf.gin.mode`                   | Gin 运行模式                          | `release`                 |
-| `cbctf.gin.host`                   | 容器内监听地址                           | `0.0.0.0`                 |
-| `cbctf.gin.port`                   | 容器内监听端口                           | `8000`                    |
-| `cbctf.gin.upload.picture`         | 图片上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                 | `8`                       |
-| `cbctf.gin.upload.writeup`         | 题解上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.proxies`                | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
-| `cbctf.gin.origins`                | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
-| `cbctf.gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
-| `cbctf.gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
-| `cbctf.asynq.queues.traffic`       | 靶机流量解析任务并发                        | `2`                       |
-| `cbctf.registration.enabled`       | 是否允许公开注册                          | `true`                    |
-| `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定              | `0`                       |
-| `cbctf.cheat.ip.whitelist`         | 作弊检测 IP 白名单                       | `10.0.0.0/8`              |
-| `cbctf.webhook.whitelist`          | Webhook 目标白名单                     | `example.com`             |
+| 配置项                                 | 说明                                | 示例                        |
+| ----------------------------------- | --------------------------------- | ------------------------- |
+| `cbctf.public_url`                  | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
+| `cbctf.database.log.slow_threshold` | 慢查询阈值                             | `500ms`                   |
+| `cbctf.gin.mode`                    | Gin 运行模式                          | `release`                 |
+| `cbctf.gin.host`                    | 容器内监听地址                           | `0.0.0.0`                 |
+| `cbctf.gin.port`                    | 容器内监听端口                           | `8000`                    |
+| `cbctf.gin.upload.picture_mib`      | 图片上传大小限制，单位 MiB                   | `8`                       |
+| `cbctf.gin.upload.challenge_mib`    | 题目附件上传大小限制，单位 MiB                 | `8`                       |
+| `cbctf.gin.upload.writeup_mib`      | 题解上传大小限制，单位 MiB                   | `8`                       |
+| `cbctf.gin.trusted_proxies`         | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
+| `cbctf.gin.allowed_origins`         | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
+| `cbctf.gin.metrics.allow_ips`       | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
+| `cbctf.gin.pprof.allow_ips`         | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
+| `cbctf.asynq.concurrency.traffic`   | 靶机流量解析任务并发                        | `2`                       |
+| `cbctf.registration.enabled`        | 是否允许公开注册                          | `true`                    |
+| `cbctf.registration.default_group`  | 新用户默认分组 ID，`0` 表示不指定              | `0`                       |
+| `cbctf.cheat.ip.exclude`            | 作弊检测排除的 IP                        | `10.0.0.0/8`              |
+| `cbctf.webhook.allowed_targets`     | Webhook 允许的目标                     | `example.com`             |
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
@@ -682,9 +682,9 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 | `cbctf.k8s.capture.enabled`     | 是否开启抓包容器                             | `true`                                 |
 | `cbctf.k8s.generator.image`     | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
 | `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量                      | `2`                                    |
-| `cbctf.k8s.frp.on`              | 是否启用 FRP 端口暴露                        | `false`                                |
-| `cbctf.k8s.frp.frpc`            | FRP client 镜像                        | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `cbctf.k8s.frp.nginx`           | FRP 转发辅助 Nginx 镜像                    | `nginx:latest`                         |
+| `cbctf.k8s.frp.enabled`         | 是否启用 FRP 端口暴露                        | `false`                                |
+| `cbctf.k8s.frp.frpc_image`      | FRP client 镜像                        | `ghcr.io/fatedier/frpc:v0.72.0`        |
+| `cbctf.k8s.frp.nginx_image`     | FRP 转发辅助 Nginx 镜像                    | `nginx:latest`                         |
 | `cbctf.k8s.frp.frps`            | FRPS 服务端、token 和端口池                  | `host: frps.example.com`               |
 | `cbctf.k8s.victim.timeout.pod`  | Pod 形态靶机的就绪时限，秒                      | `240`                                  |
 | `cbctf.k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机的就绪时限，秒                   | `600`                                  |
@@ -725,14 +725,14 @@ kubectl auth can-i create subnets.kubeovn.io --as=system:serviceaccount:cbctf:cb
 
 ```yaml
 cbctf:
-  host: "https://ctf.example.com"
+  public_url: "https://ctf.example.com"
   gin:
-    origins:
+    allowed_origins:
       - "https://ctf.example.com"
-    proxies:
+    trusted_proxies:
       - "10.244.0.0/16"
     pprof:
-      whitelist:
+      allow_ips:
         - "127.0.0.1"
         - "10.244.0.0/16"
 
@@ -829,7 +829,7 @@ Chart 仍使用 `latest`，拿到的就是最近一次发布的生成器镜像�
 ## 选择版本
 
 不指定版本时安装的是仓库里最新的 Chart：平台镜像固定在该 Chart 的 `appVersion` 上，生成器镜像取 `latest`，
-也就是最近一次发布的生成器镜像。需要可固定、可回滚的版本时，在升级命令中指定 `--version`，例如 `--version 0.2.2`。
+也就是最近一次发布的生成器镜像。需要可固定、可回滚的版本时，在升级命令中指定 `--version`，例如 `--version 0.5.0`。
 
 ## 数据迁移
 
@@ -846,7 +846,7 @@ Chart 仍使用 `latest`，拿到的就是最近一次发布的生成器镜像�
 
 ```bash
 helm repo update
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.2.2 --wait --timeout 10m
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.5.0 --wait --timeout 10m
 ```
 
 回滚到上一个版本：
@@ -874,21 +874,21 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 以下项目需通过部署配置修改：
 
-- 数据库连接配置：`gorm.*`
-- 缓存与任务队列连接信息：`redis.*`
-- 数据存储目录：`path`
+- 数据库连接配置：`database.*`
+- 缓存与任务队列连接信息：`valkey.*`
+- 数据存储目录：`data_dir`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
-配置文件中的 `redis.*` 段保持不变，Chart 只负责把 `valkey.*` 的地址、端口和密码写入其中。
+Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `valkey.*` 段。
 :::
 
 可在线修改的运行设置在首次启动时采用配置文件中的初始值，之后通过「系统管理」维护。升级 Helm values 不会覆盖已经保存的在线设置，在线修改也不会写回配置文件。
 
 设置项保存在数据库中，只保留当前版本认识的键；启动时删除无法识别的设置项，与全新部署保持一致。版本之间的数据变化由[发布与版本](/deploy/release.md)中的迁移处理。
 
-数据库和后台任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
+数据库和后台任务日志级别分别使用 `database.log.level`、`asynq.log.level`，慢查询阈值使用 `database.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](/admin/monitoring.md)。
 
 ## 保存与生效
 
@@ -896,60 +896,60 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 | 设置                                         | 生效时机                                 |
 | ------------------------------------------ | ------------------------------------ |
-| 注册开关、默认分组、公开地址、Webhook/作弊白名单               | 当前平台实例的后续操作使用新值                      |
+| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP        | 当前平台实例的后续操作使用新值                      |
 | 抓包开关、生成器镜像、生成器池容量、FRP 镜像等                  | 后续新建工作负载使用；已有实例不自动重建                 |
 | Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」                          |
 | 固定部署配置                                     | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
 
 迁移命名空间时，请同时准备目标命名空间的授权、PVC，并安排已有靶机与生成器的清理；Helm 部署通常使用 Release 所在命名空间。
 
-图片、题目附件和题解分别通过 `gin.upload.picture`、`gin.upload.challenge`、`gin.upload.writeup` 设置大小上限。
+图片、题目附件和题解分别通过 `gin.upload.picture_mib`、`gin.upload.challenge_mib`、`gin.upload.writeup_mib` 设置大小上限。
 
 ## 常用配置项
 
-| 配置项                          | 说明                                                 | 示例                          |
-| ---------------------------- | -------------------------------------------------- | --------------------------- |
-| `host`                       | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`           | `https://ctf.example.com`   |
-| `path`                       | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库等                    | `./data`                    |
-| `gin.mode`                   | Gin 模式                                             | `release`                   |
-| `gin.host`                   | HTTP 监听地址                                          | `0.0.0.0`                   |
-| `gin.port`                   | HTTP 监听端口                                          | `8000`                      |
-| `gin.proxies`                | 可信代理 IP 或 CIDR                                     | `10.244.0.0/16`             |
-| `gin.upload.picture`         | 图片上传大小限制，单位 MiB                                    | `8`                         |
-| `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                                  | `8`                         |
-| `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                                    | `8`                         |
-| `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断                | `https://ctf.example.com`   |
-| `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成）                      |
-| `gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR                        | `10.0.0.0/8`                |
-| `gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR                  | `127.0.0.1`                 |
-| `gorm.log.level`             | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT`          | `silent`                    |
-| `gorm.log.slow_threshold`    | 慢查询阈值，超时的 SQL 按警告输出                                | `500ms`                     |
-| `gorm.postgres.host`         | PostgreSQL 地址                                      | `postgres.cbctf.svc`        |
-| `gorm.postgres.port`         | PostgreSQL 端口                                      | `5432`                      |
-| `gorm.postgres.user`         | PostgreSQL 用户名                                     | `cbctf`                     |
-| `gorm.postgres.pwd`          | PostgreSQL 密码                                      | `example-postgres-password` |
-| `gorm.postgres.db`           | PostgreSQL 数据库名                                    | `cbctf`                     |
-| `gorm.postgres.sslmode`      | 布尔值，`false` 为 `disable`，`true` 为 `require`         | `false`                     |
-| `redis.host`                 | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染                  | `cbctf-valkey.cbctf.svc`    |
-| `redis.port`                 | 缓存与任务队列端口                                          | `6379`                      |
-| `redis.pwd`                  | 缓存与任务队列密码                                          | `example-valkey-password`   |
-| `registration.enabled`       | 是否允许公开注册                                           | `true`                      |
-| `registration.default_group` | 新用户默认分组 ID，`0` 表示不指定                               | `0`                         |
+| 配置项                           | 说明                                                 | 示例                          |
+| ----------------------------- | -------------------------------------------------- | --------------------------- |
+| `public_url`                  | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`           | `https://ctf.example.com`   |
+| `data_dir`                    | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库等                    | `./data`                    |
+| `gin.mode`                    | Gin 模式                                             | `release`                   |
+| `gin.host`                    | HTTP 监听地址                                          | `0.0.0.0`                   |
+| `gin.port`                    | HTTP 监听端口                                          | `8000`                      |
+| `gin.trusted_proxies`         | 可信代理 IP 或 CIDR                                     | `10.244.0.0/16`             |
+| `gin.upload.picture_mib`      | 图片上传大小限制，单位 MiB                                    | `8`                         |
+| `gin.upload.challenge_mib`    | 题目附件上传大小限制，单位 MiB                                  | `8`                         |
+| `gin.upload.writeup_mib`      | 题解上传大小限制，单位 MiB                                    | `8`                         |
+| `gin.allowed_origins`         | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断                | `https://ctf.example.com`   |
+| `gin.jwt.secret`              | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成）                      |
+| `gin.metrics.allow_ips`       | 允许访问 `/metrics` 的 IP 或 CIDR                        | `10.0.0.0/8`                |
+| `gin.pprof.allow_ips`         | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR                  | `127.0.0.1`                 |
+| `database.log.level`          | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT`          | `silent`                    |
+| `database.log.slow_threshold` | 慢查询阈值，超时的 SQL 按警告输出                                | `500ms`                     |
+| `database.postgres.host`      | PostgreSQL 地址                                      | `postgres.cbctf.svc`        |
+| `database.postgres.port`      | PostgreSQL 端口                                      | `5432`                      |
+| `database.postgres.user`      | PostgreSQL 用户名                                     | `cbctf`                     |
+| `database.postgres.pwd`       | PostgreSQL 密码                                      | `example-postgres-password` |
+| `database.postgres.db`        | PostgreSQL 数据库名                                    | `cbctf`                     |
+| `database.postgres.sslmode`   | 布尔值，`false` 为 `disable`，`true` 为 `require`         | `false`                     |
+| `valkey.host`                 | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染                  | `cbctf-valkey.cbctf.svc`    |
+| `valkey.port`                 | 缓存与任务队列端口                                          | `6379`                      |
+| `valkey.pwd`                  | 缓存与任务队列密码                                          | `example-valkey-password`   |
+| `registration.enabled`        | 是否允许公开注册                                           | `true`                      |
+| `registration.default_group`  | 新用户默认分组 ID，`0` 表示不指定                               | `0`                         |
 
 ## 异步任务配置
 
 Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务并发：
 
-| 配置项                       | 说明             | 示例        |
-| ------------------------- | -------------- | --------- |
-| `asynq.log.level`         | 后台任务日志级别       | `warning` |
-| `asynq.queues.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
-| `asynq.queues.traffic`    | 靶机流量解析任务并发     | `2`       |
-| `asynq.queues.generator`  | 动态附件生成器启停任务并发  | `3`       |
-| `asynq.queues.attachment` | 附件任务分发并发上限     | `32`      |
-| `asynq.queues.email`      | 邮件任务并发         | `10`      |
-| `asynq.queues.webhook`    | Webhook 任务并发   | `15`      |
-| `asynq.queues.image`      | 图片处理任务并发       | `10`      |
+| 配置项                            | 说明             | 示例        |
+| ------------------------------ | -------------- | --------- |
+| `asynq.log.level`              | 后台任务日志级别       | `warning` |
+| `asynq.concurrency.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
+| `asynq.concurrency.traffic`    | 靶机流量解析任务并发     | `2`       |
+| `asynq.concurrency.generator`  | 动态附件生成器启停任务并发  | `3`       |
+| `asynq.concurrency.attachment` | 附件任务分发并发上限     | `32`      |
+| `asynq.concurrency.email`      | 邮件任务并发         | `10`      |
+| `asynq.concurrency.webhook`    | Webhook 任务并发   | `15`      |
+| `asynq.concurrency.image`      | 图片处理任务并发       | `10`      |
 
 当靶机启动、附件生成或邮件发送堆积时，先检查 Valkey 状态和任务日志，再根据资源情况调整对应队列并发。
 
@@ -964,9 +964,9 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 | `k8s.generator.pool_size` | 每比赛、每动态题的 generator 目标池容量   | `2`                                    |
 | `k8s.victim.timeout.pod`  | Pod 形态靶机从启动到就绪的时限，秒         | `240`                                  |
 | `k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机从启动到就绪的时限，秒      | `600`                                  |
-| `k8s.frp.on`              | 是否启用 FRP 暴露靶机端口             | `false`                                |
-| `k8s.frp.frpc`            | FRP client 镜像               | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `k8s.frp.nginx`           | FRP 辅助 Nginx 镜像             | `nginx:latest`                         |
+| `k8s.frp.enabled`         | 是否启用 FRP 暴露靶机端口             | `false`                                |
+| `k8s.frp.frpc_image`      | FRP client 镜像               | `ghcr.io/fatedier/frpc:v0.72.0`        |
+| `k8s.frp.nginx_image`     | FRP 辅助 Nginx 镜像             | `nginx:latest`                         |
 | `k8s.frp.frps`            | FRPS 地址、端口、token、端口池        | `host: frps.example.com`               |
 
 抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容。
@@ -1008,10 +1008,10 @@ GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-
 
 - `gin.jwt.secret` 首次启动自动生成并写入数据库，无需手动设置；轮换请通过「系统管理」页面进行（修改配置文件无效）
 - 数据库、Valkey、SMTP、OAuth、FRP token 使用强密码或随机密钥
-- `host`、Ingress 域名应与用户访问地址一致，`gin.origins` 应包含前端页面的实际 `Origin`
-- 部署在反向代理后时正确设置 `gin.proxies`
+- `host`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
+- 部署在反向代理后时正确设置 `gin.trusted_proxies`
 - `/metrics` 只允许 Prometheus 或可信来源访问
-- 只将必要的目标加入 `webhook.whitelist`
+- 只将必要的目标加入 `webhook.allowed_targets`
   :::
 
 
@@ -1100,7 +1100,7 @@ url: /deploy/workloads.md
 
 启动失败或等待超过就绪时限后，平台会停止该实例。就绪时限按实例形态区分：Pod 形态取 `k8s.victim.timeout.pod`，默认 240 秒；VPC 与靶场形态取 `k8s.victim.timeout.vpc`，默认 600 秒。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
 
-`asynq.queues.victim` 默认是 `8`，分别控制启动和停止任务的并发数。大量选手同时启动时，可结合节点容量调整；提高并发不会加快题目进程自身的初始化。
+`asynq.concurrency.victim` 默认是 `8`，分别控制启动和停止任务的并发数。大量选手同时启动时，可结合节点容量调整；提高并发不会加快题目进程自身的初始化。
 
 ### 资源与抓包配置
 
@@ -1111,7 +1111,7 @@ url: /deploy/workloads.md
 
 ## 网络暴露
 
-未启用 FRP 时，普通容器通过 NodePort 暴露服务。启用 `k8s.frp.on` 后，访问地址使用 FRPS 的地址和分配端口；需事先部署 FRPS，并配置服务器地址、认证 token 和允许分配的端口范围。
+未启用 FRP 时，普通容器通过 NodePort 暴露服务。启用 `k8s.frp.enabled` 后，访问地址使用 FRPS 的地址和分配端口；需事先部署 FRPS，并配置服务器地址、认证 token 和允许分配的端口范围。
 
 靶机就绪后，以页面显示的访问地址为准。VM 的访问入口需在题目中单独设计，详见[动态靶机](/guide/features/container.md)。
 
@@ -1119,12 +1119,12 @@ url: /deploy/workloads.md
 
 动态附件题加入比赛或发布时，会提前启动生成器。选手初始化题目后，由空闲生成器制作该队附件；繁忙时任务排队等待。
 
-| 设置                        | 用途                                            |
-| ------------------------- | --------------------------------------------- |
-| `k8s.generator.pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
-| `asynq.queues.generator`  | 生成器启停任务并发数，默认 `3`                             |
-| `asynq.queues.attachment` | 平台同时处理附件生成任务的上限，默认 `32`                       |
-| `k8s.generator.image`     | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
+| 设置                             | 用途                                            |
+| ------------------------------ | --------------------------------------------- |
+| `k8s.generator.pool_size`      | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
+| `asynq.concurrency.generator`  | 生成器启停任务并发数，默认 `3`                             |
+| `asynq.concurrency.attachment` | 平台同时处理附件生成任务的上限，默认 `32`                       |
+| `k8s.generator.image`          | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
 
 比赛前在「比赛 → 生成器」确认实例已就绪，并根据脚本耗时和参赛队伍数增加实例。全局生成器用于题库测试，不能代替比赛专用生成器。
 
@@ -1214,15 +1214,15 @@ pnpm build
 `config.yaml` 示例：
 
 ```yaml
-host: https://api.ctf.example.com
+public_url: https://api.ctf.example.com
 
 gin:
-  origins:
+  allowed_origins:
     - https://ctf.example.com
 ```
 
-- `host` 必须填写后端真实对外地址，OAuth 回调与邮件链接都会使用它
-- `gin.origins` 需要包含前端独立域名对应的浏览器 `Origin`，否则跨域请求和认证 cookie 可能无法正常工作
+- `public_url` 必须填写后端真实对外地址，OAuth 回调与邮件链接都会使用它
+- `gin.allowed_origins` 需要包含前端独立域名对应的浏览器 `Origin`，否则跨域请求和认证 cookie 可能无法正常工作
 - 现有数据库上的这些值应在「系统管理」修改；CORS 需要重启生效，仅修改 Helm values 不会覆盖数据库。
 - 页面和 API 均需使用 HTTPS，并允许浏览器携带登录 Cookie。浏览器限制第三方 Cookie 时，跨站点登录可能失败，建议使用同一公开域名提供页面和 API。
 
@@ -1234,10 +1234,10 @@ gin:
 2. 后端完成登录后重定向到 `https://api.ctf.example.com/platform/#/oauth/callback?...`
 
 :::warning
-`host` 域名下的 `/platform/` 页面仍需可访问，第三方登录完成后会返回这里。可通过反向代理将此路径转发到静态站点。
+`public_url` 域名下的 `/platform/` 页面仍需可访问，第三方登录完成后会返回这里。可通过反向代理将此路径转发到静态站点。
 :::
 
-邮箱验证和密码重置也使用 `host` 域名下的页面。推荐在同一公开域名上，将 `/platform/` 转发到静态站点，其他路径转发到 API 服务；此时 `BASE_URL` 保持为空即可。
+邮箱验证和密码重置也使用 `public_url` 域名下的页面。推荐在同一公开域名上，将 `/platform/` 转发到静态站点，其他路径转发到 API 服务；此时 `BASE_URL` 保持为空即可。
 
 ## Helm 场景
 
@@ -1292,7 +1292,7 @@ url: /deploy/troubleshooting.md
 - `postgres.auth.password` 与 ConfigMap 中的密码不一致
 - 数据库 PVC 损坏、容量不足或权限异常
 - 修改了 values 密码，但已有 PostgreSQL 数据目录中的角色密码未变更
-- 外部数据库要求 SSL，但 `gorm.postgres.sslmode` 未设置为 `true`
+- 外部数据库要求 SSL，但 `database.postgres.sslmode` 未设置为 `true`
 
 应用启动时会自动迁移数据库。如果迁移失败，服务会退出，需要先修复数据库连接或权限问题。
 
@@ -1315,7 +1315,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 - 访问路径是否包含 `/platform/`
 - Ingress 是否把 `/` 路径转发到应用 Service
-- `cbctf.host` 是否为实际外部地址，且没有尾部 `/`
+- `cbctf.public_url` 是否为实际外部地址，且没有尾部 `/`
 - 浏览器控制台是否有 CORS 或资源加载错误
 
 ## Helm 部署后无法访问
@@ -1331,23 +1331,23 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 排查方向：
 
-- `cbctf.host` 必须是用户浏览器可访问的外部地址
+- `cbctf.public_url` 必须是用户浏览器可访问的外部地址
 - OAuth 提供商回调地址应指向后端的 `/oauth/{provider}/callback`
 - 如果前后端分离，当前 OAuth 登录完成后仍默认跳回后端 `/platform/#/oauth/callback` 页面
-- 检查 `gin.origins` 是否包含前端页面发起请求时的 `Origin`
+- 检查 `gin.allowed_origins` 是否包含前端页面发起请求时的 `Origin`
 - 检查浏览器是否保存认证 Cookie：同源 HTTP 应为 `SameSite=Lax`，跨域登录为 `SameSite=None; Secure`，后者需要 HTTPS
 - 新用户登录后接口提示权限不足：检查是否加入了带 `user` 角色的分组；`registration.default_group: 0` 不自动授权
 - 注册或加入队伍失败：检查账号是否验证邮箱，SMTP 是否可用
 
 ## 修改 values 后配置没有变化
 
-`host`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
+`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
 
 ## 上传失败
 
 排查方向：
 
-- 对应的 `gin.upload.picture` / `gin.upload.challenge` / `gin.upload.writeup` 是否小于上传请求大小（MiB）
+- 对应的 `gin.upload.picture_mib` / `gin.upload.challenge_mib` / `gin.upload.writeup_mib` 是否小于上传请求大小（MiB）
 - Ingress 或反向代理是否有更小的 body size 限制
 - `/app/data` PVC 是否可写、容量是否充足
 - 管理员或用户是否具备对应上传权限
@@ -1437,7 +1437,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 
 排查方向：
 
-- Webhook 目标是否在 `webhook.whitelist` 允许范围内
+- Webhook 目标是否在 `webhook.allowed_targets` 允许范围内
 - 集群是否能访问目标地址
 - 目标服务是否返回非 2xx 状态
 - 查看后台 Webhook 历史记录和任务日志
@@ -2137,11 +2137,11 @@ VM 必须接入至少一个 VPC 网络
 
 ## 端口暴露
 
-| 模式         | 说明                                                         |
-| ---------- | ---------------------------------------------------------- |
-| 默认暴露       | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点              |
-| FRP 暴露     | 当 `k8s.frp.on` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
-| VM service | 不创建 Service、NodePort、FRP 转发或访问端点                           |
+| 模式         | 说明                                                              |
+| ---------- | --------------------------------------------------------------- |
+| 默认暴露       | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点                   |
+| FRP 暴露     | 当 `k8s.frp.enabled` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
+| VM service | 不创建 Service、NodePort、FRP 转发或访问端点                                |
 
 ## 流量捕获
 
@@ -2154,9 +2154,9 @@ VM 必须接入至少一个 VPC 网络
 ```yaml
 k8s:
   frp:
-    on: true
-    frpc: ghcr.io/fatedier/frpc:v0.72.0
-    nginx: nginx:latest
+    enabled: true
+    frpc_image: ghcr.io/fatedier/frpc:v0.72.0
+    nginx_image: nginx:latest
     frps:
       - host: frps.example.com
         port: 7000
@@ -2586,7 +2586,7 @@ uuid{}           →  {prefix}{uuid}
 
 ## Writeup 管理
 
-比赛开始后，已验证且已加入队伍的选手可上传 Writeup（PDF、DOC 或 DOCX），大小受 `gin.upload.writeup` 限制。管理员可按队下载，或导出整场题解 ZIP。比赛时间线中的题解截止提示不是上传截止配置。
+比赛开始后，已验证且已加入队伍的选手可上传 Writeup（PDF、DOC 或 DOCX），大小受 `gin.upload.writeup_mib` 限制。管理员可按队下载，或导出整场题解 ZIP。比赛时间线中的题解截止提示不是上传截止配置。
 
 ## 题目管理
 
@@ -2676,7 +2676,7 @@ GitHub OAuth App 回调地址示例：`https://your.domain.com/oauth/github/call
 
 在后台「OAuth」编辑内置 GitHub 配置，填写 Client ID/Secret，核对回调地址、`user:email` scope 与上述字段映射，再启用。头像映射填写 `{avatar_url}`，邮箱使用 GitHub 已验证的主邮箱。
 
-新建 OAuth/CAS 提供商默认未启用，创建后再编辑启用。CAS 使用登录端点与验证端点，不使用 OAuth2 Token 交换字段。更改 `host` 不会自动更新已经保存的提供商 callback URL。
+新建 OAuth/CAS 提供商默认未启用，创建后再编辑启用。CAS 使用登录端点与验证端点，不使用 OAuth2 Token 交换字段。更改 `public_url` 不会自动更新已经保存的提供商 callback URL。
 
 ## 注册控制
 
@@ -2769,20 +2769,20 @@ url: /guide/features/webhook.md
 
 入口：「管理后台 → Webhook」。选择需要订阅的事件后，平台会以 JSON 请求向接收服务发送通知。
 
-## 先配置目标白名单
+## 先配置允许目标
 
-在「系统管理」配置 `webhook.whitelist`。**空列表拒绝创建目标，不是不限制**。白名单匹配主机名、主机名加端口、IP 或 IP CIDR，不接受 URL 路径前缀：
+在「系统管理」配置 `webhook.allowed_targets`。**空列表拒绝创建目标，不是不限制**。列表匹配主机名、主机名加端口、IP 或 IP CIDR，不接受 URL 路径前缀：
 
 ```yaml
 webhook:
-  whitelist:
+  allowed_targets:
     - hooks.example.com
     - notify.example.com:8443
     - 192.0.2.10
     - 192.0.2.0/24
 ```
 
-Helm 初次部署写入 `cbctf.webhook.whitelist`；已有数据库通过系统管理更新。白名单在创建/修改 URL 时校验，不是对已有投递、DNS 解析结果和 HTTP 重定向的网络防火墙。
+Helm 初次部署写入 `cbctf.webhook.allowed_targets`；已有数据库通过系统管理更新。允许目标在创建/修改 URL 时校验，不是对已有投递、DNS 解析结果和 HTTP 重定向的网络防火墙。
 
 ## 创建与启用
 
@@ -3105,7 +3105,7 @@ url: /admin/challenges.md
 | 静态题 / 容器题 | 所有队伍共享一个附件，下载时使用上传文件名                                                        |
 | 动态附件题     | 可选上传 ZIP 源文件，保存为 `generator.zip`，由生成器运行时解压到 `/root`；每队下载按 Flag 和源文件版本生成的 ZIP |
 
-静态附件可按题目需要选择文件格式，动态生成器源文件需打包为有效 ZIP。上传大小由「系统管理」中的题目附件限制控制（`gin.upload.challenge`）。上传完成即保存，取消编辑不会撤销附件上传。
+静态附件可按题目需要选择文件格式，动态生成器源文件需打包为有效 ZIP。上传大小由「系统管理」中的题目附件限制控制（`gin.upload.challenge_mib`）。上传完成即保存，取消编辑不会撤销附件上传。
 
 ## 测试
 
@@ -3261,7 +3261,7 @@ CBCTF 内置多维度自动作弊检测，管理员可查看、确认或驳回�
 
 多支队伍访问靶机的 IP 相同（capture 捕获），需要结合公共出口、代理及比赛场地判断。关闭抓包后不会获得这类实例访问流量证据。
 
-检测比较比赛期间的公网客户端来源 IP，排除特殊用途地址与白名单。查看证据和回放方法见[容器流量分析](/admin/traffic.md)。
+检测比较比赛期间的公网客户端来源 IP，排除特殊用途地址与 `cheat.ip.exclude` 中的地址。查看证据和回放方法见[容器流量分析](/admin/traffic.md)。
 
 ### 3. `wrong_flag` — 跨队 flag 提交
 
@@ -3314,14 +3314,14 @@ CBCTF 内置多维度自动作弊检测，管理员可查看、确认或驳回�
 
 「全部删除」会删除该比赛的所有作弊记录，需要 `admin:cheat:delete` 权限。确认前请检查是否仍需保留审核记录。
 
-## IP 白名单
+## 排除 IP
 
-首次部署可在 `config.yaml` 中配置 IP 白名单；已有平台在「系统管理」中更新数据库设置。白名单内的 IP 不触发 IP 类作弊检测：
+首次部署可在 `config.yaml` 中配置排除的 IP；已有平台在「系统管理」中更新数据库设置。列表内的 IP 不触发 IP 类作弊检测：
 
 ```yaml
 cheat:
   ip:
-    whitelist:
+    exclude:
       - 127.0.0.1
       - ::1
       - 10.0.0.0/8
@@ -3341,7 +3341,7 @@ cheat:
 | 比赛现场同一 WiFi  | `same_web_ip`                  |
 
 :::tip
-建议将竞赛现场的出口 IP 加入白名单；Helm 初始配置对应 `cbctf.cheat.ip.whitelist`，已有数据库不会因升级 values 自动覆盖。
+建议将竞赛现场的出口 IP 加入排除列表；Helm 初始配置对应 `cbctf.cheat.ip.exclude`，已有数据库不会因升级 values 自动覆盖。
 :::
 
 
@@ -3371,7 +3371,7 @@ url: /admin/traffic.md
 
 此列表覆盖整场比赛，不受当前回放时段或节点筛选影响。运行中的靶机需先生成或刷新分析报告，相关访问记录才会参与比较。
 
-私网及特殊用途地址、`cheat.ip.whitelist` 中的地址不参与比较。共用校园网、比赛场地网络或 VPN 都可能产生重叠，请结合提交记录和流量内容复核。具体处置见[作弊检测](/admin/cheat.md)。
+私网及特殊用途地址、`cheat.ip.exclude` 中的地址不参与比较。共用校园网、比赛场地网络或 VPN 都可能产生重叠，请结合提交记录和流量内容复核。具体处置见[作弊检测](/admin/cheat.md)。
 
 客户端地址主要来自连接建立记录或 FRP 转发信息。仅抓到连接中段、UDP 流量或缺少代理信息时，客户端列表可能不完整。
 
@@ -3468,7 +3468,7 @@ url: /admin/routes.md
 
 全局限流按客户端 IP 统计平台所有路由的请求总量，规则由限制次数和时间窗组成。
 
-全局限流同时携带限流白名单，白名单中的 IP 或 CIDR 的请求不受任何限流约束。
+全局限流同时携带豁免 IP 列表，列表中的 IP 或 CIDR 的请求不受任何限流约束。
 
 ## 路由限流
 
@@ -3544,17 +3544,17 @@ url: /admin/monitoring.md
 
 ### 访问控制
 
-通过 `gin.metrics.whitelist` 配置允许访问的 IP：
+通过 `gin.metrics.allow_ips` 配置允许访问的 IP：
 
 ```yaml
 gin:
   metrics:
-    whitelist:
+    allow_ips:
       - 127.0.0.1
       - 10.0.0.0/8    # Prometheus 所在网段
 ```
 
-未在白名单内的 IP 访问 `/metrics` 会返回 `403 Forbidden`。
+不在列表内的 IP 访问 `/metrics` 会返回 `403 Forbidden`。
 
 ### 指标内容
 
@@ -3650,17 +3650,17 @@ PostgreSQL 17 的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 
 
 需要进一步定位 CPU 或内存异常时，运维人员可通过 `/debug/pprof/*` 获取性能诊断数据。请只允许可信运维来源访问。
 
-通过 `gin.pprof.whitelist` 配置允许访问的 IP 或 CIDR：
+通过 `gin.pprof.allow_ips` 配置允许访问的 IP 或 CIDR：
 
 ```yaml
 gin:
   pprof:
-    whitelist:
+    allow_ips:
       - 127.0.0.1
       - 10.0.0.0/8    # 运维或跳板机网段
 ```
 
-未在白名单内的 IP 访问 `/debug/pprof/*` 会返回 `403 Forbidden`。
+不在列表内的 IP 访问 `/debug/pprof/*` 会返回 `403 Forbidden`。
 
 ## 日志系统
 
@@ -3668,7 +3668,7 @@ gin:
 
 ### 日志级别
 
-后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `gorm.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
+后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `database.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
 
 ### 日志持久化
 
@@ -3684,14 +3684,16 @@ gin:
 
 ### 排除噪声路径
 
-通过 `gin.log.whitelist` 排除不需要记录的路径：
+通过 `gin.access_log.exclude_paths` 排除不需要记录的路径：
 
 ```yaml
 gin:
-  log:
-    whitelist:
+  access_log:
+    exclude_paths:
       - /metrics
       - /platform/*filepath
+      - /admin/system/status
+      - /health
 ```
 
 ## 文件管理

@@ -33,7 +33,7 @@
 - `postgres.auth.password` 与 ConfigMap 中的密码不一致
 - 数据库 PVC 损坏、容量不足或权限异常
 - 修改了 values 密码，但已有 PostgreSQL 数据目录中的角色密码未变更
-- 外部数据库要求 SSL，但 `gorm.postgres.sslmode` 未设置为 `true`
+- 外部数据库要求 SSL，但 `database.postgres.sslmode` 未设置为 `true`
 
 应用启动时会自动迁移数据库。如果迁移失败，服务会退出，需要先修复数据库连接或权限问题。
 
@@ -56,7 +56,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 - 访问路径是否包含 `/platform/`
 - Ingress 是否把 `/` 路径转发到应用 Service
-- `cbctf.host` 是否为实际外部地址，且没有尾部 `/`
+- `cbctf.public_url` 是否为实际外部地址，且没有尾部 `/`
 - 浏览器控制台是否有 CORS 或资源加载错误
 
 ## Helm 部署后无法访问
@@ -72,23 +72,23 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 排查方向：
 
-- `cbctf.host` 必须是用户浏览器可访问的外部地址
+- `cbctf.public_url` 必须是用户浏览器可访问的外部地址
 - OAuth 提供商回调地址应指向后端的 `/oauth/{provider}/callback`
 - 如果前后端分离，当前 OAuth 登录完成后仍默认跳回后端 `/platform/#/oauth/callback` 页面
-- 检查 `gin.origins` 是否包含前端页面发起请求时的 `Origin`
+- 检查 `gin.allowed_origins` 是否包含前端页面发起请求时的 `Origin`
 - 检查浏览器是否保存认证 Cookie：同源 HTTP 应为 `SameSite=Lax`，跨域登录为 `SameSite=None; Secure`，后者需要 HTTPS
 - 新用户登录后接口提示权限不足：检查是否加入了带 `user` 角色的分组；`registration.default_group: 0` 不自动授权
 - 注册或加入队伍失败：检查账号是否验证邮箱，SMTP 是否可用
 
 ## 修改 values 后配置没有变化
 
-`host`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
+`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
 
 ## 上传失败
 
 排查方向：
 
-- 对应的 `gin.upload.picture` / `gin.upload.challenge` / `gin.upload.writeup` 是否小于上传请求大小（MiB）
+- 对应的 `gin.upload.picture_mib` / `gin.upload.challenge_mib` / `gin.upload.writeup_mib` 是否小于上传请求大小（MiB）
 - Ingress 或反向代理是否有更小的 body size 限制
 - `/app/data` PVC 是否可写、容量是否充足
 - 管理员或用户是否具备对应上传权限
@@ -178,7 +178,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 
 排查方向：
 
-- Webhook 目标是否在 `webhook.whitelist` 允许范围内
+- Webhook 目标是否在 `webhook.allowed_targets` 允许范围内
 - 集群是否能访问目标地址
 - 目标服务是否返回非 2xx 状态
 - 查看后台 Webhook 历史记录和任务日志

@@ -19,7 +19,7 @@ helm repo update
 helm show values cbctf/cbctf > values.yaml
 ```
 
-修改 `values.yaml`：至少设置公开地址 `cbctf.host`、`cbctf.gin.origins`、Ingress 域名、StorageClass 和数据库密码。JWT 签名密钥无需设置——首次启动自动生成并写入数据库。完整示例、外部数据库及持久化说明见 [Helm 部署](/deploy/helm.md)。
+修改 `values.yaml`：至少设置公开地址 `cbctf.public_url`、`cbctf.gin.allowed_origins`、Ingress 域名、StorageClass 和数据库密码。JWT 签名密钥无需设置——首次启动自动生成并写入数据库。完整示例、外部数据库及持久化说明见 [Helm 部署](/deploy/helm.md)。
 
 ```bash
 helm upgrade --install cbctf cbctf/cbctf \
@@ -46,7 +46,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 kubectl port-forward -n cbctf svc/cbctf 8000:8000
 ```
 
-直接打开 `http://localhost:8000/platform/`。根路径跳转、邮件链接和 OAuth 仍使用 `host` 设置的公开地址；端口转发不会自动修改它。
+直接打开 `http://localhost:8000/platform/`。根路径跳转、邮件链接和 OAuth 仍使用 `public_url` 设置的公开地址；端口转发不会自动修改它。
 
 ## 4. 完成第一场比赛
 

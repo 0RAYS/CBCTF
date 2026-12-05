@@ -20,17 +20,17 @@
 
 ### 访问控制
 
-通过 `gin.metrics.whitelist` 配置允许访问的 IP：
+通过 `gin.metrics.allow_ips` 配置允许访问的 IP：
 
 ```yaml
 gin:
   metrics:
-    whitelist:
+    allow_ips:
       - 127.0.0.1
       - 10.0.0.0/8    # Prometheus 所在网段
 ```
 
-未在白名单内的 IP 访问 `/metrics` 会返回 `403 Forbidden`。
+不在列表内的 IP 访问 `/metrics` 会返回 `403 Forbidden`。
 
 ### 指标内容
 
@@ -126,17 +126,17 @@ PostgreSQL 17 的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 
 
 需要进一步定位 CPU 或内存异常时，运维人员可通过 `/debug/pprof/*` 获取性能诊断数据。请只允许可信运维来源访问。
 
-通过 `gin.pprof.whitelist` 配置允许访问的 IP 或 CIDR：
+通过 `gin.pprof.allow_ips` 配置允许访问的 IP 或 CIDR：
 
 ```yaml
 gin:
   pprof:
-    whitelist:
+    allow_ips:
       - 127.0.0.1
       - 10.0.0.0/8    # 运维或跳板机网段
 ```
 
-未在白名单内的 IP 访问 `/debug/pprof/*` 会返回 `403 Forbidden`。
+不在列表内的 IP 访问 `/debug/pprof/*` 会返回 `403 Forbidden`。
 
 ## 日志系统
 
@@ -144,7 +144,7 @@ gin:
 
 ### 日志级别
 
-后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `gorm.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
+后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `database.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
 
 ### 日志持久化
 
@@ -160,14 +160,16 @@ gin:
 
 ### 排除噪声路径
 
-通过 `gin.log.whitelist` 排除不需要记录的路径：
+通过 `gin.access_log.exclude_paths` 排除不需要记录的路径：
 
 ```yaml
 gin:
-  log:
-    whitelist:
+  access_log:
+    exclude_paths:
       - /metrics
       - /platform/*filepath
+      - /admin/system/status
+      - /health
 ```
 
 ## 文件管理

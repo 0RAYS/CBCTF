@@ -29,7 +29,7 @@
 - [比赛配置](/guide/features/contest.md): 创建和配置 CBCTF 比赛时间、队伍、题目、公告、奖项和排行榜规则。
 - [认证与 OAuth](/guide/features/auth.md): 配置 CBCTF 本地认证、邮箱验证、OAuth/OIDC 登录和用户组自动分配。
 - [定时任务](/guide/features/cronjobs.md): 调整定时任务的运行间隔和启动执行设置，立即执行任务，查看最近运行时间与成功、失败记录。
-- [Webhook](/guide/features/webhook.md): 按实际事件列表、秒级超时与主机白名单配置 Webhook，检查投递历史和重试。
+- [Webhook](/guide/features/webhook.md): 按实际事件列表、秒级超时与允许目标配置 Webhook，检查投递历史和重试。
 
 ## 管理员
 
