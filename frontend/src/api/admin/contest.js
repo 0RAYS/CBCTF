@@ -242,8 +242,6 @@ export const downloadContestTeamWriteup = (contestId, teamId, writeupId) => {
     url: `/admin/contests/${contestId}/teams/${teamId}/writeups/${writeupId}`,
     method: 'GET',
     responseType: 'blob',
-  }).then((response) => {
-    return response;
   });
 };
 

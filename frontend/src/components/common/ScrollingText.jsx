@@ -43,7 +43,6 @@ function ScrollingText({ text, className = '', speed = 30, maxWidth = 200 }) {
 
       const handleMouseLeave = () => {
         isPausedState = false;
-        startTime = Date.now() - (Date.now() - startTime);
       };
 
       container.addEventListener('mouseenter', handleMouseEnter);

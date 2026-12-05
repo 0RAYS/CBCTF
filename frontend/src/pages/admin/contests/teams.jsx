@@ -266,16 +266,12 @@ function ContestTeamsManagement({ id }) {
         const response = await updateTeamInfo(parseInt(id), selectedTeam.id, editForm);
         if (session !== modalSession.current) return;
         if (response.code !== 200) throw new Error(response.msg || t('admin.contests.teams.toast.actionFailed'));
-        if (response.code === 200) {
-          toast.success({ description: t('admin.contests.teams.toast.updateSuccess') });
-        }
+        toast.success({ description: t('admin.contests.teams.toast.updateSuccess') });
       } else if (modalMode === 'delete') {
         const response = await deleteTeam(parseInt(id), selectedTeam.id);
         if (session !== modalSession.current) return;
         if (response.code !== 200) throw new Error(response.msg || t('admin.contests.teams.toast.actionFailed'));
-        if (response.code === 200) {
-          toast.success({ description: t('admin.contests.teams.toast.deleteSuccess') });
-        }
+        toast.success({ description: t('admin.contests.teams.toast.deleteSuccess') });
       } else if (modalMode === 'score') {
         const score = Number(scoreForm.score);
         if (!score) throw new Error(t('admin.contests.teams.score.invalid'));
