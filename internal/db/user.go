@@ -86,9 +86,13 @@ func (u *UserRepo) InitAdmin() model.RetVal {
 	}
 	if count == 0 {
 		pwd := utils.UUID()
+		hashed, err := utils.HashPassword(pwd)
+		if err != nil {
+			return model.FailRetVal(i18n.Model.User.PasswordTooLong, "User", "name=admin", err)
+		}
 		admin, createRet := u.Create(model.User{
 			Name:           "admin",
-			Password:       utils.HashPassword(pwd),
+			Password:       hashed,
 			Email:          "admin@0rays.club",
 			Description:    "default administrator",
 			Verified:       true,

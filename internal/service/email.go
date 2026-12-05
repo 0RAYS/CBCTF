@@ -64,8 +64,12 @@ func ResetUserPassword(tx *gorm.DB, form dto.ResetPasswordForm) model.RetVal {
 	if ret = redis.DelPasswordResetToken(form.Token, userID); !ret.OK {
 		return ret
 	}
+	hashed, ret := hashPassword(form.Password)
+	if !ret.OK {
+		return ret
+	}
 	return db.InitUserRepo(tx).Update(userID, db.UpdateUserOptions{
-		Password: new(utils.HashPassword(form.Password)),
+		Password: &hashed,
 		Verified: new(true),
 	})
 }

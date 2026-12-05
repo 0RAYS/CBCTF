@@ -134,6 +134,7 @@ model:
     createError: "创建流量归档失败：{{.Error}}"
   user:
     weakPassword: "密码强度不足"
+    passwordTooLong: "密码长度不能超过 72 字节"
     samePassword: "新密码不能与旧密码相同"
     passwordWrong: "密码错误"
     namePasswordWrong: "用户名或密码错误"

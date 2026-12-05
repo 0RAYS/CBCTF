@@ -42,12 +42,25 @@ func BuildUserViews(tx *gorm.DB, users []model.User, includeCounts bool) []view.
 	return views
 }
 
+// hashPassword 把明文口令转成哈希；bcrypt 拒绝的口令（超过 72 字节）对调用方是请求错误。
+func hashPassword(password string) (string, model.RetVal) {
+	hashed, err := utils.HashPassword(password)
+	if err != nil {
+		return "", model.FailRetVal(i18n.Model.User.PasswordTooLong, "User", "password", err)
+	}
+	return hashed, model.SuccessRetVal()
+}
+
 func RegisterUser(tx *gorm.DB, form dto.RegisterForm) (model.User, model.RetVal) {
 	var result model.User
 	ret := db.WithTransactionDB(tx, func(tx *gorm.DB) model.RetVal {
+		hashed, ret := hashPassword(form.Password)
+		if !ret.OK {
+			return ret
+		}
 		user, ret := db.InitUserRepo(tx).Create(model.User{
 			Name:           form.Name,
-			Password:       utils.HashPassword(form.Password),
+			Password:       hashed,
 			Email:          form.Email,
 			Provider:       oa.LocalProvider,
 			ProviderUserID: utils.UUID(),
@@ -71,9 +84,13 @@ func RegisterUser(tx *gorm.DB, form dto.RegisterForm) (model.User, model.RetVal)
 }
 
 func AdminCreateUser(tx *gorm.DB, form dto.CreateUserForm) (model.User, model.RetVal) {
+	hashed, ret := hashPassword(form.Password)
+	if !ret.OK {
+		return model.User{}, ret
+	}
 	return db.InitUserRepo(tx).Create(model.User{
 		Name:           form.Name,
-		Password:       utils.HashPassword(form.Password),
+		Password:       hashed,
 		Email:          form.Email,
 		Description:    form.Description,
 		Verified:       form.Verified,
@@ -105,7 +122,11 @@ func ChangeUserPwd(tx *gorm.DB, user model.User, form dto.ChangePasswordForm) mo
 	if utils.CheckPassword(form.NewPassword) < 2 {
 		return model.FailRetVal(i18n.Model.User.WeakPassword, "User", fmt.Sprintf("user_id=%d", user.ID), nil)
 	}
-	return repo.Update(user.ID, db.UpdateUserOptions{Password: new(utils.HashPassword(form.NewPassword))})
+	hashed, ret := hashPassword(form.NewPassword)
+	if !ret.OK {
+		return ret
+	}
+	return repo.Update(user.ID, db.UpdateUserOptions{Password: &hashed})
 }
 
 // unverifyOnEmailChange 邮箱变更后账号回到未验证，管理员显式给出的验证状态随之失效。
@@ -138,7 +159,11 @@ func UpdateUser(tx *gorm.DB, user model.User, form dto.UpdateUserForm) model.Ret
 	}
 	unverifyOnEmailChange(&options, user, form.Email)
 	if form.Password != nil {
-		options.Password = new(utils.HashPassword(*form.Password))
+		hashed, ret := hashPassword(*form.Password)
+		if !ret.OK {
+			return ret
+		}
+		options.Password = &hashed
 	}
 	return repo.Update(user.ID, options)
 }

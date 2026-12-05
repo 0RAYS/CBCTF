@@ -134,6 +134,7 @@ model:
     createError: "Failed to create traffic archive: {{.Error}}"
   user:
     weakPassword: "Password is too weak"
+    passwordTooLong: "Password must not exceed 72 bytes"
     samePassword: "New password must differ from the current password"
     passwordWrong: "Incorrect password"
     namePasswordWrong: "Incorrect username or password"

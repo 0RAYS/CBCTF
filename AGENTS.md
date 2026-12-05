@@ -178,7 +178,6 @@ Backend:
 - `internal/service/challenge_template.go`: `environment` entries without a value are nil pointers, and the two loops dereference them.
 - `internal/redis/rbac.go`: both msgpack errors are discarded, so a corrupt cache entry denies a permission the user holds.
 - `internal/email/email.go`: `Senders` is read without the lock, `Redial` drops the previous `SendCloser` unclosed, and `DelSenders` leaks connections.
-- `internal/utils/password.go`: the bcrypt error is discarded, so a password longer than 72 bytes stores an empty hash.
 - `internal/cron`: `cheat`, `prepull`, `team`, `image` and `scoreboard` have no deadline and check `db.CronDB.Statement.Context`, which is `context.Background()` and never cancels; `postgres.go` runs REINDEX unbounded while holding the advisory lock.
 - `internal/redis/frps.go`, `internal/k8s/frpc.go`: the port reservation ignores the caller's context.
 - `internal/router/file.go`, `internal/service/file.go`: the `files` row is created before the upload is written and the previous row is deleted first, so a failed upload leaves a dangling row or no row.

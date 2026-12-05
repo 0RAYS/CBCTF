@@ -169,6 +169,7 @@ type TrafficArchive struct {
 
 type User struct {
 	WeakPassword           string
+	PasswordTooLong        string
 	SamePassword           string
 	PasswordWrong          string
 	NamePasswordWrong      string
@@ -415,6 +416,7 @@ var Model = struct {
 	},
 	User: User{
 		WeakPassword:           "model.user.weakPassword",
+		PasswordTooLong:        "model.user.passwordTooLong",
 		SamePassword:           "model.user.samePassword",
 		PasswordWrong:          "model.user.passwordWrong",
 		NamePasswordWrong:      "model.user.namePasswordWrong",

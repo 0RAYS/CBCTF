@@ -134,6 +134,7 @@ model:
     createError: "500"
   user:
     weakPassword: "400"
+    passwordTooLong: "400"
     samePassword: "400"
     passwordWrong: "401"
     namePasswordWrong: "401"
