@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import {fileURLToPath} from 'node:url'
 import localeChunks from './build/localeChunks.js';
 import precompress from './build/precompress.js';
+import keepPlaceholder from './build/keepPlaceholder.js';
 
 const getPackageName = (id) => {
   const normalized = id.replace(/\\/g, '/');
@@ -29,6 +30,7 @@ export default defineConfig({
   plugins: [
     localeChunks(),
     precompress(),
+    keepPlaceholder(),
     transformImports({
       '@tabler/icons-react': {
         transform: '@tabler/icons-react/dist/esm/icons/{{member}}.mjs',
