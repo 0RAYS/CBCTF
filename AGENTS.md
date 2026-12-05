@@ -11,6 +11,8 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Docs use pnpm, not npm: `cd docs && pnpm install && pnpm build`; use `DOCS_BASE=/CBCTF/ pnpm build` for GitHub Project Pages-style subpaths.
 - The Helm chart depends on the upstream `valkey` chart (`https://valkey.io/valkey-helm/`). `chart/Chart.lock` is committed but `chart/charts/` is not, so run `helm dependency build chart/` before `helm template`, `helm install`, or `go test ./chart/...`; those tests skip with that instruction when the dependency is absent. The chart release workflow runs `helm dependency build` itself.
 - Go tests are committed next to the code they cover (`chart/render_test.go`, `internal/**/*_test.go`); the frontend suite runs with `cd frontend && pnpm test`. Use focused `go test ./...`, `pnpm lint`, and builds only when relevant.
+- The backend check runs on a clean checkout: `frontend/dist/.gitkeep` keeps `//go:embed dist/*` compilable, so `go build ./...`, `go vet ./...` and `go test ./...` need no frontend build. `pnpm build` recreates the placeholder.
+- `gofmt -l .` and `go mod tidy -diff` print nothing on a healthy tree; `cd docs && pnpm check` validates frontmatter, local links and sidebar entries.
 
 ## Language And Dependencies
 
@@ -101,6 +103,10 @@ The traps below cost debugging time once; they come back in the same shape.
 - A resource that is reserved before a step that can fail is released on every path out, including the early return.
 - A file that is rewritten in place is written to a temporary name and renamed over the original, so a failed write leaves the original intact. A backup copy that is never deleted leaks a file per call.
 - A guard that drops the request instead of superseding it loses the page the user asked for. A guard that lets every response through loses the page the user is looking at.
+- A config struct tag is a config key. Renaming a key in `default.yaml`, the chart and the docs leaves the `mapstructure`/`json` tag behind, and the struct silently reads zero values (`asynq.queues` → `asynq.concurrency`).
+- A chart value nobody renders is a lie to the operator. A values key, a documented key and the template that reads it are changed together.
+- Three copies of one shape drift silently; the third copy is where the bug hides. A helper that assembles the same struct in three call sites belongs in one function.
+- A loop over a map decides the order of a response. Anything the client may compare element by element is sorted before it is returned.
 
 ## Docs
 
@@ -128,6 +134,9 @@ The traps below cost debugging time once; they come back in the same shape.
 
 ## CI And Design
 
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: `go mod tidy -diff`, `go build ./...`, `go vet ./...`, `go test ./...`, the frontend `pnpm lint:check` / `pnpm test` / `pnpm build`, the docs `pnpm check` / `pnpm build`, and a chart job that runs `helm dependency build chart/`, `helm lint chart/`, `go test ./chart/...` and the Helm RBAC self-check. A change that breaks one of them does not merge.
+- The docs workflow installs the pnpm version of `docs/package.json` (`package_json_file`), never a pinned major that contradicts `packageManager`.
+
 - The release workflow builds the images and nothing else does: it publishes `ghcr.io/0rays/cbctf:v<version>` and `ghcr.io/0rays/cbctf-generator:v<version>` and points both `latest` tags at the very same manifests. A push to `main` builds no image. The docs deployment is a separate `main` workflow scoped to `docs/**`.
 - The release workflow is scoped to `chart/Chart.yaml`, because the chart version is the only source of truth of a release.
 - `chart/Chart.yaml` is the chart version source of truth; update it with chart changes.
@@ -145,3 +154,78 @@ The traps below cost debugging time once; they come back in the same shape.
 - The generator image is published with the same version tag on every release, and its `latest` tag points at the manifest of that release, so the chart keeps it on `latest` and deploys the generator of its own version.
 - `chart/values.yaml` leaves `image.tag` empty so the chart renders the `appVersion` tag.
 - The backend reports `version` and `commit` in `/admin/system/status` and in `cbctf_build_info`; the admin system page shows them. The generator binary carries the same identity and prints it with `--version`.
+
+## Audit Record (2026-12-05)
+
+The audit located the problems below and the cleanup fixed the behavior-preserving ones. The record stays so the next change starts from the findings instead of rediscovering them; delete an entry when it is fixed.
+
+### What The Cleanup Established
+
+- Text files are LF in every checkout (`.gitattributes`), so `gofmt -l .` and `go mod tidy -diff` no longer drown in line-ending noise.
+- `frontend/dist/.gitkeep` is committed and the Vite build recreates it (`frontend/build/keepPlaceholder.js`), so the Go check works on a clean checkout and a build never stages the deletion of the placeholder.
+- One definition per concept: instance status normalization (`frontend/src/utils/instanceStatus.js`), captcha drawing (`drawCaptcha`), the shared volume (`nfsVolume`), run log assembly (`fillRunLogFromHash`, `loadRunLogDetails`), rate limit defaults, upload file info, the captain check, the email-verification reset, the challenge update options, the image job chunk size (`imageJobChunkSize`), the registry host mapping (`registry.Host`).
+- Dead code removed: `frontend/.../editor/containerFields.js`, `cron.orphanVictimIDs`, the captcha background fields, the repeated hidden-challenge test in the leaderboard matrix.
+- `ci.yml` verifies what this file calls the check; `docs.yml` runs `pnpm check`; the Helm RBAC self-check skips like the chart suite when the dependencies are not vendored.
+- Docs name the keys the chart renders (`cbctf.database.postgres.sslmode`, `cbctf.asynq.concurrency.*`, `{namespace}-runtime`).
+
+### Known Issues
+
+Each one changes behavior or needs a decision, so none of them is part of a behavior-preserving cleanup. A fix ships as its own commit with a test.
+
+Backend:
+
+- `internal/config/config.go`: the Asynq concurrency block is tagged `mapstructure:"queues"` while every config source uses `asynq.concurrency`, so a file-configured deployment seeds zero concurrency and `internal/task/task.go` starts no queue server. The tag change is one line and changes runtime behavior.
+- `internal/service/challenge_template.go`: `applyServiceExtensions` never stores `x-cloudinit`, so the template `UserData` stays empty, the cloud-init flag bindings are registered but never injected, and `Template2Yaml` drops the block; `model.CloudInitConfig.DeepCopy` drops `SSHAuthorizedKeys`.
+- `internal/service/challenge_template.go`: `environment` entries without a value are nil pointers, and the two loops dereference them.
+- `internal/redis/rbac.go`: both msgpack errors are discarded, so a corrupt cache entry denies a permission the user holds.
+- `internal/email/email.go`: `Senders` is read without the lock, `Redial` drops the previous `SendCloser` unclosed, and `DelSenders` leaks connections.
+- `internal/utils/password.go`: the bcrypt error is discarded, so a password longer than 72 bytes stores an empty hash.
+- `internal/cron`: `cheat`, `prepull`, `team`, `image` and `scoreboard` have no deadline and check `db.CronDB.Statement.Context`, which is `context.Background()` and never cancels; `postgres.go` runs REINDEX unbounded while holding the advisory lock.
+- `internal/redis/frps.go`, `internal/k8s/frpc.go`: the port reservation ignores the caller's context.
+- `internal/router/file.go`, `internal/service/file.go`: the `files` row is created before the upload is written and the previous row is deleted first, so a failed upload leaves a dangling row or no row.
+- `internal/service/victim.go`: the running count of `GetVictims` omits the `Deleted` filter that `ListGenerators` passes.
+- `internal/service/test_challenge.go`: the test attachment is generated from every flag while the served path uses the active ones.
+- `internal/service/leaderboard.go`: the matrix response orders challenges by map iteration.
+- `internal/db/base.go`: `Create` looks up every unique field, including the embedded `id` whose value is always nil, so each insert spends one query on `WHERE id IS NULL`; `utils.GetFieldByJSONTag` does not descend into `BaseModel`.
+- `internal/traffic/reader.go`: `AncillaryData[0].(layers.LinkType)` on a pcapng from a challenge container, with no `asynq.Recover` in the workers.
+- `internal/generator/generator.go`: `Install` truncates the destination in place instead of writing a temporary file and renaming it.
+- `internal/model/victim.go`: `VPC.Value` and `Endpoints.Value` trim the caller's slice in place.
+- `internal/model/batch.go`: `BatchDependencyFailed` classifies failures by i18n key strings.
+- `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.
+- `internal/service/cheat.go`, `internal/service/oauth.go`: `CheckWebReqIP`/`CheckVictimReqIP` and the four OAuth option literals are structural copies that already differ in details.
+
+Frontend:
+
+- `CTFGame/Challenges/ChallengeModal.jsx`: the countdown effect depends on `timeLeft`, so the interval is rebuilt on every tick.
+- `Admin/workloads/useRunLogs.js`: `load` has no generation guard and the polling effect does not depend on `enabled`.
+- `CTFGame/Challenges/ContestCountdown.jsx`: the display freezes at the last non-zero value; `CTFGame/StatusPanel.jsx` never clears its interval.
+- `pages/OAuthCallback.jsx`: the code is exchanged twice under StrictMode and the navigation timer is not cleaned up.
+- `pages/Home.jsx`, `pages/admin/Branding.jsx`, `pages/admin/CronJobs.jsx`: `setState` after `await` without a scope guard.
+- `CTFGame/Team/useTeamSettings.js`: a rejected clipboard write still reports success.
+- `components/common/Pagination.jsx`: `onKeyPress` is deprecated.
+- `eslint.config.js`: `exhaustive-deps` and `set-state-in-effect` stay off, which is what lets the dependency defects above through; `settings.react.version` is `18.3`.
+- `store/app.js`, `store/user.js`, `store/branding.js`, `store/settings.js`: state and actions that no selector reads.
+- `Admin/challenges/testing/TestInstancePanel.jsx`, `Admin/AdminDashboard.jsx`, `Admin/Contests/teams/teamDetailData.js`: local copies of `formatTimeLeft` and the byte formatter; the debounced-search list exists in three shapes with three stale-response mechanisms.
+
+Engineering:
+
+- `chart/values.yaml`: `cbctf.victim.timeout` is rendered by no template and contradicts `cbctf.k8s.victim.timeout`; removing a values key is a `MINOR` bump.
+- `chart/values.yaml`: `postgres.image.tag` is `latest`, so a chart upgrade can change the PostgreSQL major under an existing PVC; this file, `docs/docs/admin/monitoring.md` and the README badges name three different PostgreSQL versions.
+- `chart/templates/configmap.yaml`: the database and Valkey passwords are rendered into a ConfigMap.
+- `.github/workflows/release.yaml`: a manual run publishes from any ref, the build cache scope includes the version so it is never reused, the wait for the docs deployment swallows `gh` errors, and no job has `timeout-minutes`.
+- `go.mod`: `github.com/shirou/gopsutil` is imported without the `/v3` module path, and `gopkg.in/gomail.v2` is a 2016 pseudo-version of an unmaintained library.
+- `frontend/package.json`: `motion` resolves to `15.0.0-alpha.0`, `axios` and `dompurify` are pinned exactly.
+- `example/dynamic/files/generator.py`: decodes one base64 layer and uses the result as the flag, while the platform sends `base64(join(base64(flag), ","))`; the README snippets show the same single layer.
+- `example/pods/pod/docker-compose.yaml`: declares `x-boot` and `x-cloudinit` on services with `x-isvm: false`.
+- `static/img` and `docs/docs/public/img` hold the same fifteen screenshots.
+- `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.
+- `internal/middleware`, `internal/config`, `internal/email`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
+- The frontend pure modules `editor/composeNetworkValidation.js`, `editor/composeYamlHelpers.js`, `cheats/cheatFormat.js`, `victims/victimMode.js` and `workloads/runStatus.js` have no unit tests.
+- This file documents a missing config file as "written with mode 0600 and then exit"; `internal/config` only merges the embedded defaults.
+
+### Follow-up Constraints
+
+- A fix for a known issue is its own commit with a test that fails before it, and the entry above is deleted in the same commit.
+- A renamed config key, settings key, values key or documented key is changed in the struct tag, `default.yaml`, the chart template, the docs and the migration together.
+- New behavior-preserving cleanups keep the public surface: no API field, route, settings key, database column or chart value changes; anything else is a release-level decision.
+- A pure frontend module joins the reviewed set in `frontend/tests/architecture.test.js`, and a module deleted from it is removed from the set in the same commit.
