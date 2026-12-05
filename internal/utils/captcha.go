@@ -13,7 +13,6 @@ import (
 	"io"
 	"math"
 	"math/big"
-	"strings"
 )
 
 const (
@@ -72,22 +71,15 @@ func (c *digitCaptcha) generate() (id, question, answer string) {
 }
 
 func (c *digitCaptcha) draw(content string) (imageItem, error) {
-	w, h := normalizeSize(c.width, c.height)
-	captcha := newCaptchaImage(w, h, randomLightColor())
-	drawInterference(captcha, c.dotCount)
-	if err := captcha.drawText(content); err != nil {
-		return nil, err
-	}
-	return captcha, nil
+	return drawCaptcha(content, c.width, c.height, c.dotCount)
 }
 
 type textCaptcha struct {
-	background *color.RGBA
-	source     string
-	height     int
-	width      int
-	dotCount   int
-	length     int
+	source   string
+	height   int
+	width    int
+	dotCount int
+	length   int
 }
 
 func (c *textCaptcha) generate() (id, content, answer string) {
@@ -97,19 +89,13 @@ func (c *textCaptcha) generate() (id, content, answer string) {
 }
 
 func (c *textCaptcha) draw(content string) (imageItem, error) {
-	captcha := newCaptchaImageWithBackground(c.width, c.height, c.background)
-	drawInterference(captcha, c.dotCount)
-	if err := captcha.drawText(content); err != nil {
-		return nil, err
-	}
-	return captcha, nil
+	return drawCaptcha(content, c.width, c.height, c.dotCount)
 }
 
 type arithmeticCaptcha struct {
-	background *color.RGBA
-	height     int
-	width      int
-	dotCount   int
+	height   int
+	width    int
+	dotCount int
 }
 
 func (*arithmeticCaptcha) generate() (id, question, answer string) {
@@ -130,9 +116,15 @@ func (*arithmeticCaptcha) generate() (id, question, answer string) {
 }
 
 func (c *arithmeticCaptcha) draw(question string) (imageItem, error) {
-	captcha := newCaptchaImageWithBackground(c.width, c.height, c.background)
-	drawInterference(captcha, c.dotCount)
-	if err := captcha.drawText(question); err != nil {
+	return drawCaptcha(question, c.width, c.height, c.dotCount)
+}
+
+// drawCaptcha 在浅色底上绘制题干并叠加干扰。
+func drawCaptcha(content string, width, height, dotCount int) (imageItem, error) {
+	w, h := normalizeSize(width, height)
+	captcha := newCaptchaImage(w, h, randomLightColor())
+	drawInterference(captcha, dotCount)
+	if err := captcha.drawText(content); err != nil {
 		return nil, err
 	}
 	return captcha, nil
@@ -148,14 +140,6 @@ func newCaptchaImage(width, height int, background color.RGBA) *captchaImage {
 	img := &captchaImage{width: width, height: height, nrgba: image.NewNRGBA(image.Rect(0, 0, width, height))}
 	draw.Draw(img.nrgba, img.nrgba.Bounds(), &image.Uniform{C: background}, image.Point{}, draw.Src)
 	return img
-}
-
-func newCaptchaImageWithBackground(width, height int, background *color.RGBA) *captchaImage {
-	w, h := normalizeSize(width, height)
-	if background != nil {
-		return newCaptchaImage(w, h, *background)
-	}
-	return newCaptchaImage(w, h, randomLightColor())
 }
 
 func drawInterference(img *captchaImage, dotCount int) {
@@ -304,9 +288,6 @@ func randomBytesMod(length int, mod byte) []byte {
 func randomText(size int, sourceChars string) string {
 	if sourceChars == "" || size == 0 {
 		return ""
-	}
-	if size >= len(sourceChars) {
-		sourceChars = strings.Repeat(sourceChars, size)
 	}
 	source, text := []rune(sourceChars), make([]rune, size)
 	for i := range text {
