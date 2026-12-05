@@ -83,10 +83,10 @@ func DeleteCheat(tx *gorm.DB, cheat model.Cheat) model.RetVal {
 	return db.InitCheatRepo(tx).Delete(cheat.ID)
 }
 
-func checkWhitelistIP(ip string) bool {
+func isExcludedCheatIP(ip string) bool {
 	ip = traffic.NormalizeTrafficIP(ip)
 	addr, err := netip.ParseAddr(ip)
-	return err != nil || slices.ContainsFunc(config.Env.Cheat.IP.Whitelist, func(cidr string) bool {
+	return err != nil || slices.ContainsFunc(config.Env.Cheat.IP.Exclude, func(cidr string) bool {
 		if strings.Contains(cidr, "/") {
 			prefix, err := netip.ParsePrefix(cidr)
 			if err != nil {
@@ -126,7 +126,7 @@ func CheckWebReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 
 	byIP := make(map[string][]db.ContestSharedIPUser)
 	for _, row := range rows {
-		if checkWhitelistIP(row.IP) {
+		if isExcludedCheatIP(row.IP) {
 			continue
 		}
 		byIP[row.IP] = append(byIP[row.IP], row)
@@ -212,7 +212,7 @@ func CheckVictimReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 
 	byIP := make(map[string][]db.TeamVictimIP)
 	for _, row := range rows {
-		if !traffic.IsPublicTrafficIP(row.SrcIP) || checkWhitelistIP(row.SrcIP) {
+		if !traffic.IsPublicTrafficIP(row.SrcIP) || isExcludedCheatIP(row.SrcIP) {
 			continue
 		}
 		byIP[row.SrcIP] = append(byIP[row.SrcIP], row)

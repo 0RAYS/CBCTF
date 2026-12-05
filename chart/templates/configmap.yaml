@@ -32,12 +32,12 @@ data:
         writeup: {{ .Values.cbctf.gin.upload.writeup }}
       proxies: {{ toYaml .Values.cbctf.gin.proxies | nindent 8 }}
       origins: {{ toYaml .Values.cbctf.gin.origins | nindent 8 }}
-      log:
-        whitelist: {{ toYaml .Values.cbctf.gin.log.whitelist | nindent 10 }}
+      access_log:
+        exclude_paths: {{ toYaml .Values.cbctf.gin.access_log.exclude_paths | nindent 10 }}
       metrics:
-        whitelist: {{ toYaml .Values.cbctf.gin.metrics.whitelist | nindent 10 }}
+        allow_ips: {{ toYaml .Values.cbctf.gin.metrics.allow_ips | nindent 10 }}
       pprof:
-        whitelist: {{ toYaml .Values.cbctf.gin.pprof.whitelist | nindent 10 }}
+        allow_ips: {{ toYaml .Values.cbctf.gin.pprof.allow_ips | nindent 10 }}
 
     gorm:
       postgres:
@@ -81,10 +81,10 @@ data:
 
     cheat:
       ip:
-        whitelist: {{ toYaml .Values.cbctf.cheat.ip.whitelist | nindent 10 }}
+        exclude: {{ toYaml .Values.cbctf.cheat.ip.exclude | nindent 10 }}
 
     webhook:
-      whitelist: {{ toYaml .Values.cbctf.webhook.whitelist | nindent 8 }}
+      allowed_targets: {{ toYaml .Values.cbctf.webhook.allowed_targets | nindent 8 }}
 
     registration:
       enabled: {{ .Values.cbctf.registration.enabled }}

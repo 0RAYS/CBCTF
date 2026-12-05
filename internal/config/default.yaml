@@ -27,19 +27,19 @@ gin:
     writeup: 8
   origins:
     - http://127.0.0.1:8000
-  log:
-    # Request without logging
-    whitelist:
+  access_log:
+    # Routes that are neither logged nor recorded as requests
+    exclude_paths:
       - /metrics
       - /platform/*filepath
       - /admin/system/status
       - /health
   metrics:
-    whitelist:
+    allow_ips:
       - 127.0.0.1
       - ::1
   pprof:
-    whitelist:
+    allow_ips:
       - 127.0.0.1
       - ::1
 gorm:
@@ -100,7 +100,7 @@ k8s:
               - 50000
 cheat:
   ip:
-    whitelist:
+    exclude:
       - 127.0.0.1
       - ::1
       - 10.0.0.0/8
@@ -108,7 +108,7 @@ cheat:
       - 172.16.0.0/12
       - 100.64.0.0/10
 webhook:
-  whitelist: []
+  allowed_targets: []
 registration:
   # Allow new user registration
   enabled: true

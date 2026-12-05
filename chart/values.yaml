@@ -117,20 +117,20 @@ cbctf:
     # Browser request Origins allowed by CORS and auth cookie SameSite handling
     origins:
       - "http://cbctf.local"
-    log:
-      whitelist:
+    access_log:
+      exclude_paths:
         - "/metrics"
         - "/platform/*filepath"
         - "/admin/system/status"
         - "/health"
     metrics:
       # IPs allowed to hit /metrics — include Prometheus pod CIDR or exact IPs
-      whitelist:
+      allow_ips:
         - "127.0.0.1"
         - "::1"
     pprof:
       # IPs allowed to hit /debug/pprof/* — keep this narrow in production
-      whitelist:
+      allow_ips:
         - "127.0.0.1"
         - "::1"
 
@@ -183,7 +183,7 @@ cbctf:
 
   cheat:
     ip:
-      whitelist:
+      exclude:
         - "127.0.0.1"
         - "::1"
         - "10.0.0.0/8"
@@ -204,7 +204,7 @@ cbctf:
     default_group: 0
 
   webhook:
-    whitelist: []
+    allowed_targets: []
 
 # ── Persistent Storage for CBCTF data (/app/data) ────────────────────────────
 

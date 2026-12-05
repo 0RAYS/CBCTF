@@ -181,7 +181,7 @@ kubectl logs -n cbctf <victim-pod> -c capture
 
 排查方向：
 
-- Webhook 目标是否在 `webhook.whitelist` 允许范围内
+- Webhook 目标是否在 `webhook.allowed_targets` 允许范围内
 - 集群是否能访问目标地址
 - 目标服务是否返回非 2xx 状态
 - 查看后台 Webhook 历史记录和任务日志

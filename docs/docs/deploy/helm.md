@@ -100,13 +100,13 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.gin.upload.writeup`         | 题解上传大小限制，单位 MiB             | `8`                       |
 | `cbctf.gin.proxies`                | 可信代理 IP 或 CIDR              | `10.244.0.0/16`           |
 | `cbctf.gin.origins`                | 允许的浏览器请求 Origin            | `https://ctf.example.com` |
-| `cbctf.gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8`              |
-| `cbctf.gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`              |
+| `cbctf.gin.metrics.allow_ips`      | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8`              |
+| `cbctf.gin.pprof.allow_ips`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`              |
 | `cbctf.asynq.queues.traffic`       | 靶机流量解析任务并发                  | `2`                       |
 | `cbctf.registration.enabled`       | 是否允许公开注册                    | `true`                    |
 | `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定        | `0`                       |
-| `cbctf.cheat.ip.whitelist`         | 作弊检测 IP 白名单                 | `10.0.0.0/8`              |
-| `cbctf.webhook.whitelist`          | Webhook 目标白名单               | `example.com`             |
+| `cbctf.cheat.ip.exclude`           | 作弊检测排除的 IP                 | `10.0.0.0/8`              |
+| `cbctf.webhook.allowed_targets`    | Webhook 允许的目标               | `example.com`             |
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
@@ -255,7 +255,7 @@ cbctf:
     proxies:
       - "10.244.0.0/16"
     pprof:
-      whitelist:
+      allow_ips:
         - "127.0.0.1"
         - "10.244.0.0/16"
 

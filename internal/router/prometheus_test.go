@@ -16,7 +16,7 @@ func TestMetricsEndpointExposesRegisteredMetrics(t *testing.T) {
 	previous := config.Env
 	t.Cleanup(func() { config.Env = previous })
 	config.Env = &config.Config{}
-	config.Env.Gin.Metrics.Whitelist = []string{"127.0.0.1"}
+	config.Env.Gin.Metrics.AllowIPs = []string{"127.0.0.1"}
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

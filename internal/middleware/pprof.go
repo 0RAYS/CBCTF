@@ -11,10 +11,10 @@ import (
 	"CBCTF/internal/resp"
 )
 
-func PProfWhitelist(ctx *gin.Context) {
+func PProfAllowIPs(ctx *gin.Context) {
 	clientIP := ctx.ClientIP()
 	ip := net.ParseIP(clientIP)
-	for _, entry := range config.Env.Gin.PProf.Whitelist {
+	for _, entry := range config.Env.Gin.PProf.AllowIPs {
 		if entry == clientIP {
 			ctx.Next()
 			return

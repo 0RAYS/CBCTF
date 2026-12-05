@@ -33,7 +33,7 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 | 设置 | 生效时机 |
 | --- | --- |
-| 注册开关、默认分组、公开地址、Webhook/作弊白名单 | 当前平台实例的后续操作使用新值 |
+| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP | 当前平台实例的后续操作使用新值 |
 | 抓包开关、生成器镜像、生成器池容量、FRP 镜像等 | 后续新建工作负载使用；已有实例不自动重建 |
 | Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」 |
 | 固定部署配置 | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
@@ -57,8 +57,8 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                            | `8`                         |
 | `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断         | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成） |
-| `gin.metrics.whitelist`      | 允许访问 `/metrics` 的 IP 或 CIDR                | `10.0.0.0/8`                |
-| `gin.pprof.whitelist`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR           | `127.0.0.1`                 |
+| `gin.metrics.allow_ips`      | 允许访问 `/metrics` 的 IP 或 CIDR                | `10.0.0.0/8`                |
+| `gin.pprof.allow_ips`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR           | `127.0.0.1`                 |
 | `gorm.log.level`             | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT`        | `silent`                    |
 | `gorm.log.slow_threshold`    | 慢查询阈值，超时的 SQL 按警告输出                      | `500ms`                     |
 | `gorm.postgres.host`         | PostgreSQL 地址                              | `postgres.cbctf.svc`        |
@@ -148,5 +148,5 @@ GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-
 - `host`、Ingress 域名应与用户访问地址一致，`gin.origins` 应包含前端页面的实际 `Origin`
 - 部署在反向代理后时正确设置 `gin.proxies`
 - `/metrics` 只允许 Prometheus 或可信来源访问
-- 只将必要的目标加入 `webhook.whitelist`
+- 只将必要的目标加入 `webhook.allowed_targets`
   :::

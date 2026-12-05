@@ -9,21 +9,21 @@ export function WebhookConfigSection({ config, updateConfig }) {
   return (
     <ConfigSection title={t('admin.system.sections.webhook')} icon={IconServer}>
       <ConfigListField
-        label={t('admin.system.labels.webhookWhitelist')}
-        items={config.webhook.whitelist || []}
+        label={t('admin.system.labels.webhookAllowedTargets')}
+        items={config.webhook.allowed_targets || []}
         onAdd={() =>
           updateConfig((draft) => {
-            draft.webhook.whitelist.push('');
+            draft.webhook.allowed_targets.push('');
           })
         }
         onUpdate={(index, value) =>
           updateConfig((draft) => {
-            draft.webhook.whitelist[index] = value;
+            draft.webhook.allowed_targets[index] = value;
           })
         }
         onRemove={(index) =>
           updateConfig((draft) => {
-            draft.webhook.whitelist.splice(index, 1);
+            draft.webhook.allowed_targets.splice(index, 1);
           })
         }
       />

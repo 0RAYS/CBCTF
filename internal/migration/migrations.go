@@ -18,6 +18,24 @@ var migrations = []Migration{
 	{Version: "0.2.2", Name: "drop the flags the platform cannot deliver", Up: removeUndeliverableFlags},
 	{Version: "0.4.0", Name: "move the global rate limit into the route rate limits", Up: moveGlobalRateLimit},
 	{Version: "0.5.0", Name: "move the rate limit settings into the route management", Up: moveRateLimitSettings},
+	{Version: "0.6.0", Name: "rename the settings to the names that tell what they hold", Up: renameSettings},
+}
+
+// renameSettings moves every renamed setting to its new key, so an upgraded
+// database keeps the values the operators configured.
+func renameSettings(tx *gorm.DB) error {
+	for _, rename := range []struct{ from, to string }{
+		{"gin.log.whitelist", "gin.access_log.exclude_paths"},
+		{"gin.metrics.whitelist", "gin.metrics.allow_ips"},
+		{"gin.pprof.whitelist", "gin.pprof.allow_ips"},
+		{"cheat.ip.whitelist", "cheat.ip.exclude"},
+		{"webhook.whitelist", "webhook.allowed_targets"},
+	} {
+		if err := RenameSetting(tx, rename.from, rename.to); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // moveRateLimitSettings hands the rate limit settings of the system settings

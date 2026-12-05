@@ -14,16 +14,16 @@ type UpdateSettingForm struct {
 	AsyncQWebhookConcurrency    *int    `form:"asyncq_webhook_concurrency" json:"asyncq_webhook_concurrency" binding:"omitempty,gte=1"`
 	AsyncQImageConcurrency      *int    `form:"asyncq_image_concurrency" json:"asyncq_image_concurrency" binding:"omitempty,gte=1"`
 
-	GinMode             *string   `form:"gin_mode" json:"gin_mode" binding:"omitempty,oneof=DEBUG TEST RELEASE debug test release"`
-	GinUploadPicture    *int      `form:"gin_upload_picture" json:"gin_upload_picture" binding:"omitempty,gte=1"`
-	GinUploadChallenge  *int      `form:"gin_upload_challenge" json:"gin_upload_challenge" binding:"omitempty,gte=1"`
-	GinUploadWriteup    *int      `form:"gin_upload_writeup" json:"gin_upload_writeup" binding:"omitempty,gte=1"`
-	GinProxies          *[]string `form:"gin_proxies" json:"gin_proxies" binding:"omitempty,dive,ip|cidr"`
-	GinOrigins          *[]string `form:"gin_origins" json:"gin_origins" binding:"omitempty,dive,url"`
-	GinLogWhitelist     *[]string `form:"gin_log_whitelist" json:"gin_log_whitelist" binding:"omitempty,dive,uri"`
-	GinJWTSecret        *string   `form:"gin_jwt_secret" json:"gin_jwt_secret" binding:"omitempty,min=11"`
-	GinMetricsWhitelist *[]string `form:"gin_metrics_whitelist" json:"gin_metrics_whitelist" binding:"omitempty,dive,ip|cidr"`
-	GinPProfWhitelist   *[]string `form:"gin_pprof_whitelist" json:"gin_pprof_whitelist" binding:"omitempty,dive,ip|cidr"`
+	GinMode                  *string   `form:"gin_mode" json:"gin_mode" binding:"omitempty,oneof=DEBUG TEST RELEASE debug test release"`
+	GinUploadPicture         *int      `form:"gin_upload_picture" json:"gin_upload_picture" binding:"omitempty,gte=1"`
+	GinUploadChallenge       *int      `form:"gin_upload_challenge" json:"gin_upload_challenge" binding:"omitempty,gte=1"`
+	GinUploadWriteup         *int      `form:"gin_upload_writeup" json:"gin_upload_writeup" binding:"omitempty,gte=1"`
+	GinProxies               *[]string `form:"gin_proxies" json:"gin_proxies" binding:"omitempty,dive,ip|cidr"`
+	GinOrigins               *[]string `form:"gin_origins" json:"gin_origins" binding:"omitempty,dive,url"`
+	GinAccessLogExcludePaths *[]string `form:"gin_access_log_exclude_paths" json:"gin_access_log_exclude_paths" binding:"omitempty,dive,uri"`
+	GinJWTSecret             *string   `form:"gin_jwt_secret" json:"gin_jwt_secret" binding:"omitempty,min=11"`
+	GinMetricsAllowIPs       *[]string `form:"gin_metrics_allow_ips" json:"gin_metrics_allow_ips" binding:"omitempty,dive,ip|cidr"`
+	GinPProfAllowIPs         *[]string `form:"gin_pprof_allow_ips" json:"gin_pprof_allow_ips" binding:"omitempty,dive,ip|cidr"`
 
 	K8SNamespace         *string              `form:"k8s_namespace" json:"k8s_namespace" binding:"omitempty,min=1,max=63"`
 	K8SCaptureImage      *string              `form:"k8s_capture_image" json:"k8s_capture_image" binding:"omitempty,min=1"`
@@ -38,8 +38,8 @@ type UpdateSettingForm struct {
 	K8SVictimTimeoutPod *int `form:"k8s_victim_timeout_pod" json:"k8s_victim_timeout_pod" binding:"omitempty,gte=1"`
 	K8SVictimTimeoutVPC *int `form:"k8s_victim_timeout_vpc" json:"k8s_victim_timeout_vpc" binding:"omitempty,gte=1"`
 
-	CheatIPWhitelist         *[]string `form:"cheat_ip_whitelist" json:"cheat_ip_whitelist" binding:"omitempty,dive,ip|cidr"`
-	WebhookWhitelist         *[]string `form:"webhook_whitelist" json:"webhook_whitelist" binding:"omitempty,dive,ip|cidr|hostname|hostname_port"`
+	CheatIPExclude           *[]string `form:"cheat_ip_exclude" json:"cheat_ip_exclude" binding:"omitempty,dive,ip|cidr"`
+	WebhookAllowedTargets    *[]string `form:"webhook_allowed_targets" json:"webhook_allowed_targets" binding:"omitempty,dive,ip|cidr|hostname|hostname_port"`
 	RegistrationEnabled      *bool     `form:"registration_enabled" json:"registration_enabled"`
 	RegistrationDefaultGroup *uint     `form:"registration_default_group" json:"registration_default_group" binding:"omitempty,gte=0"`
 }

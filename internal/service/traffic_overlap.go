@@ -33,7 +33,7 @@ func groupTrafficOverlaps(rows []db.TeamVictimIP) []TrafficOverlap {
 	result := make([]TrafficOverlap, 0)
 	index := make(map[string]int)
 	for _, row := range rows {
-		if !traffic.IsPublicTrafficIP(row.SrcIP) || checkWhitelistIP(row.SrcIP) {
+		if !traffic.IsPublicTrafficIP(row.SrcIP) || isExcludedCheatIP(row.SrcIP) {
 			continue
 		}
 		i, ok := index[row.SrcIP]

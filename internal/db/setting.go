@@ -121,10 +121,10 @@ func defaultSettings() []model.Setting {
 		{Key: model.GinUploadWriteupSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Writeup}},
 		{Key: model.GinProxiesSettingKey, Value: model.SettingValue{V: config.Env.Gin.Proxies}},
 		{Key: model.GinOriginsSettingKey, Value: model.SettingValue{V: config.Env.Gin.Origins}},
-		{Key: model.GinLogWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Gin.Log.Whitelist}},
+		{Key: model.GinAccessLogExcludePathsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AccessLog.ExcludePaths}},
 		{Key: model.GinJWTSecretSettingKey, Value: model.SettingValue{V: utils.UUID()}},
-		{Key: model.GinMetricsWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Gin.Metrics.Whitelist}},
-		{Key: model.GinPProfWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Gin.PProf.Whitelist}},
+		{Key: model.GinMetricsAllowIPsSettingKey, Value: model.SettingValue{V: config.Env.Gin.Metrics.AllowIPs}},
+		{Key: model.GinPProfAllowIPsSettingKey, Value: model.SettingValue{V: config.Env.Gin.PProf.AllowIPs}},
 
 		{Key: model.K8SNamespaceSettingKey, Value: model.SettingValue{V: config.Env.K8S.Namespace}},
 		{Key: model.K8SCaptureImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Capture.Image}},
@@ -139,8 +139,8 @@ func defaultSettings() []model.Setting {
 		{Key: model.K8SVictimTimeoutPodSettingKey, Value: model.SettingValue{V: config.Env.K8S.Victim.Timeout.Pod}},
 		{Key: model.K8SVictimTimeoutVPCSettingKey, Value: model.SettingValue{V: config.Env.K8S.Victim.Timeout.VPC}},
 
-		{Key: model.CheatIPWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Cheat.IP.Whitelist}},
-		{Key: model.WebhookWhitelistSettingKey, Value: model.SettingValue{V: config.Env.Webhook.Whitelist}},
+		{Key: model.CheatIPExcludeSettingKey, Value: model.SettingValue{V: config.Env.Cheat.IP.Exclude}},
+		{Key: model.WebhookAllowedTargetsSettingKey, Value: model.SettingValue{V: config.Env.Webhook.AllowedTargets}},
 		{Key: model.RegistrationEnabledSettingKey, Value: model.SettingValue{V: config.Env.Registration.Enabled}},
 		{Key: model.RegistrationDefaultGroupSettingKey, Value: model.SettingValue{V: config.Env.Registration.DefaultGroup}},
 	}
@@ -238,16 +238,16 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 	if next.Gin.Origins, ret = GetValue[[]string](s, model.GinOriginsSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Log.Whitelist, ret = GetValue[[]string](s, model.GinLogWhitelistSettingKey); !ret.OK {
+	if next.Gin.AccessLog.ExcludePaths, ret = GetValue[[]string](s, model.GinAccessLogExcludePathsSettingKey); !ret.OK {
 		return ret
 	}
 	if next.Gin.JWT.Secret, ret = GetValue[string](s, model.GinJWTSecretSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Metrics.Whitelist, ret = GetValue[[]string](s, model.GinMetricsWhitelistSettingKey); !ret.OK {
+	if next.Gin.Metrics.AllowIPs, ret = GetValue[[]string](s, model.GinMetricsAllowIPsSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.PProf.Whitelist, ret = GetValue[[]string](s, model.GinPProfWhitelistSettingKey); !ret.OK {
+	if next.Gin.PProf.AllowIPs, ret = GetValue[[]string](s, model.GinPProfAllowIPsSettingKey); !ret.OK {
 		return ret
 	}
 
@@ -285,11 +285,11 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 		return ret
 	}
 
-	if next.Cheat.IP.Whitelist, ret = GetValue[[]string](s, model.CheatIPWhitelistSettingKey); !ret.OK {
+	if next.Cheat.IP.Exclude, ret = GetValue[[]string](s, model.CheatIPExcludeSettingKey); !ret.OK {
 		return ret
 	}
 
-	if next.Webhook.Whitelist, ret = GetValue[[]string](s, model.WebhookWhitelistSettingKey); !ret.OK {
+	if next.Webhook.AllowedTargets, ret = GetValue[[]string](s, model.WebhookAllowedTargetsSettingKey); !ret.OK {
 		return ret
 	}
 

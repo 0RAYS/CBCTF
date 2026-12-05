@@ -36,18 +36,18 @@ export function normalizeConfig(source) {
         writeup: fallback(source?.gin_upload_writeup, 0),
       },
       proxies: fallback(source?.gin_proxies, []),
-      log: {
-        whitelist: fallback(source?.gin_log_whitelist, []),
+      access_log: {
+        exclude_paths: fallback(source?.gin_access_log_exclude_paths, []),
       },
       origins: fallback(source?.gin_origins, []),
       jwt: {
         secret: fallback(source?.gin_jwt_secret, ''),
       },
       metrics: {
-        whitelist: fallback(source?.gin_metrics_whitelist, []),
+        allow_ips: fallback(source?.gin_metrics_allow_ips, []),
       },
       pprof: {
-        whitelist: fallback(source?.gin_pprof_whitelist, []),
+        allow_ips: fallback(source?.gin_pprof_allow_ips, []),
       },
     },
     gorm: {
@@ -95,10 +95,10 @@ export function normalizeConfig(source) {
       },
     },
     cheat: {
-      ip_whitelist: fallback(source?.cheat_ip_whitelist, []),
+      ip_exclude: fallback(source?.cheat_ip_exclude, []),
     },
     webhook: {
-      whitelist: fallback(source?.webhook_whitelist, []),
+      allowed_targets: fallback(source?.webhook_allowed_targets, []),
     },
     registration: {
       enabled: fallback(source?.registration_enabled, true),

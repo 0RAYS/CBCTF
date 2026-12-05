@@ -80,21 +80,21 @@ export function GinConfigSection({ config, updateConfig }) {
         }
       />
       <ConfigListField
-        label={t('admin.system.labels.ginLogWhitelist')}
-        items={config.gin.log.whitelist || []}
+        label={t('admin.system.labels.ginAccessLogExcludePaths')}
+        items={config.gin.access_log.exclude_paths || []}
         onAdd={() =>
           updateConfig((draft) => {
-            draft.gin.log.whitelist.push('');
+            draft.gin.access_log.exclude_paths.push('');
           })
         }
         onUpdate={(index, value) =>
           updateConfig((draft) => {
-            draft.gin.log.whitelist[index] = value;
+            draft.gin.access_log.exclude_paths[index] = value;
           })
         }
         onRemove={(index) =>
           updateConfig((draft) => {
-            draft.gin.log.whitelist.splice(index, 1);
+            draft.gin.access_log.exclude_paths.splice(index, 1);
           })
         }
       />
@@ -129,40 +129,40 @@ export function GinConfigSection({ config, updateConfig }) {
         }
       />
       <ConfigListField
-        label={t('admin.system.labels.metricsWhitelist')}
-        items={config.gin.metrics.whitelist || []}
+        label={t('admin.system.labels.metricsAllowIps')}
+        items={config.gin.metrics.allow_ips || []}
         onAdd={() =>
           updateConfig((draft) => {
-            draft.gin.metrics.whitelist.push('');
+            draft.gin.metrics.allow_ips.push('');
           })
         }
         onUpdate={(index, value) =>
           updateConfig((draft) => {
-            draft.gin.metrics.whitelist[index] = value;
+            draft.gin.metrics.allow_ips[index] = value;
           })
         }
         onRemove={(index) =>
           updateConfig((draft) => {
-            draft.gin.metrics.whitelist.splice(index, 1);
+            draft.gin.metrics.allow_ips.splice(index, 1);
           })
         }
       />
       <ConfigListField
-        label={t('admin.system.labels.pprofWhitelist')}
-        items={config.gin.pprof.whitelist || []}
+        label={t('admin.system.labels.pprofAllowIps')}
+        items={config.gin.pprof.allow_ips || []}
         onAdd={() =>
           updateConfig((draft) => {
-            draft.gin.pprof.whitelist.push('');
+            draft.gin.pprof.allow_ips.push('');
           })
         }
         onUpdate={(index, value) =>
           updateConfig((draft) => {
-            draft.gin.pprof.whitelist[index] = value;
+            draft.gin.pprof.allow_ips[index] = value;
           })
         }
         onRemove={(index) =>
           updateConfig((draft) => {
-            draft.gin.pprof.whitelist.splice(index, 1);
+            draft.gin.pprof.allow_ips.splice(index, 1);
           })
         }
       />

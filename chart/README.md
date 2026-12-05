@@ -114,7 +114,7 @@ through the kubelet, which uses the proxy configuration of the node.
 - The `cbctf.log.level` / `cbctf.log.save` values are gone; the application always records at `DEBUG` and the admin log page filters by level. Collect container output for persistent application logs.
 - Changing `postgres.auth.password` does not change the password inside an already initialized PostgreSQL data directory.
 
-`cbctf.gin.pprof.whitelist` controls the IP/CIDR sources allowed to access `/debug/pprof/*`. Keep it limited to loopback or trusted operator networks in production.
+`cbctf.gin.pprof.allow_ips` controls the IP/CIDR sources allowed to access `/debug/pprof/*`. Keep it limited to loopback or trusted operator networks in production.
 
 `cbctf.gorm.postgres.sslmode` is a boolean value.
 

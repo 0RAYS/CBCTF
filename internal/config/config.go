@@ -57,20 +57,20 @@ type Config struct {
 			Challenge int `mapstructure:"challenge" json:"challenge"`
 			Writeup   int `mapstructure:"writeup" json:"writeup"`
 		} `mapstructure:"upload" json:"upload"`
-		Proxies []string `mapstructure:"proxies" json:"proxies"`
-		Origins []string `mapstructure:"origins" json:"origins"`
-		Log     struct {
-			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
-		} `mapstructure:"log" json:"log"`
+		Proxies   []string `mapstructure:"proxies" json:"proxies"`
+		Origins   []string `mapstructure:"origins" json:"origins"`
+		AccessLog struct {
+			ExcludePaths []string `mapstructure:"exclude_paths" json:"exclude_paths"`
+		} `mapstructure:"access_log" json:"access_log"`
 		JWT struct {
 			// Secret 由 settings 表提供。
 			Secret string `mapstructure:"-" json:"secret"`
 		} `mapstructure:"jwt" json:"jwt"`
 		PProf struct {
-			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
+			AllowIPs []string `mapstructure:"allow_ips" json:"allow_ips"`
 		} `mapstructure:"pprof" json:"pprof"`
 		Metrics struct {
-			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
+			AllowIPs []string `mapstructure:"allow_ips" json:"allow_ips"`
 		} `mapstructure:"metrics" json:"metrics"`
 	} `mapstructure:"gin" json:"gin"`
 	K8S struct {
@@ -99,11 +99,11 @@ type Config struct {
 	} `mapstructure:"k8s" json:"k8s"`
 	Cheat struct {
 		IP struct {
-			Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
+			Exclude []string `mapstructure:"exclude" json:"exclude"`
 		} `mapstructure:"ip" json:"ip"`
 	} `mapstructure:"cheat" json:"cheat"`
 	Webhook struct {
-		Whitelist []string `mapstructure:"whitelist" json:"whitelist"`
+		AllowedTargets []string `mapstructure:"allowed_targets" json:"allowed_targets"`
 	} `mapstructure:"webhook" json:"webhook"`
 	AsyncQ struct {
 		Log struct {

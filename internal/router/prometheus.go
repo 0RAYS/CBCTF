@@ -79,7 +79,7 @@ func RegisterMetricsRouter(router *gin.Engine) {
 	registerer.MustRegister(collectors.NewGoCollector())
 	registerer.MustRegister(collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 
-	router.GET("/metrics", middleware.MetricsWhitelist, gin.WrapH(promhttp.InstrumentMetricHandler(
+	router.GET("/metrics", middleware.MetricsAllowIPs, gin.WrapH(promhttp.InstrumentMetricHandler(
 		registerer, promhttp.HandlerFor(gatherer, promhttp.HandlerOpts{}),
 	)))
 }

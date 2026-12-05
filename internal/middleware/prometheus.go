@@ -18,10 +18,10 @@ import (
 // 否则抓取频率和采集耗时会被算进流量与延迟分位数里。
 const MetricsPath = "/metrics"
 
-func MetricsWhitelist(ctx *gin.Context) {
+func MetricsAllowIPs(ctx *gin.Context) {
 	clientIP := ctx.ClientIP()
 	ip := net.ParseIP(clientIP)
-	for _, entry := range config.Env.Gin.Metrics.Whitelist {
+	for _, entry := range config.Env.Gin.Metrics.AllowIPs {
 		if entry == clientIP {
 			ctx.Next()
 			return
