@@ -1,6 +1,7 @@
 package k8s
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -145,6 +146,10 @@ func TestPrepareCaptureTrafficDirHandsDirectoryToCaptureUser(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			// Ownership changes are a linux only concept.
 			t.Skip("ownership changes are not supported on windows")
+		}
+		if errors.Is(err, os.ErrPermission) {
+			// Handing a directory to another user needs root.
+			t.Skip("handing a directory to another user needs root")
 		}
 		t.Fatal(err)
 	}
