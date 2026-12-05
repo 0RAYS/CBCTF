@@ -31,7 +31,7 @@ Chart 仍使用 `latest`，拿到的就是最近一次发布的生成器镜像�
 ## 选择版本
 
 不指定版本时安装的是仓库里最新的 Chart：平台镜像固定在该 Chart 的 `appVersion` 上，生成器镜像取 `latest`，
-也就是最近一次发布的生成器镜像。需要可固定、可回滚的版本时，在升级命令中指定 `--version`，例如 `--version 0.5.0`。
+也就是最近一次发布的生成器镜像。需要可固定、可回滚的版本时，在升级命令中指定 `--version`，例如 `--version 0.6.0`。
 
 ## 数据迁移
 
@@ -48,7 +48,7 @@ Chart 仍使用 `latest`，拿到的就是最近一次发布的生成器镜像�
 
 ```bash
 helm repo update
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.5.0 --wait --timeout 10m
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.0 --wait --timeout 10m
 ```
 
 回滚到上一个版本：
