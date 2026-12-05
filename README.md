@@ -20,7 +20,7 @@
 CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，基于 Go 语言构建，原生支持
 Kubernetes编排。平台支持动态附件生成、动态容器分发、容器与虚拟机混合部署、网络渗透场景构建等特性。
 
-<img src="static/img/homepage.png" width="100%" alt="首页" />
+<img src="docs/docs/public/img/homepage.png" width="100%" alt="首页" />
 
 ## 功能特性
 
@@ -35,7 +35,7 @@ Kubernetes编排。平台支持动态附件生成、动态容器分发、容器�
 
 每道题目均可配置多个 flag，每个 flag 独立计分。
 
-<img src="static/img/challenges.png" width="100%" alt="题目列表" />
+<img src="docs/docs/public/img/challenges.png" width="100%" alt="题目列表" />
 
 ### Flag 类型
 
@@ -62,14 +62,14 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 - **Prometheus 监控** — 完整的运行时指标暴露
 - **Valkey 缓存 / 任务队列** + **PostgreSQL 数据存储** + **NFS 网络存储**
 
-<img src="static/img/dashboard.png" width="100%" alt="管理后台" />
-<img src="static/img/contest.png" width="100%" alt="比赛详情" />
-<img src="static/img/leaderboard-1.png" width="100%" alt="排行榜" />
-<img src="static/img/leaderboard-2.png" width="100%" alt="排行榜（图表）" />
-<img src="static/img/contest-settings.png" width="100%" alt="比赛设置" />
-<img src="static/img/settings.png" width="100%" alt="系统设置" />
-<img src="static/img/branding.png" width="100%" alt="品牌化配置" />
-<img src="static/img/log.png" width="100%" alt="日志" />
+<img src="docs/docs/public/img/dashboard.png" width="100%" alt="管理后台" />
+<img src="docs/docs/public/img/contest.png" width="100%" alt="比赛详情" />
+<img src="docs/docs/public/img/leaderboard-1.png" width="100%" alt="排行榜" />
+<img src="docs/docs/public/img/leaderboard-2.png" width="100%" alt="排行榜（图表）" />
+<img src="docs/docs/public/img/contest-settings.png" width="100%" alt="比赛设置" />
+<img src="docs/docs/public/img/settings.png" width="100%" alt="系统设置" />
+<img src="docs/docs/public/img/branding.png" width="100%" alt="品牌化配置" />
+<img src="docs/docs/public/img/log.png" width="100%" alt="日志" />
 
 ## 开始使用
 
@@ -134,10 +134,10 @@ networks:
 
 > 完整示例：[example/pods/vpc/docker-compose.yaml](example/pods/vpc/docker-compose.yaml)
 
-<img src="static/img/docker-compose.png" width="100%" alt="容器配置" />
-<img src="static/img/vm.png" width="100%" alt="虚拟机" />
-<img src="static/img/victims-1.png" width="100%" alt="靶机列表" />
-<img src="static/img/victims-2.png" width="100%" alt="靶机详情" />
+<img src="docs/docs/public/img/docker-compose.png" width="100%" alt="容器配置" />
+<img src="docs/docs/public/img/vm.png" width="100%" alt="虚拟机" />
+<img src="docs/docs/public/img/victims-1.png" width="100%" alt="靶机列表" />
+<img src="docs/docs/public/img/victims-2.png" width="100%" alt="靶机详情" />
 
 ## 动态附件
 

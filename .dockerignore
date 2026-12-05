@@ -17,7 +17,6 @@ example/
 
 # 两个镜像都不读取的目录与本地文件
 docs/
-static/
 grafana/
 chart/
 skills/

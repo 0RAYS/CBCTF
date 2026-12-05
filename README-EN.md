@@ -21,7 +21,7 @@ CBCTF is a CTF competition platform maintained by [0RAYS](https://github.com/0RA
 orchestrated on Kubernetes. It supports dynamic attachment generation, dynamic container distribution, hybrid
 container/VM deployments, and network penetration scenario construction.
 
-<img src="static/img/homepage.png" width="100%" alt="Homepage" />
+<img src="docs/docs/public/img/homepage.png" width="100%" alt="Homepage" />
 
 ## Features
 
@@ -36,7 +36,7 @@ container/VM deployments, and network penetration scenario construction.
 
 Each challenge supports multiple flags, each scored independently.
 
-<img src="static/img/challenges.png" width="100%" alt="Challenge List" />
+<img src="docs/docs/public/img/challenges.png" width="100%" alt="Challenge List" />
 
 ### Flag Types
 
@@ -62,14 +62,14 @@ The flag prefix can be customized in event settings (default: `CBCTF`):
 - **Prometheus Metrics** — Full runtime metric exposure
 - **Redis Cache / Task Queue** + **PostgreSQL Storage** + **NFS Network Storage**
 
-<img src="static/img/dashboard.png" width="100%" alt="Admin Dashboard" />
-<img src="static/img/contest.png" width="100%" alt="Contest" />
-<img src="static/img/leaderboard-1.png" width="100%" alt="Leaderboard" />
-<img src="static/img/leaderboard-2.png" width="100%" alt="Leaderboard (Chart)" />
-<img src="static/img/contest-settings.png" width="100%" alt="Contest Settings" />
-<img src="static/img/settings.png" width="100%" alt="System Settings" />
-<img src="static/img/branding.png" width="100%" alt="Branding" />
-<img src="static/img/log.png" width="100%" alt="Logs" />
+<img src="docs/docs/public/img/dashboard.png" width="100%" alt="Admin Dashboard" />
+<img src="docs/docs/public/img/contest.png" width="100%" alt="Contest" />
+<img src="docs/docs/public/img/leaderboard-1.png" width="100%" alt="Leaderboard" />
+<img src="docs/docs/public/img/leaderboard-2.png" width="100%" alt="Leaderboard (Chart)" />
+<img src="docs/docs/public/img/contest-settings.png" width="100%" alt="Contest Settings" />
+<img src="docs/docs/public/img/settings.png" width="100%" alt="System Settings" />
+<img src="docs/docs/public/img/branding.png" width="100%" alt="Branding" />
+<img src="docs/docs/public/img/log.png" width="100%" alt="Logs" />
 
 ## Getting Started
 
@@ -136,10 +136,10 @@ networks:
 
 > Full example: [example/pods/vpc/docker-compose.yaml](example/pods/vpc/docker-compose.yaml)
 
-<img src="static/img/docker-compose.png" width="100%" alt="Container Config" />
-<img src="static/img/vm.png" width="100%" alt="Virtual Machine" />
-<img src="static/img/victims-1.png" width="100%" alt="Victim List" />
-<img src="static/img/victims-2.png" width="100%" alt="Victim Detail" />
+<img src="docs/docs/public/img/docker-compose.png" width="100%" alt="Container Config" />
+<img src="docs/docs/public/img/vm.png" width="100%" alt="Virtual Machine" />
+<img src="docs/docs/public/img/victims-1.png" width="100%" alt="Victim List" />
+<img src="docs/docs/public/img/victims-2.png" width="100%" alt="Victim Detail" />
 
 ## Dynamic Attachment
 
