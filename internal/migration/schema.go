@@ -19,34 +19,6 @@ func DropTable(tx *gorm.DB, table string) error {
 	return tx.Exec(fmt.Sprintf("drop table if exists %s", quote(table))).Error
 }
 
-// SetJoinTablePrimaryKey gives a join table the primary key its model
-// declares and drops the indexes an older model left behind.
-func SetJoinTablePrimaryKey(tx *gorm.DB, table string, columns ...string) error {
-	var indexes []string
-	if err := tx.Raw(
-		"select indexname from pg_indexes where schemaname = current_schema() and tablename = ? and indexname <> ?",
-		table, table+"_pkey",
-	).Scan(&indexes).Error; err != nil {
-		return err
-	}
-	for _, index := range indexes {
-		if err := tx.Exec(fmt.Sprintf("drop index if exists %s", quote(index))).Error; err != nil {
-			return err
-		}
-	}
-	constraint := table + "_pkey"
-	if err := tx.Exec(fmt.Sprintf("alter table %s drop constraint if exists %s", quote(table), quote(constraint))).Error; err != nil {
-		return err
-	}
-	quoted := make([]string, 0, len(columns))
-	for _, column := range columns {
-		quoted = append(quoted, quote(column))
-	}
-	return tx.Exec(fmt.Sprintf(
-		"alter table %s add constraint %s primary key (%s)", quote(table), quote(constraint), strings.Join(quoted, ", "),
-	)).Error
-}
-
 // RenameSetting moves a setting to its new key and keeps the configured value.
 func RenameSetting(tx *gorm.DB, oldKey, newKey string) error {
 	var count int64

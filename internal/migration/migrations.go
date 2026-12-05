@@ -14,7 +14,6 @@ import (
 // Every entry carries the release that introduced the change, and that version
 // decides when it runs: a migration waits for the release it belongs to.
 var migrations = []Migration{
-	{Version: "0.2.0", Name: "remove the leftovers of the older releases", Up: removeLeftovers},
 	{Version: "0.4.0", Name: "move the global rate limit into the route rate limits", Up: moveGlobalRateLimit},
 	{Version: "0.5.0", Name: "move the rate limit settings into the route management", Up: moveRateLimitSettings},
 	{Version: "0.6.0", Name: "rename the stored settings and the rate limit column to semantic names", Up: renameToSemanticNames},
@@ -23,7 +22,7 @@ var migrations = []Migration{
 // renameToSemanticNames moves every renamed setting to its new key and the
 // clients that skip every limit to the column the model declares, so an
 // upgraded database keeps the values the operators configured. It also drops
-// the record of a migration the release no longer ships.
+// the records of the migrations the release no longer ships.
 func renameToSemanticNames(tx *gorm.DB) error {
 	for _, rename := range []struct{ from, to string }{
 		{"gin.log.whitelist", "gin.access_log.exclude_paths"},
@@ -49,9 +48,9 @@ func renameToSemanticNames(tx *gorm.DB) error {
 			return err
 		}
 	}
-	// 0.2.2 was withdrawn, so a database that ran its migration keeps a record
-	// of a step no release ships.
-	if err := tx.Where("version = ?", "0.2.2").Delete(&applied{}).Error; err != nil {
+	// 0.2.0 and 0.2.2 were withdrawn, so a database that ran their migrations
+	// keeps a record of a step no release ships.
+	if err := tx.Where("version IN ?", []string{"0.2.0", "0.2.2"}).Delete(&applied{}).Error; err != nil {
 		return err
 	}
 	return renameRateLimitExemptIPs(tx)
@@ -228,37 +227,4 @@ func settingStringSliceValue(setting model.Setting) ([]string, error) {
 	default:
 		return nil, fmt.Errorf("the setting %q does not hold a list of strings", setting.Key)
 	}
-}
-
-// removeLeftovers brings a database that was created by an older release to
-// the structure of a fresh one: the columns and the indexes the current
-// models do not declare are gone.
-func removeLeftovers(tx *gorm.DB) error {
-	for _, table := range []struct {
-		name    string
-		columns []string
-	}{
-		{name: "generators", columns: []string{"worker_token"}},
-		{name: "victims", columns: []string{"access_key", "flag_values", "lease_expire_at", "template_key"}},
-	} {
-		for _, column := range table.columns {
-			if err := DropColumn(tx, table.name, column); err != nil {
-				return err
-			}
-		}
-	}
-	for _, table := range []struct {
-		name    string
-		columns []string
-	}{
-		{name: "role_permissions", columns: []string{"role_id", "permission_id"}},
-		{name: "user_contests", columns: []string{"user_id", "contest_id"}},
-		{name: "user_groups", columns: []string{"user_id", "group_id"}},
-		{name: "user_teams", columns: []string{"user_id", "team_id"}},
-	} {
-		if err := SetJoinTablePrimaryKey(tx, table.name, table.columns...); err != nil {
-			return err
-		}
-	}
-	return nil
 }

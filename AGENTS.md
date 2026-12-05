@@ -135,7 +135,7 @@ The traps below cost debugging time once; they come back in the same shape.
 
 - A release is a deployable batch: the migrations it needs are written and tested, and the docs are updated. No image is built between releases, so a fix reaches a deployment with the next release.
 - Versions are `0.MINOR.PATCH`; a feature bumps `MINOR`, a fix, refactor, docs or test change bumps `PATCH`. Removing or renaming a config key, database column, setting key or API field bumps `MINOR` and is called out in the release notes.
-- `chart/Chart.yaml` carries both numbers: `version` for the chart and `appVersion` for the image tag. A release commit bumps both, for example `0.2.0` and `v0.2.0`.
+- `chart/Chart.yaml` carries both numbers: `version` for the chart and `appVersion` for the image tag. A release commit bumps both, for example `0.5.0` and `v0.5.0`.
 - A release produces the immutable image `ghcr.io/0rays/cbctf:v<version>`, the chart package `cbctf-<version>` and the GitHub release `cbctf-<version>`; the release workflow refuses to publish a version that is not newer than the released one, so the version must change.
 - The release workflow runs in four jobs: it verifies the version, builds the release images, points the `latest` tags at them, then publishes the chart and the release notes. The release images are also the `latest` images. A published version tag is never rebuilt.
 - A manual run of the release workflow with `republish` restores the images of the listed versions: it builds each of them from the commit of its release and republishes the tags that exist, and it leaves the chart and the release notes alone.
