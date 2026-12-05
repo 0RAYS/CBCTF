@@ -12,10 +12,8 @@ import {
 } from '@/api/challenge';
 import { toast } from '@/utils/toast';
 import { downloadBlobResponse } from '@/utils/fileDownload';
-import {
-  isInstanceTransitioning,
-  mapChallengeStatusToViewModel,
-} from '@/components/features/CTFGame/Challenges/models/challengeViewModel';
+import { mapChallengeStatusToViewModel } from '@/components/features/CTFGame/Challenges/models/challengeViewModel';
+import { isInstanceTransitioning } from '@/utils/instanceStatus';
 import { POLL_TIMEOUT } from '@/config/workload.js';
 
 export default function useChallengeSession(contestId, { updateChallenge, onSolved }) {

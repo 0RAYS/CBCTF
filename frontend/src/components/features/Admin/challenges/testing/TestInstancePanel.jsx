@@ -9,10 +9,7 @@ import useRunLogs from '@/components/features/Admin/workloads/useRunLogs';
 import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAccess';
 import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 import { copyableAddress } from '@/utils/address';
-import {
-  isInstanceTransitioning,
-  normalizeInstanceStatus,
-} from '@/components/features/Admin/challenges/testing/testSession';
+import { isInstanceTransitioning, normalizeInstanceStatus } from '@/utils/instanceStatus';
 
 const formatTimeLeft = (seconds) => {
   const hours = Math.floor(seconds / 3600);

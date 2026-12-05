@@ -4,11 +4,10 @@ import {
     areChallengesAvailable,
     formatTimeLeft,
     getContestOverview,
-    isInstanceTransitioning,
     mapChallengeStatusToViewModel,
     normalizeCategories,
-    normalizeInstanceStatus,
 } from '@/components/features/CTFGame/Challenges/models/challengeViewModel.js';
+import { isInstanceTransitioning, normalizeInstanceStatus } from '@/utils/instanceStatus.js';
 
 test('instance status normalization and transition classification', () => {
   for (const status of ['waiting', 'pending', 'terminating', 'running']) {

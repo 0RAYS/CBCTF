@@ -1,11 +1,5 @@
 import { POLL_TIMEOUT } from '@/config/workload.js';
-
-export const normalizeInstanceStatus = (status) => {
-  const normalized = typeof status === 'string' ? status.toLowerCase() : '';
-  return ['waiting', 'pending', 'terminating', 'running'].includes(normalized) ? normalized : '';
-};
-
-export const isInstanceTransitioning = (status) => ['waiting', 'pending', 'terminating'].includes(status);
+import { isInstanceTransitioning, normalizeInstanceStatus } from '@/utils/instanceStatus';
 
 export const hasReachedTarget = (status, target) =>
   target === 'running' ? status === 'running' : status !== 'running' && !isInstanceTransitioning(status);

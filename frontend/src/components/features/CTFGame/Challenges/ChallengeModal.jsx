@@ -4,7 +4,7 @@ import MarkdownContent from '@/components/common/MarkdownContent';
 import { IconPaperclip } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { copyableAddress } from '@/utils/address';
-import { normalizeInstanceStatus } from '@/components/features/CTFGame/Challenges/models/challengeViewModel';
+import { normalizeInstanceStatus } from '@/utils/instanceStatus';
 import FlagForm from '@/components/features/CTFGame/Challenges/display/FlagForm';
 import Hints from '@/components/features/CTFGame/Challenges/display/Hints';
 import InstancePanel from '@/components/features/CTFGame/Challenges/display/InstancePanel';

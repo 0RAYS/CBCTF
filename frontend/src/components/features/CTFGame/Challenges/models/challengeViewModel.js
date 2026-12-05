@@ -1,9 +1,4 @@
-export const normalizeInstanceStatus = (status) => {
-  const normalized = typeof status === 'string' ? status.toLowerCase() : '';
-  return ['waiting', 'pending', 'terminating', 'running'].includes(normalized) ? normalized : '';
-};
-
-export const isInstanceTransitioning = (status) => ['waiting', 'pending', 'terminating'].includes(status);
+import { normalizeInstanceStatus } from '@/utils/instanceStatus';
 
 export const normalizeCategories = (categories) => (Array.isArray(categories) ? categories.filter(Boolean) : []);
 

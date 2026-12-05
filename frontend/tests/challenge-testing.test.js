@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {
-    createTestSession,
-    hasReachedTarget,
-    isInstanceTransitioning,
-    normalizeInstanceStatus,
-} from '@/components/features/Admin/challenges/testing/testSession.js';
+import { createTestSession, hasReachedTarget } from '@/components/features/Admin/challenges/testing/testSession.js';
+import { isInstanceTransitioning, normalizeInstanceStatus } from '@/utils/instanceStatus.js';
 import { POLL_TIMEOUT } from '@/config/workload.js';
 
 const response = (status, extra = {}) => ({

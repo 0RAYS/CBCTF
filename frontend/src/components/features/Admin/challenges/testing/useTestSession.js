@@ -2,11 +2,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 're
 import { useTranslation } from 'react-i18next';
 import { getTestChallengeStatus, startTestVictim, stopTestVictim } from '@/api/admin/challenge';
 import { toast } from '@/utils/toast';
-import {
-  createTestSession,
-  initialTestState,
-  normalizeInstanceStatus,
-} from '@/components/features/Admin/challenges/testing/testSession';
+import { createTestSession, initialTestState } from '@/components/features/Admin/challenges/testing/testSession';
+import { normalizeInstanceStatus } from '@/utils/instanceStatus';
 
 const api = { getTestChallengeStatus, startTestVictim, stopTestVictim };
 
