@@ -46,6 +46,52 @@ func (h *frpsSnapshotHook) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
 	}
 }
 
+type frpsPortHook struct{}
+
+func (*frpsPortHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (*frpsPortHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (*frpsPortHook) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if cmd.Name() == "eval" {
+			cmd.(*redis.Cmd).SetVal([]any{int64(10000), int64(1)})
+		}
+		return nil
+	}
+}
+
+func TestFrpsPortReservationFollowsTheCallerContext(t *testing.T) {
+	log.Init()
+	old := RDB
+	client := redis.NewClient(&redis.Options{})
+	RDB = client
+	t.Cleanup(func() { RDB = old; _ = client.Close() })
+	client.AddHook(&frpsPortHook{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, ret := LockFrpsPort(ctx, "host", []int32{10000}, "tcp"); ret.OK {
+		t.Fatal("a cancelled caller must stop the reservation")
+	}
+}
+
+func TestFrpsPortReleaseOutlivesTheCallerContext(t *testing.T) {
+	log.Init()
+	old := RDB
+	client := redis.NewClient(&redis.Options{})
+	RDB = client
+	t.Cleanup(func() { RDB = old; _ = client.Close() })
+	client.AddHook(&frpsPortHook{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if ret := UnlockFrpsPort(ctx, "host", 10000, "tcp"); !ret.OK {
+		t.Fatalf("a cancelled caller must not leave the port reserved: %+v", ret)
+	}
+}
+
 func TestFrpsStagingFailureKeepsExistingReservations(t *testing.T) {
 	old := RDB
 	client := redis.NewClient(&redis.Options{})

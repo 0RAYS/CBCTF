@@ -68,8 +68,8 @@ end
 return 0
 `
 
-func LockFrpsPort(host string, portRange []int32, protocol string) (int32, model.RetVal) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+func LockFrpsPort(ctx context.Context, host string, portRange []int32, protocol string) (int32, model.RetVal) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 
 	protocol = strings.ToLower(protocol)
@@ -103,8 +103,9 @@ func LockFrpsPort(host string, portRange []int32, protocol string) (int32, model
 	return int32(port), model.SuccessRetVal()
 }
 
-func UnlockFrpsPort(host string, port int32, protocol string) model.RetVal {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+func UnlockFrpsPort(ctx context.Context, host string, port int32, protocol string) model.RetVal {
+	// 释放不能跟着调用方的取消一起停，否则端口在比赛期间一直占着。
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
 
 	protocol = strings.ToLower(protocol)

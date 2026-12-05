@@ -629,7 +629,7 @@ func releaseVictimResources(ctx context.Context, victim model.Victim, batch *mod
 		batch.Success(victim.Spec.NetworkPlan.Name, "delete_vpc")
 		progress.Info("VPC %s: deleted", victim.Spec.NetworkPlan.Name)
 	}
-	released := releaseFrpsEndpoints(victim.ExposedEndpoints)
+	released := releaseFrpsEndpoints(ctx, victim.ExposedEndpoints)
 	for index, endpoint := range victim.ExposedEndpoints {
 		key := fmt.Sprintf("%s:%d/%s", endpoint.IP, endpoint.Port, endpoint.Protocol)
 		batch.Record(key, "release_frps_port", released[index])

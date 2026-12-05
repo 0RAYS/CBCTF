@@ -115,7 +115,7 @@ type frpSidecars struct {
 
 // buildFrpSidecars 生成 frpc 与 nginx 侧车。
 // targets 是经 frps 暴露的目标,侧车注入到别的 Pod 里时只能填 Pod 内的地址。
-func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars, model.RetVal) {
+func buildFrpSidecars(ctx context.Context, configName string, targets []model.Endpoint) (frpSidecars, model.RetVal) {
 	frps, ret := pickFrps()
 	if !ret.OK {
 		return frpSidecars{}, ret
@@ -129,9 +129,9 @@ func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars,
 	nginx := nginxConfig{}
 	endpoints := make(model.Endpoints, 0, len(targets))
 	for index, target := range targets {
-		exposedPort, ret := GetAvailableFrpsPort(frps.Host, portRange, target.Protocol)
+		exposedPort, ret := GetAvailableFrpsPort(ctx, frps.Host, portRange, target.Protocol)
 		if !ret.OK {
-			releaseFrpsEndpoints(endpoints)
+			releaseFrpsEndpoints(ctx, endpoints)
 			return frpSidecars{}, ret
 		}
 		// TCP 目标经 nginx 转发,frpc 的连接才能带上 proxy_protocol。
@@ -160,7 +160,7 @@ func buildFrpSidecars(configName string, targets []model.Endpoint) (frpSidecars,
 	}
 	frpcConfigData, err := frpc.String()
 	if err != nil {
-		releaseFrpsEndpoints(endpoints)
+		releaseFrpsEndpoints(ctx, endpoints)
 		return frpSidecars{}, model.FailRetVal(i18n.K8S.ConfigMap.CreateError, "ConfigMap", configName, err)
 	}
 	containers := []corev1.Container{{
@@ -230,7 +230,7 @@ func frpsPortRange(frps config.FrpsConfig) []int32 {
 
 func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetVal) {
 	podName := fmt.Sprintf("frpc-%d", victim.ID)
-	sidecars, ret := buildFrpSidecars(podName, victim.Endpoints)
+	sidecars, ret := buildFrpSidecars(ctx, podName, victim.Endpoints)
 	if !ret.OK {
 		return victim, ret
 	}
@@ -238,7 +238,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 	exposed := false
 	defer func() {
 		if !exposed {
-			releaseFrpsEndpoints(sidecars.Endpoints)
+			releaseFrpsEndpoints(ctx, sidecars.Endpoints)
 		}
 	}()
 	log.Logger.Debugf("Creating frpc resources: victim_id=%d endpoints=%d", victim.ID, len(sidecars.Endpoints))
@@ -297,10 +297,10 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 	return victim, model.SuccessRetVal()
 }
 
-func GetAvailableFrpsPort(host string, portRange []int32, protocol string) (int32, model.RetVal) {
+func GetAvailableFrpsPort(ctx context.Context, host string, portRange []int32, protocol string) (int32, model.RetVal) {
 	// The lock script already scans the whole range, so a failure means every
 	// port is taken and narrowing the range would not help.
-	port, ret := redis.LockFrpsPort(host, portRange, protocol)
+	port, ret := redis.LockFrpsPort(ctx, host, portRange, protocol)
 	if !ret.OK {
 		return 0, ret
 	}
@@ -308,10 +308,10 @@ func GetAvailableFrpsPort(host string, portRange []int32, protocol string) (int3
 }
 
 // releaseFrpsEndpoints 释放已经预留的 FRPS 端口,返回每个端口的释放结果。
-func releaseFrpsEndpoints(endpoints model.Endpoints) []model.RetVal {
+func releaseFrpsEndpoints(ctx context.Context, endpoints model.Endpoints) []model.RetVal {
 	results := make([]model.RetVal, 0, len(endpoints))
 	for _, endpoint := range endpoints {
-		ret := redis.UnlockFrpsPort(endpoint.IP, endpoint.Port, endpoint.Protocol)
+		ret := redis.UnlockFrpsPort(ctx, endpoint.IP, endpoint.Port, endpoint.Protocol)
 		if !ret.OK {
 			log.Logger.Warningf(
 				"Failed to release FRPS reservation: host=%s port=%d protocol=%s reason=%v",
