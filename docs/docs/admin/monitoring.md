@@ -123,7 +123,7 @@ gin:
 | `postgres_*_scan_total`、`postgres_*_blks_*_total` | 表的扫描次数与块命中/读取计数 |
 | `postgres_last_*_timestamp_seconds` | 表最近一次 vacuum / analyze 时间 |
 
-PostgreSQL 17 的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 和 `pg_stat_io`，指标名与语义不变。
+PostgreSQL 17 起的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 和 `pg_stat_io`，指标名与语义不变。
 
 ## PProf 诊断
 

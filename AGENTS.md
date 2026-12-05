@@ -123,7 +123,7 @@ The traps below cost debugging time once; they come back in the same shape.
 - Compose parsing uses `compose-go` with known extensions from `internal/model/spec.go` (`x-volumes`, `x-isvm`, `x-boot`, `x-cloudinit`, `x-peers`, `x-flag`, `x-mode`); preserve those names in challenge YAML examples. `x-peers` lives on a network and lists its peer networks.
 - Dynamic attachment generators must provide `sleep` and `unzip`, run `/root/run.sh <team_id> <base64_encoded_flags>`, and write `/root/mnt/attachments/{id}.zip`.
 - Flag raw forms are `static{...}`, `leet{...}`, and `uuid{}`; leet mutation is implemented in `internal/utils/flag.go`.
-- Platform runtime depends on PostgreSQL, Valkey, Kubernetes, Kube-OVN, Multus, and optionally KubeVirt/FRP; the Helm chart in `chart/` deploys app, PostgreSQL 17, and Valkey 9 through the upstream `valkey` chart at `https://valkey.io/valkey-helm/`.
+- Platform runtime depends on PostgreSQL, Valkey, Kubernetes, Kube-OVN, Multus, and optionally KubeVirt/FRP; the Helm chart in `chart/` deploys app, PostgreSQL 18, and Valkey 9 through the upstream `valkey` chart at `https://valkey.io/valkey-helm/`.
 
 ## Git
 
@@ -180,6 +180,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
 - The rendered `/app/config.yaml` is a Secret (`chart/templates/secret.yaml`), because it carries the database and Valkey passwords; `TestApplicationConfigurationIsASecret` pins the kind and the mount.
 - `chart/values.yaml` carries no `cbctf` key that the configuration does not render; `TestEveryPlatformValueReachesTheConfig` fails on one. The removed `cbctf.victim.timeout` makes the release that carries it a `MINOR` bump.
+- The bundled PostgreSQL image stays on `bitnami/postgresql:latest`, because Bitnami publishes no version tag for it; `chart/README.md` and the deploy guide tell the operator to back up the PVC or pin a digest before an upgrade. The docs and this file name the bundled major (18).
 - The release workflow runs from `main` only, shares one build cache scope per image, fails instead of publishing when the docs deployment cannot be read, and bounds every job with `timeout-minutes`.
 - `gopsutil` is imported through `github.com/shirou/gopsutil/v4`; `deps_test.go` fails on a requirement that carries a `+incompatible` version of major 2 or higher.
 - `internal/email` sends through `github.com/wneessen/go-mail`: opportunistic STARTTLS, implicit TLS on port 465, PLAIN auth only when an address is configured. `TestSendTestEmailViaSMTPDeliversTheMessage` pins the envelope, the credentials and the headers against a stub SMTP server.
@@ -198,7 +199,6 @@ Frontend:
 
 Engineering:
 
-- `chart/values.yaml`: `postgres.image.tag` is `latest`, so a chart upgrade can change the PostgreSQL major under an existing PVC; this file, `docs/docs/admin/monitoring.md` and the README badges name three different PostgreSQL versions.
 - `internal/middleware`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
 
 ### Follow-up Constraints

@@ -53,6 +53,8 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 共享 PVC、PostgreSQL PVC 和 Valkey PVC 默认带有保留策略，卸载不会删除其中数据，确认备份后再手动清理。
 
+内置 PostgreSQL 使用 `bitnami/postgresql:latest`，Bitnami 的免费镜像只发布 `latest` 与摘要标签。`latest` 跟随最新主版本，升级前请先备份 PVC；需要固定主版本时把 `postgres.image.tag` 指向摘要标签，或改用外部数据库。
+
 ## 常用 Values
 
 | 配置项                         | 说明                          | 示例                    |

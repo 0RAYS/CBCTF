@@ -79,10 +79,13 @@ metrics exporter and backups.
 | `postgres.global.imagePullSecrets` | Pull secrets for the bundled database Pod, because the subchart renders it |
 
 The bundled image is `bitnami/postgresql:latest`: Bitnami publishes only the
-`latest` tag for its freely available images. The application role is not a
-superuser, so `CREATE EXTENSION pg_trgm` is skipped with a warning unless the
-operator creates the extension with the `postgres` superuser whose password is in
-the rendered Secret.
+`latest` tag and digest tags for its freely available images. `latest` follows
+the newest major, so an upgrade can start a newer PostgreSQL major against an
+existing data directory; back up the PVC first, pin `postgres.image.tag` to a
+digest, or run an external database when the major has to stay fixed. The
+application role is not a superuser, so `CREATE EXTENSION pg_trgm` is skipped
+with a warning unless the operator creates the extension with the `postgres`
+superuser whose password is in the rendered Secret.
 
 A release that still ran the chart's own PostgreSQL StatefulSet cannot be upgraded
 in place: delete that StatefulSet and its claim `data-<release>-postgres-0`
