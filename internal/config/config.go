@@ -4,6 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -117,7 +118,7 @@ type Config struct {
 			Email      int `mapstructure:"email" json:"email"`
 			Webhook    int `mapstructure:"webhook" json:"webhook"`
 			Image      int `mapstructure:"image" json:"image"`
-		} `mapstructure:"queues" json:"queues"`
+		} `mapstructure:"concurrency" json:"concurrency"`
 	} `mapstructure:"asynq" json:"asynq"`
 	Registration struct {
 		Enabled      bool `mapstructure:"enabled" json:"enabled"`
@@ -131,22 +132,33 @@ var Env = &Config{}
 var defaultConf []byte
 
 func Init(path string) {
+	cfg, err := load(path)
+	if err != nil {
+		log.Logger.Fatalf("Failed to load config: %s", err)
+	}
+	Env = cfg
+	tidy()
+}
+
+// load 读取内置默认值，再合并 path 指向的配置文件；path 为空时只用默认值。
+func load(path string) (*Config, error) {
 	v := viper.New()
 	v.SetConfigType("yaml")
 	if err := v.ReadConfig(bytes.NewReader(defaultConf)); err != nil {
-		log.Logger.Fatalf("Failed to read default config: %s", err)
+		return nil, fmt.Errorf("read default config: %w", err)
 	}
 	if path != "" {
 		v.SetConfigFile(path)
 		var notFound viper.ConfigFileNotFoundError
 		if err := v.MergeInConfig(); err != nil && !errors.As(err, &notFound) {
-			log.Logger.Fatalf("Failed to read config: %s", err)
+			return nil, fmt.Errorf("read config %s: %w", path, err)
 		}
 	}
-	if err := v.Unmarshal(Env); err != nil {
-		log.Logger.Fatalf("error unmarshalling config: %s", err)
+	cfg := &Config{}
+	if err := v.Unmarshal(cfg); err != nil {
+		return nil, fmt.Errorf("unmarshal config: %w", err)
 	}
-	tidy()
+	return cfg, nil
 }
 
 func tidy() {

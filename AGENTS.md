@@ -174,7 +174,6 @@ Each one changes behavior or needs a decision, so none of them is part of a beha
 
 Backend:
 
-- `internal/config/config.go`: the Asynq concurrency block is tagged `mapstructure:"queues"` while every config source uses `asynq.concurrency`, so a file-configured deployment seeds zero concurrency and `internal/task/task.go` starts no queue server. The tag change is one line and changes runtime behavior.
 - `internal/service/challenge_template.go`: `applyServiceExtensions` never stores `x-cloudinit`, so the template `UserData` stays empty, the cloud-init flag bindings are registered but never injected, and `Template2Yaml` drops the block; `model.CloudInitConfig.DeepCopy` drops `SSHAuthorizedKeys`.
 - `internal/service/challenge_template.go`: `environment` entries without a value are nil pointers, and the two loops dereference them.
 - `internal/redis/rbac.go`: both msgpack errors are discarded, so a corrupt cache entry denies a permission the user holds.
@@ -219,7 +218,7 @@ Engineering:
 - `example/pods/pod/docker-compose.yaml`: declares `x-boot` and `x-cloudinit` on services with `x-isvm: false`.
 - `static/img` and `docs/docs/public/img` hold the same fifteen screenshots.
 - `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.
-- `internal/middleware`, `internal/config`, `internal/email`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
+- `internal/middleware`, `internal/email`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
 - The frontend pure modules `editor/composeNetworkValidation.js`, `editor/composeYamlHelpers.js`, `cheats/cheatFormat.js`, `victims/victimMode.js` and `workloads/runStatus.js` have no unit tests.
 - This file documents a missing config file as "written with mode 0600 and then exit"; `internal/config` only merges the embedded defaults.
 
