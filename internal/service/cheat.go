@@ -117,6 +117,37 @@ func shouldKeepUserGroup(userTeamMap map[uint]uint, userIDs []uint) bool {
 	return len(teamSet) > 1 || missingTeam
 }
 
+// scanSharedIPs 按 IP 顺序逐个处理共用它的主体，decide 返回 false 时整批停止。
+func scanSharedIPs[T any](tx *gorm.DB, byIP map[string][]T, decide func(batch *model.BatchResult, ip string, rows []T) bool) model.RetVal {
+	batch := model.NewBatch(len(byIP))
+	for _, ip := range slices.Sorted(maps.Keys(byIP)) {
+		if tx.Statement.Context.Err() != nil {
+			return batch.Result(tx.Statement.Context)
+		}
+		if !decide(batch, ip, byIP[ip]) {
+			return batch.Result(tx.Statement.Context)
+		}
+	}
+	return batch.Result(tx.Statement.Context)
+}
+
+// sharedIPCheat 组装一条共用 IP 的线索，两种扫描只在主体、描述与证据上不同。
+func sharedIPCheat(contest model.Contest, ip, modelName string, ids []uint, reason string, reasonType model.CheatReasonType, evidence model.CheatEvidence) model.Cheat {
+	return model.Cheat{
+		ContestID:  contest.ID,
+		Model:      map[string][]uint{modelName: ids},
+		IP:         ip,
+		Comment:    ip,
+		Reason:     reason,
+		ReasonType: reasonType,
+		Type:       model.SuspiciousType,
+		Checked:    false,
+		Time:       evidence.Metrics.FirstSeen,
+		Evidence:   evidence,
+		DedupKey:   ip,
+	}
+}
+
 func CheckWebReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 	start, end := contest.Start, contest.End()
 	rows, ret := db.InitRequestRepo(tx).ListSharedContestUserIPs(contest.ID, start, end)
@@ -147,60 +178,39 @@ func CheckWebReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 
 	teamRepo := db.InitTeamRepo(tx)
 	cheatRepo := db.InitCheatRepo(tx)
-	batch := model.NewBatch(len(byIP))
-	for _, ip := range ips {
-		if tx.Statement.Context.Err() != nil {
-			return batch.Result(tx.Statement.Context)
-		}
-		users := byIP[ip]
+	return scanSharedIPs(tx, byIP, func(batch *model.BatchResult, ip string, users []db.ContestSharedIPUser) bool {
 		if len(users) <= 1 {
 			batch.Skip(ip, "single_user")
-			continue
+			return true
 		}
 
 		userIDs := make([]uint, 0, len(users))
+		labels := make([]string, 0, len(users))
 		for _, user := range users {
 			userIDs = append(userIDs, user.UserID)
+			labels = append(labels, strconv.FormatUint(uint64(user.UserID), 10))
 		}
 		userTeams, ret := teamRepo.GetUserTeamMap(contest.ID, userIDs...)
 		if !ret.OK {
 			batch.Fail(ip, "read_team_membership", ret)
-			return batch.Result(tx.Statement.Context)
+			return false
 		}
 		if !shouldKeepUserGroup(userTeams, userIDs) {
 			batch.Skip(ip, "same_team")
-			continue
+			return true
 		}
 
 		evidence := buildSameWebIPEvidence(ip, users, userTeams, requests, submissions)
-		labels := make([]string, 0, len(userIDs))
-		for _, userID := range userIDs {
-			labels = append(labels, strconv.FormatUint(uint64(userID), 10))
-		}
 		subject := fmt.Sprintf("User %s (%d requests, %d submissions, min gap %s)",
 			strings.Join(labels, ","),
 			users[0].TotalRequests,
 			len(evidence.Web.Submissions),
 			formatGap(evidence.Metrics.MinGapSeconds),
 		)
-		cheat := model.Cheat{
-			ContestID:  contest.ID,
-			Model:      map[string][]uint{model.Name(model.User{}): userIDs},
-			IP:         ip,
-			Comment:    ip,
-			Reason:     fmt.Sprintf(string(model.ReqWebSameIPTmpl), subject),
-			ReasonType: model.ReasonTypeSameWebIPType,
-			Type:       model.SuspiciousType,
-			Checked:    false,
-			Time:       evidence.Metrics.FirstSeen,
-			Evidence:   evidence,
-			DedupKey:   ip,
-		}
-		if !recordCheat(batch, ip, cheatRepo, cheat, contest.ID, model.ReasonTypeSameWebIPType) {
-			return batch.Result(tx.Statement.Context)
-		}
-	}
-	return batch.Result(tx.Statement.Context)
+		cheat := sharedIPCheat(contest, ip, model.Name(model.User{}), userIDs,
+			fmt.Sprintf(string(model.ReqWebSameIPTmpl), subject), model.ReasonTypeSameWebIPType, evidence)
+		return recordCheat(batch, ip, cheatRepo, cheat, contest.ID, model.ReasonTypeSameWebIPType)
+	})
 }
 
 func CheckVictimReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
@@ -228,15 +238,10 @@ func CheckVictimReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 	}
 
 	cheatRepo := db.InitCheatRepo(tx)
-	batch := model.NewBatch(len(byIP))
-	for _, ip := range ips {
-		if tx.Statement.Context.Err() != nil {
-			return batch.Result(tx.Statement.Context)
-		}
-		teams := byIP[ip]
+	return scanSharedIPs(tx, byIP, func(batch *model.BatchResult, ip string, teams []db.TeamVictimIP) bool {
 		if len(teams) <= 1 {
 			batch.Skip(ip, "single_team")
-			continue
+			return true
 		}
 
 		evidence := buildSameVictimIPEvidence(ip, teams, accesses)
@@ -252,24 +257,10 @@ func CheckVictimReqIP(tx *gorm.DB, contest model.Contest) model.RetVal {
 			len(evidence.Victim.Victims),
 			formatGap(evidence.Metrics.MinGapSeconds),
 		)
-		cheat := model.Cheat{
-			ContestID:  contest.ID,
-			Model:      map[string][]uint{model.Name(model.Team{}): teamIDs},
-			IP:         ip,
-			Comment:    ip,
-			Reason:     fmt.Sprintf(string(model.ReqVictimSameIPTmpl), subject),
-			ReasonType: model.ReasonTypeSameVictimIPType,
-			Type:       model.SuspiciousType,
-			Checked:    false,
-			Time:       evidence.Metrics.FirstSeen,
-			Evidence:   evidence,
-			DedupKey:   ip,
-		}
-		if !recordCheat(batch, ip, cheatRepo, cheat, contest.ID, model.ReasonTypeSameVictimIPType) {
-			return batch.Result(tx.Statement.Context)
-		}
-	}
-	return batch.Result(tx.Statement.Context)
+		cheat := sharedIPCheat(contest, ip, model.Name(model.Team{}), teamIDs,
+			fmt.Sprintf(string(model.ReqVictimSameIPTmpl), subject), model.ReasonTypeSameVictimIPType, evidence)
+		return recordCheat(batch, ip, cheatRepo, cheat, contest.ID, model.ReasonTypeSameVictimIPType)
+	})
 }
 
 // wrongFlagGroup 是同一支队伍针对同一题目重复提交他人 flag 的聚合。

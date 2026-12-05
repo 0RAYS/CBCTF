@@ -170,6 +170,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - `asynq` turns a panic in a task handler into a task error, so a worker handler needs no `recover`; `pcapgo` under `WantMixedLinkType` always exposes the link type as `ci.AncillaryData[0]`.
 - Every declared message key is classified as a dependency failure or a domain error in `internal/i18n/dependency.go`; a new key without an entry fails `TestEveryMessageKeyIsClassified`.
 - `FlagBindingType` is enumerated once, by `FlagBindingType.Site` in `internal/model/spec.go`; the victim spec and the compose YAML restore switch on the site, and neither drops an unregistered type silently.
+- The two OAuth protocols share `dto.OauthProviderForm`/`dto.OauthProviderUpdate`, and the shared-IP cheat scans share `scanSharedIPs` and `sharedIPCheat`; a protocol-specific field stays in its own function.
 
 ### Known Issues
 
@@ -178,7 +179,6 @@ Each one changes behavior or needs a decision, so none of them is part of a beha
 Backend:
 
 - `internal/service/challenge_template.go`: `applyServiceExtensions` never stores `x-cloudinit`, so the template `UserData` stays empty, the cloud-init flag bindings are registered but never injected, and `Template2Yaml` drops the block; `model.CloudInitConfig.DeepCopy` drops `SSHAuthorizedKeys`.
-- `internal/service/cheat.go`, `internal/service/oauth.go`: `CheckWebReqIP`/`CheckVictimReqIP` and the four OAuth option literals are structural copies that already differ in details.
 
 Frontend:
 
