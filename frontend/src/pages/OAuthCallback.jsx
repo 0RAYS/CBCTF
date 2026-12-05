@@ -1,14 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { fetchAccessibleRoutes, fetchUserInfo } from '@/store/user';
-import { store } from '@/store';
-import { toast } from '@/utils/toast';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { Spinner } from '@/components/common';
-import { exchangeOauthCode } from '@/api/oauth';
+import useOAuthCallback from '@/components/features/Auth/useOAuthCallback';
 
 function StatusHeading({ children }) {
   return (
@@ -21,56 +15,8 @@ function StatusHeading({ children }) {
 }
 
 function OAuthCallback() {
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { t } = useTranslation();
-  const [searchParams] = useSearchParams();
-  const [status, setStatus] = useState('processing'); // 'processing' | 'success' | 'error'
-
-  const handleOAuthCallback = async () => {
-    try {
-      setStatus('processing');
-
-      const code = searchParams.get('code');
-      const error = searchParams.get('error');
-
-      if (error) {
-        throw new Error(t('oauth.callback.errorWithReason', { reason: error }));
-      }
-
-      if (!code) {
-        throw new Error(t('oauth.callback.tokenMissing'));
-      }
-
-      // 用一次性 code 换取真实 token（服务端写入 httpOnly cookie）
-      const res = await exchangeOauthCode(code);
-      if (res?.code !== 200) {
-        throw new Error(t('oauth.callback.tokenMissing'));
-      }
-
-      // 获取用户信息及可访问路由（需两者都完成才能正确判断权限）
-      await dispatch(fetchUserInfo());
-      await dispatch(fetchAccessibleRoutes());
-
-      setStatus('success');
-      toast.success({ description: t('oauth.callback.toast.success') });
-
-      // 跳转规则与 Login.jsx 保持一致
-      const { hasAdminAccess } = store.getState().user;
-      navigate(hasAdminAccess ? '/admin/dashboard' : '/games');
-    } catch (error) {
-      setStatus('error');
-      toast.danger({ description: error.message || t('oauth.callback.toast.failed') });
-
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
-    }
-  };
-
-  useEffect(() => {
-    handleOAuthCallback();
-  }, []);
+  const status = useOAuthCallback();
 
   const renderContent = () => {
     switch (status) {

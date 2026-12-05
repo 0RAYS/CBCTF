@@ -89,7 +89,14 @@ export function mountHook(render) {
       }
       const effects = host.effects.splice(0);
       for (const { index } of effects) host.slots[index]?.cleanup?.();
-      for (const { index, setup, deps } of effects) host.slots[index] = { deps, cleanup: setup() };
+      for (const { index, setup, deps } of effects) host.slots[index] = { deps, setup, cleanup: setup() };
+    },
+    // remount runs every cleanup and then every setup again, keeping the state and refs,
+    // the way StrictMode remounts an effect.
+    remount() {
+      const slots = host.slots.slice();
+      for (const slot of slots) slot?.cleanup?.();
+      for (const slot of slots) if (slot?.setup) slot.cleanup = slot.setup();
     },
     async flush() {
       // Drain async requests and batched state updates without advancing the fake clock.
