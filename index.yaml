@@ -2,6 +2,36 @@ apiVersion: v1
 entries:
   cbctf:
   - apiVersion: v2
+    appVersion: v0.6.1
+    created: "2026-12-05T12:42:28.085095106Z"
+    dependencies:
+    - condition: valkey.enabled
+      name: valkey
+      repository: https://valkey.io/valkey-helm/
+      version: 1.1.0
+    - alias: postgres
+      condition: postgres.enabled
+      name: postgresql
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 18.12.31
+    description: A Kubernetes-native CTF competition platform
+    digest: 70f68f32f62f6ad9fb414f6c93e1e69e24ad71d6d2020a22b4e451b73f8c115f
+    home: https://github.com/0RAYS/CBCTF
+    keywords:
+    - ctf
+    - cybersecurity
+    - competition
+    - 0RAYS
+    maintainers:
+    - name: JBNRZ
+    name: cbctf
+    sources:
+    - https://github.com/0RAYS/CBCTF
+    type: application
+    urls:
+    - https://github.com/0RAYS/CBCTF/releases/download/cbctf-0.6.1/cbctf-0.6.1.tgz
+    version: 0.6.1
+  - apiVersion: v2
     appVersion: v0.6.0
     created: "2026-12-05T12:20:27.109970031Z"
     dependencies:
@@ -421,4 +451,4 @@ entries:
     urls:
     - https://github.com/0RAYS/CBCTF/releases/download/cbctf-0.1.0/cbctf-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-05T12:20:27.110070623Z"
+generated: "2026-12-05T12:42:28.085188149Z"
