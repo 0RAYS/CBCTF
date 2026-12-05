@@ -40,7 +40,7 @@ func loadComposeProject(dockerCompose, prefix string) (*types.Project, model.Ret
 		model.XVolumesExtension:   []model.XVolume{},
 		model.XKubeVirtExtension:  false,
 		model.XBootExtension:      model.XBoot{},
-		model.XCloudInitExtension: model.XCloudInit{},
+		model.XCloudInitExtension: model.CloudInitConfig{},
 		model.XPeersExtension:     []string{},
 		model.XFlagExtension:      []model.XFlag{},
 		model.XModeExtension:      "",
@@ -159,6 +159,9 @@ func applyServiceExtensions(app types.ServiceConfig, containerTemplate *model.Ch
 		containerTemplate.Bootloader = boot.Bootloader
 		containerTemplate.SecureBoot = boot.SecureBoot
 	}
+	if cloudInit, ok := app.Extensions[model.XCloudInitExtension].(model.CloudInitConfig); ok {
+		containerTemplate.UserData = cloudInit
+	}
 	if kubeVirt, ok := app.Extensions[model.XKubeVirtExtension].(bool); ok {
 		containerTemplate.KubeVirt = kubeVirt
 	}
@@ -175,30 +178,21 @@ func applyServiceExtensions(app types.ServiceConfig, containerTemplate *model.Ch
 // collectServiceFlags 收集 service 里声明的 flag。
 func collectServiceFlags(app types.ServiceConfig, containerTemplate model.ChallengeContainerTemplate, podKey, containerKey string) []model.ChallengeFlag {
 	flags := make([]model.ChallengeFlag, 0)
-	if cloudInit, ok := app.Extensions[model.XCloudInitExtension].(model.XCloudInit); ok {
-		// cloud-init 只在虚拟机里执行,普通容器拿不到里面的文件,里面的 flag 不成立。
-		if containerTemplate.KubeVirt {
-			for _, writeFile := range cloudInit.WriteFiles {
-				for _, value := range extractFlagTemplates(writeFile.Content) {
-					flags = append(flags, model.NewChallengeFlag(0, value, model.FlagBinding{
-						PodKey:       podKey,
-						ContainerKey: containerKey,
-						Type:         model.CloudInitFileFlagBindingType,
-						Target:       writeFile.Path,
-					}))
-				}
+	// cloud-init 只在虚拟机里执行,普通容器拿不到里面的文件,里面的 flag 不成立。
+	if containerTemplate.KubeVirt {
+		for _, writeFile := range containerTemplate.UserData.WriteFiles {
+			for _, value := range extractFlagTemplates(writeFile.Content) {
+				flags = append(flags, model.NewChallengeFlag(0, value, model.FlagBinding{
+					PodKey:       podKey,
+					ContainerKey: containerKey,
+					Type:         model.CloudInitFileFlagBindingType,
+					Target:       writeFile.Path,
+				}))
 			}
 		}
-	}
-	if volumes, ok := app.Extensions[model.XVolumesExtension].([]model.XVolume); ok {
-		for _, volume := range volumes {
-			if volume.Path == "" {
-				continue
-			}
-			// 虚拟机没有卷挂载,里面的 flag 不成立。
-			if containerTemplate.KubeVirt {
-				continue
-			}
+	} else {
+		// 虚拟机没有卷挂载,里面的 flag 不成立。
+		for _, volume := range containerTemplate.VolumeMounts {
 			for _, value := range extractFlagTemplates(volume.Content) {
 				flags = append(flags, model.NewChallengeFlag(0, value, model.FlagBinding{
 					PodKey:       podKey,
