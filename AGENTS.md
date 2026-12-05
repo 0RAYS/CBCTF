@@ -40,8 +40,8 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 ## Config And Secrets
 
 - Default config is embedded from `internal/config/default.yaml`; `./CBCTF -c <path>` selects a config file.
-- If the config file is missing, startup writes defaults with mode `0600` and exits so the operator can edit and restart.
-- Environment overrides use Viper prefix `CBCTF_` with dots mapped to underscores, e.g. `CBCTF_GIN_PORT`.
+- A missing config file aborts startup; the file is merged over the embedded defaults, so it only carries the keys that differ.
+- Environment variables do not override config keys.
 - Do not commit local runtime material: root `config.yaml`, `admin.yaml`, `docker-compose.yaml`, `build.sh`, `data/`, `logs/`, `uploads/`, and `frontend/dist/*` are gitignored.
 - Root `AGENTS.md` applies to the whole repository; subdirectory `AGENTS.md` files apply only inside their directories.
 
@@ -220,7 +220,6 @@ Engineering:
 - `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.
 - `internal/middleware`, `internal/email`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
 - The frontend pure modules `editor/composeNetworkValidation.js`, `editor/composeYamlHelpers.js`, `cheats/cheatFormat.js`, `victims/victimMode.js` and `workloads/runStatus.js` have no unit tests.
-- This file documents a missing config file as "written with mode 0600 and then exit"; `internal/config` only merges the embedded defaults.
 
 ### Follow-up Constraints
 
