@@ -104,9 +104,11 @@ func buildChallengePodTemplate(app types.ServiceConfig, mode model.ChallengeMode
 	podKey := containerKey
 	environment := make(map[string]string)
 	for k, v := range app.Environment {
-		if !strings.HasPrefix(k, model.EnvFlagPrefix) {
-			environment[k] = *v
+		// compose 的 `- KEY` 形式没有值，容器里不设置这个变量。
+		if v == nil || strings.HasPrefix(k, model.EnvFlagPrefix) {
+			continue
 		}
+		environment[k] = *v
 	}
 	ports := buildServicePorts(app)
 	networks, ret := buildChallengeNetworks(app.Networks, networkDefinitions, mode == model.PodMode)
@@ -220,7 +222,7 @@ func collectServiceFlags(app types.ServiceConfig, containerTemplate model.Challe
 	// 虚拟机没有环境变量,里面的 flag 不成立。
 	if !containerTemplate.KubeVirt {
 		for k, v := range app.Environment {
-			if strings.HasPrefix(k, model.EnvFlagPrefix) {
+			if v != nil && strings.HasPrefix(k, model.EnvFlagPrefix) {
 				flags = append(flags, model.NewChallengeFlag(0, *v, model.FlagBinding{
 					PodKey:       podKey,
 					ContainerKey: containerKey,

@@ -47,6 +47,29 @@ services:
           content: uuid{}
 `
 
+const valuelessEnvCompose = `x-mode: pod
+services:
+  web:
+    image: nginx:latest
+    ports: ["80"]
+    environment:
+      - PLAIN
+      - FLAG_ENV
+`
+
+func TestValuelessEnvironmentEntriesAreSkipped(t *testing.T) {
+	template, flags, _, ret := buildChallengeTemplate(valuelessEnvCompose)
+	if !ret.OK {
+		t.Fatalf("compose load: %+v", ret)
+	}
+	if len(flags) != 0 {
+		t.Fatalf("a valueless environment entry is not a flag: %+v", flags)
+	}
+	if environment := template.Pods[0].Containers[0].Environment; len(environment) != 0 {
+		t.Fatalf("a valueless environment entry is not set: %+v", environment)
+	}
+}
+
 func bindingTypes(flags []model.ChallengeFlag) map[model.FlagBindingType]int {
 	types := make(map[model.FlagBindingType]int)
 	for _, flag := range flags {
