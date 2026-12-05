@@ -92,8 +92,9 @@ func TestSharedContestUserIPsTraceRequests(t *testing.T) {
 	if rows[0].IP != "8.8.8.8" || rows[0].TotalRequests != 4 || rows[0].TotalUsers != 2 {
 		t.Fatalf("wrong shared IP aggregate: %+v", rows[0])
 	}
-	if rows[0].MinGapSeconds != 3 {
-		t.Fatalf("expected a 3s gap between different users, got %+v", rows[0])
+	// The requests alternate between the two users, so the adjacent gaps are 3s, 7s and 2s.
+	if rows[0].MinGapSeconds != 2 || rows[0].MaxGapSeconds != 7 {
+		t.Fatalf("expected gaps of 2s and 7s between different users, got %+v", rows[0])
 	}
 	if !rows[0].FirstSeen.Equal(at) || !rows[0].LastSeen.Equal(at.Add(12*time.Second)) {
 		t.Fatalf("wrong observation window: %+v", rows[0])
