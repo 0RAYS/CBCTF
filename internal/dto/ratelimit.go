@@ -27,5 +27,5 @@ type ResetRouteRateLimitForm struct {
 type UpdateGlobalRouteRateLimitForm struct {
 	Limit     int64    `form:"limit" json:"limit" binding:"gte=0,lte=1000000"`
 	Window    int64    `form:"window" json:"window" binding:"gte=0,lte=86400"`
-	Whitelist []string `form:"whitelist" json:"whitelist" binding:"omitempty,dive,ip|cidr"`
+	ExemptIPs []string `form:"exempt_ips" json:"exempt_ips" binding:"omitempty,dive,ip|cidr"`
 }

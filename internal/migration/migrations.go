@@ -18,12 +18,13 @@ var migrations = []Migration{
 	{Version: "0.2.2", Name: "drop the flags the platform cannot deliver", Up: removeUndeliverableFlags},
 	{Version: "0.4.0", Name: "move the global rate limit into the route rate limits", Up: moveGlobalRateLimit},
 	{Version: "0.5.0", Name: "move the rate limit settings into the route management", Up: moveRateLimitSettings},
-	{Version: "0.6.0", Name: "rename the settings to the names that tell what they hold", Up: renameSettings},
+	{Version: "0.6.0", Name: "rename the stored settings and the rate limit column to semantic names", Up: renameToSemanticNames},
 }
 
-// renameSettings moves every renamed setting to its new key, so an upgraded
-// database keeps the values the operators configured.
-func renameSettings(tx *gorm.DB) error {
+// renameToSemanticNames moves every renamed setting to its new key and the
+// clients that skip every limit to the column the model declares, so an
+// upgraded database keeps the values the operators configured.
+func renameToSemanticNames(tx *gorm.DB) error {
 	for _, rename := range []struct{ from, to string }{
 		{"gin.log.whitelist", "gin.access_log.exclude_paths"},
 		{"gin.metrics.whitelist", "gin.metrics.allow_ips"},
@@ -48,7 +49,27 @@ func renameSettings(tx *gorm.DB) error {
 			return err
 		}
 	}
-	return nil
+	return renameRateLimitExemptIPs(tx)
+}
+
+// renameRateLimitExemptIPs moves the clients that skip every limit to the
+// column the model declares. AutoMigrate added the new column before the
+// migrations run, so the stored values are copied and the old column dropped.
+func renameRateLimitExemptIPs(tx *gorm.DB) error {
+	var exists bool
+	if err := tx.Raw(
+		"select exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = ? and column_name = ?)",
+		"route_rate_limits", "whitelist",
+	).Scan(&exists).Error; err != nil {
+		return err
+	}
+	if !exists {
+		return nil
+	}
+	if err := tx.Exec(`update "route_rate_limits" set "exempt_ips" = "whitelist"`).Error; err != nil {
+		return err
+	}
+	return DropColumn(tx, "route_rate_limits", "whitelist")
 }
 
 // moveRateLimitSettings hands the rate limit settings of the system settings
@@ -174,13 +195,13 @@ func moveRateLimitWhitelist(tx *gorm.DB) error {
 	err = tx.Where("method = ? AND path = ?", model.RateLimitGlobalMethod, model.RateLimitGlobalPath).First(&global).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		global = model.RouteRateLimitGlobalDefault
-		global.Whitelist = whitelist
+		global.ExemptIPs = whitelist
 		return tx.Create(&global).Error
 	}
 	if err != nil {
 		return err
 	}
-	global.Whitelist = whitelist
+	global.ExemptIPs = whitelist
 	return tx.Save(&global).Error
 }
 

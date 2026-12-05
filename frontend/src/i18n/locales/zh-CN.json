@@ -2591,7 +2591,7 @@
           "title": "全局频率限制",
           "hint": "统计所有路由的请求总量，按客户端 IP 计算。",
           "value": "当前限制",
-          "whitelist": "白名单"
+          "exemptIps": "豁免 IP"
         },
         "searchPlaceholder": "按方法或路径搜索",
         "empty": "没有路由",
@@ -2624,8 +2624,8 @@
           "windowHint": "时间窗内的请求一起计数。",
           "subjectLabel": "计数维度",
           "subjectHint": "自动模式下，需要登录的路由按用户计数，其余请求按 IP 计数。",
-          "whitelistLabel": "限流白名单",
-          "whitelistHint": "这些 IP 或网段的请求不受任何频率限制。",
+          "exemptIpsLabel": "限流豁免 IP",
+          "exemptIpsHint": "这些 IP 或网段的请求不受任何频率限制。",
           "warning": "频率限制过高会让洪泛请求进入平台，可能导致平台或集群不稳定；过低会误伤该路由的正常用户。"
         },
         "actions": {

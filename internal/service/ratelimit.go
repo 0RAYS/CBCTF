@@ -69,7 +69,7 @@ func routeLimitView(routeLimit model.RouteRateLimit) view.RouteRateLimitView {
 		Limit:      routeLimit.Limit,
 		Window:     routeLimit.Window,
 		Subject:    routeLimit.Subject,
-		Whitelist:  routeLimit.Whitelist,
+		ExemptIPs:  routeLimit.ExemptIPs,
 		Customized: true,
 	}
 	if model.IsGlobalRouteRateLimit(routeLimit.Method, routeLimit.Path) {
@@ -132,7 +132,7 @@ func SetGlobalRouteRateLimit(tx *gorm.DB, form dto.UpdateGlobalRouteRateLimitFor
 		Limit:     form.Limit,
 		Window:    time.Duration(form.Window) * time.Second,
 		Subject:   model.RateLimitSubjectIP,
-		Whitelist: form.Whitelist,
+		ExemptIPs: form.ExemptIPs,
 	})
 	if !ret.OK {
 		return view.RouteRateLimitView{}, ret

@@ -27,7 +27,7 @@ export default function AdminRouteLimits({
   const { t } = useTranslation();
   const start = (currentPage - 1) * pageSize;
   const rows = rateLimits.slice(start, start + pageSize);
-  const whitelist = globalLimit?.whitelist || [];
+  const exemptIps = globalLimit?.exempt_ips || [];
   const subjectLabels = {
     auto: t('admin.routes.subject.auto'),
     ip: t('admin.routes.subject.ip'),
@@ -87,10 +87,10 @@ export default function AdminRouteLimits({
                   ? `${globalLimit.limit > 0 ? globalLimit.limit : t('admin.routes.unlimited')} / ${formatWindow(globalLimit.window)}`
                   : '-'}
               </span>
-              {whitelist.length > 0 && (
+              {exemptIps.length > 0 && (
                 <>
-                  <span className="text-neutral-400 text-xs block mt-2">{t('admin.routes.global.whitelist')}</span>
-                  <span className="text-neutral-300 font-mono text-xs break-all">{whitelist.join(', ')}</span>
+                  <span className="text-neutral-400 text-xs block mt-2">{t('admin.routes.global.exemptIps')}</span>
+                  <span className="text-neutral-300 font-mono text-xs break-all">{exemptIps.join(', ')}</span>
                 </>
               )}
             </div>

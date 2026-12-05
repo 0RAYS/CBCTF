@@ -67,7 +67,7 @@ export default function RoutesManagement() {
           ? await updateGlobalRouteRateLimit({
               limit: form.limit,
               window: form.window,
-              whitelist: form.whitelist,
+              exempt_ips: form.exempt_ips,
             })
           : await updateRouteRateLimit({
               method: target.method,

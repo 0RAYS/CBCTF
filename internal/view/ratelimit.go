@@ -10,7 +10,7 @@ type RouteRateLimitView struct {
 	Limit          int64
 	Window         time.Duration
 	Subject        string
-	Whitelist      []string
+	ExemptIPs      []string
 	Customized     bool
 	DefaultLimit   int64
 	DefaultWindow  time.Duration

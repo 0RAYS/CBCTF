@@ -10,7 +10,7 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
     limit: String(rateLimit.limit ?? 0),
     window: String(rateLimit.window ?? 0),
     subject: rateLimit.subject || 'auto',
-    whitelist: rateLimit.whitelist || [],
+    exempt_ips: rateLimit.exempt_ips || [],
   });
   const change = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
 
@@ -19,7 +19,7 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
       limit: Math.max(0, Number(form.limit) || 0),
       window: Math.max(0, Number(form.window) || 0),
       subject: form.subject,
-      whitelist: form.whitelist.map((entry) => entry.trim()).filter(Boolean),
+      exempt_ips: form.exempt_ips.map((entry) => entry.trim()).filter(Boolean),
     });
   };
 
@@ -126,23 +126,23 @@ export default function RouteLimitDialog({ mode, rateLimit, onClose, onSubmit, o
         {mode === 'global' ? (
           <div className="space-y-2">
             <ConfigListField
-              label={t('admin.routes.form.whitelistLabel')}
-              items={form.whitelist}
-              onAdd={() => change('whitelist', [...form.whitelist, ''])}
+              label={t('admin.routes.form.exemptIpsLabel')}
+              items={form.exempt_ips}
+              onAdd={() => change('exempt_ips', [...form.exempt_ips, ''])}
               onUpdate={(index, value) =>
                 change(
-                  'whitelist',
-                  form.whitelist.map((entry, position) => (position === index ? value : entry))
+                  'exempt_ips',
+                  form.exempt_ips.map((entry, position) => (position === index ? value : entry))
                 )
               }
               onRemove={(index) =>
                 change(
-                  'whitelist',
-                  form.whitelist.filter((_, position) => position !== index)
+                  'exempt_ips',
+                  form.exempt_ips.filter((_, position) => position !== index)
                 )
               }
             />
-            <p className="text-sm text-neutral-400">{t('admin.routes.form.whitelistHint')}</p>
+            <p className="text-sm text-neutral-400">{t('admin.routes.form.exemptIpsHint')}</p>
           </div>
         ) : null}
 

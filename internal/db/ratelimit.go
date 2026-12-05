@@ -20,7 +20,7 @@ type UpdateRouteRateLimitOptions struct {
 	Limit     *int64
 	Window    *time.Duration
 	Subject   *string
-	Whitelist *[]string
+	ExemptIPs *[]string
 }
 
 func (u UpdateRouteRateLimitOptions) Convert2Map() map[string]any {
@@ -34,8 +34,8 @@ func (u UpdateRouteRateLimitOptions) Convert2Map() map[string]any {
 	if u.Subject != nil {
 		options["subject"] = *u.Subject
 	}
-	if u.Whitelist != nil {
-		options["whitelist"] = *u.Whitelist
+	if u.ExemptIPs != nil {
+		options["exempt_ips"] = *u.ExemptIPs
 	}
 	return options
 }
@@ -65,8 +65,8 @@ func (r *RouteRateLimitRepo) Upsert(routeLimit model.RouteRateLimit) (model.Rout
 			Window:  &routeLimit.Window,
 			Subject: &routeLimit.Subject,
 		}
-		if routeLimit.Whitelist != nil {
-			options.Whitelist = &routeLimit.Whitelist
+		if routeLimit.ExemptIPs != nil {
+			options.ExemptIPs = &routeLimit.ExemptIPs
 		}
 		if ret = r.Update(existing.ID, options); !ret.OK {
 			return model.RouteRateLimit{}, ret
@@ -76,8 +76,8 @@ func (r *RouteRateLimitRepo) Upsert(routeLimit model.RouteRateLimit) (model.Rout
 	if ret.Msg != i18n.Model.NotFound {
 		return model.RouteRateLimit{}, ret
 	}
-	if routeLimit.Whitelist == nil {
-		routeLimit.Whitelist = []string{}
+	if routeLimit.ExemptIPs == nil {
+		routeLimit.ExemptIPs = []string{}
 	}
 	return r.Create(routeLimit)
 }

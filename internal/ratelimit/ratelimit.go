@@ -28,7 +28,7 @@ var (
 	mu        sync.RWMutex
 	global    = ruleOf(model.RouteRateLimitGlobalDefault)
 	overrides = map[string]Rule{}
-	allowed   = newAllowlist(model.RouteRateLimitGlobalDefault.Whitelist)
+	allowed   = newAllowlist(model.RouteRateLimitGlobalDefault.ExemptIPs)
 )
 
 // Allowed reports whether the client skips the limits.
@@ -74,11 +74,11 @@ func Reload(tx *gorm.DB) model.RetVal {
 	}
 	next := make(map[string]Rule, len(stored))
 	nextGlobal := ruleOf(model.RouteRateLimitGlobalDefault)
-	nextAllowed := newAllowlist(model.RouteRateLimitGlobalDefault.Whitelist)
+	nextAllowed := newAllowlist(model.RouteRateLimitGlobalDefault.ExemptIPs)
 	for _, routeLimit := range stored {
 		if model.IsGlobalRouteRateLimit(routeLimit.Method, routeLimit.Path) {
 			nextGlobal = ruleOf(routeLimit)
-			nextAllowed = newAllowlist(routeLimit.Whitelist)
+			nextAllowed = newAllowlist(routeLimit.ExemptIPs)
 			continue
 		}
 		next[model.RouteKey(routeLimit.Method, routeLimit.Path)] = ruleOf(routeLimit)
