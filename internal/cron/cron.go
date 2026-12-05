@@ -93,9 +93,13 @@ func exec(name string, task func() model.RetVal) func() {
 // execute runs a task and records its outcome.
 func execute(name string, task func() model.RetVal) {
 	start := time.Now()
+	log.Logger.Debugf("Cron job %s is running", name)
 	result := task()
 	duration := time.Since(start).Seconds()
 	prometheus.RecordCronJob(name, duration, result.OK)
+	if result.OK && duration > time.Second.Seconds() {
+		log.Logger.Debugf("%s processing time: %s", name, time.Duration(duration*float64(time.Second)))
+	}
 	if !result.OK {
 		details, marshalErr := json.Marshal(result.Data)
 		if marshalErr != nil {
@@ -111,9 +115,6 @@ func execute(name string, task func() model.RetVal) {
 	}
 	if ret = db.InitCronJobRepo(db.CronDB).UpdateStatus(cronjob.ID, result.OK, now); !ret.OK {
 		log.Logger.Warningf("Failed to update cron last runtime %s: %v", name, ret)
-	}
-	if result.OK && duration > time.Second.Seconds() {
-		log.Logger.Debugf("%s processing time: %s", name, time.Duration(duration*float64(time.Second)))
 	}
 }
 
