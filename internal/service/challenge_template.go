@@ -56,7 +56,8 @@ func loadComposeProject(dockerCompose, prefix string) (*types.Project, model.Ret
 func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []model.ChallengeFlag, *model.RangeConfig, model.RetVal) {
 	prefix := utils.RandHexStr(10)
 	project, ret := loadComposeProject(dockerCompose, prefix)
-	if !ret.OK {
+	// 加载失败时 project 为 nil，解引用前显式判空。
+	if !ret.OK || project == nil {
 		return model.ChallengeTemplate{}, nil, nil, ret
 	}
 	mode, ret := challengeMode(project)

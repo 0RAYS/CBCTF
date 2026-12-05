@@ -29,7 +29,7 @@ func TestExampleComposesKeepVMExtensionsOnVMs(t *testing.T) {
 			t.Fatal(err)
 		}
 		project, ret := loadComposeProject(string(raw), "example")
-		if !ret.OK {
+		if !ret.OK || project == nil {
 			t.Fatalf("%s: %s", path, ret.Msg)
 		}
 		checked++
