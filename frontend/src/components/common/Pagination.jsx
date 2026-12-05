@@ -159,7 +159,7 @@ function Pagination({
     }
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       handleJumpToPage();
     }
@@ -211,7 +211,7 @@ function Pagination({
             max={total}
             value={jumpPage}
             onChange={(e) => setJumpPage(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyDown}
             aria-label={t('common.pagination.jumpToLabel', { defaultValue: 'Jump to page number' })}
             className="w-16 px-2 py-1 text-sm bg-neutral-800 border border-neutral-700 rounded text-neutral-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-geek-400/70"
             placeholder={t('common.pagination.pagePlaceholder')}
