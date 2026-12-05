@@ -107,7 +107,7 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 
 私有镜像仓库的拉取凭据不在后台配置：运行时 Pod 使用 Helm 写入的 ServiceAccount `{namespace}-runtime`，它带着 Chart 的 `imagePullSecrets`；平台读取仓库摘要时使用 Helm 写入的 `k8s.image_pull_secret`。
 
-预热、调度、缓存与回收机制见[工作负载调度](/deploy/workloads.md)。启用 FRP 时使用 ClusterIP，否则使用 NodePort。启用 FRP 但没有配置 FRPS 时，靶机按未启用 FRP 启动，系统配置不变，系统日志中会有一条警告。
+预热、调度、缓存与回收机制见[工作负载调度](/deploy/workloads.md)。启用 FRP 时使用 ClusterIP，否则使用 NodePort。启用 FRP 但没有配置 FRPS 时，靶机按未启用 FRP 启动，系统配置不变，系统日志中会有一条警告。FRPS 服务端的最小配置见 [example/frp/frps.toml](https://github.com/0RAYS/CBCTF/blob/main/example/frp/frps.toml)。
 
 ## Helm 与配置文件的关系
 
