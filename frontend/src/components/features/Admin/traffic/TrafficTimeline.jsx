@@ -1,7 +1,8 @@
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/common';
-import { clamp, formatBytes, formatDurationMs } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { clamp, formatDurationMs } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatBytes } from '@/utils/format';
 
 export default function TrafficTimeline({ timeline, windowInfo, setShift }) {
   const { t } = useTranslation();
@@ -29,7 +30,7 @@ export default function TrafficTimeline({ timeline, windowInfo, setShift }) {
                 <button
                   key={bucket.timestamp_ms}
                   type="button"
-                  title={`${t('admin.contests.trafficGraph.timeline.at', { value: formatDurationMs(bucket.timestamp_ms) })} / ${formatBytes(bucket.bytes)}`}
+                  title={`${t('admin.contests.trafficGraph.timeline.at', { value: formatDurationMs(bucket.timestamp_ms) })} / ${formatBytes(bucket.bytes, 1)}`}
                   onClick={() =>
                     setShift(Math.min(bucket.timestamp_ms, Math.max(0, windowInfo.total - windowInfo.duration)))
                   }
@@ -51,7 +52,7 @@ export default function TrafficTimeline({ timeline, windowInfo, setShift }) {
                 ? t('admin.contests.trafficGraph.timeline.at', { value: formatDurationMs(timeline[0].timestamp_ms) })
                 : '--'}
             </span>
-            <span>{formatBytes(peakTimeline)}</span>
+            <span>{formatBytes(peakTimeline, 1)}</span>
             <span>
               {timeline[timeline.length - 1]
                 ? t('admin.contests.trafficGraph.timeline.at', {

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { IconDownload } from '@tabler/icons-react';
 import { Button, Card, List, Pagination, Spinner } from '@/components/common';
-import { formatFileSize, TEAM_DETAIL_PAGE_SIZE } from '@/components/features/Admin/Contests/teams/teamDetailData.js';
+import { TEAM_DETAIL_PAGE_SIZE } from '@/components/features/Admin/Contests/teams/teamDetailData.js';
+import { formatBytes } from '@/utils/format';
 
 export default function WriteupsPanel({
   writeups = [],
@@ -25,7 +26,7 @@ export default function WriteupsPanel({
   }));
   const renderCell = (writeup, { key }) => {
     if (key === 'date') return new Date(writeup.date).toLocaleString(i18n.language);
-    if (key === 'size') return formatFileSize(writeup.size);
+    if (key === 'size') return formatBytes(writeup.size);
     if (key === 'hash')
       return (
         <span className="block max-w-xs truncate" title={writeup.hash}>

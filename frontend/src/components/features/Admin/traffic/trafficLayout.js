@@ -1,4 +1,5 @@
-import { clamp, edgeTone, formatBytes } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { clamp, edgeTone } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatBytes } from '@/utils/format';
 
 export const VIEWBOX_WIDTH = 1120;
 export const VIEWBOX_HEIGHT = 580;
@@ -275,7 +276,7 @@ export function resolveEdgeLabels(lines, positions, selectedEdgeId) {
     })
     .filter((line, index) => line.id === selectedEdgeId || index < 6);
   labelCandidates.forEach((line) => {
-    const text = formatBytes(line.bytes);
+    const text = formatBytes(line.bytes, 1);
     const width = clamp(text.length * 6.7 + 20, 56, 86);
     const candidates = [
       { x: line.labelBaseX - width / 2, y: line.labelBaseY - LABEL_HEIGHT / 2 },

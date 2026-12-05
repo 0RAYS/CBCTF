@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { Button } from '@/components/common';
-import { formatTimeLeft } from '@/components/features/CTFGame/Challenges/models/challengeViewModel';
+import { formatTimeLeft } from '@/utils/format';
 import { normalizeInstanceStatus } from '@/utils/instanceStatus';
 
 export default function InstancePanel({

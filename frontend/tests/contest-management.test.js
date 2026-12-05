@@ -20,9 +20,9 @@ import {
     containerStatus,
     filterTeamFlags,
     flagFilterOptions,
-    formatFileSize,
     TEAM_DETAIL_PAGE_SIZE,
 } from "@/components/features/Admin/Contests/teams/teamDetailData.js";
+import { formatBytes } from "@/utils/format.js";
 
 const contest = {
   name: "Contest",
@@ -301,7 +301,7 @@ test("traffic status keeps inclusive running boundaries and team page size", () 
   assert.equal(containerStatus(start, 60, now + 60000), "running");
   assert.equal(containerStatus(start, 60, now + 60001), "ended");
   assert.equal(TEAM_DETAIL_PAGE_SIZE, 20);
-  assert.equal(formatFileSize(0), "0 B");
-  assert.equal(formatFileSize(1024), "1.00 KB");
-  assert.equal(formatFileSize(1048576), "1.00 MB");
+  assert.equal(formatBytes(0), "0 B");
+  assert.equal(formatBytes(1024), "1.00 KB");
+  assert.equal(formatBytes(1048576), "1.00 MB");
 });

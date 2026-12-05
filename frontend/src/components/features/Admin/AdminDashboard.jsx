@@ -1,18 +1,12 @@
 import { motion } from 'motion/react';
 import { Card, StatCard } from '@/components/common';
 import { useTranslation } from 'react-i18next';
+import { formatBytes } from '@/utils/format';
 
 function AdminDashboard({ status, chartContent, extraContent }) {
   const { t } = useTranslation();
 
-  const formatBytes = (bytes) => {
-    if (!bytes && bytes !== 0) return t('common.notAvailable');
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
+  const formatTraffic = (bytes) => (bytes || bytes === 0 ? formatBytes(bytes) : t('common.notAvailable'));
 
   return (
     <div className="w-full mx-auto space-y-6">
@@ -49,9 +43,9 @@ function AdminDashboard({ status, chartContent, extraContent }) {
             title={t('admin.dashboard.cards.responseTime')}
             value={status?.duration ? `${status.duration} ms` : t('common.notAvailable')}
           />
-          <StatCard title={t('admin.dashboard.cards.downlink')} value={formatBytes(status?.sent)} />
-          <StatCard title={t('admin.dashboard.cards.uplink')} value={formatBytes(status?.recv)} />
-          <StatCard title={t('admin.dashboard.cards.totalTraffic')} value={formatBytes(status?.io)} />
+          <StatCard title={t('admin.dashboard.cards.downlink')} value={formatTraffic(status?.sent)} />
+          <StatCard title={t('admin.dashboard.cards.uplink')} value={formatTraffic(status?.recv)} />
+          <StatCard title={t('admin.dashboard.cards.totalTraffic')} value={formatTraffic(status?.io)} />
           <StatCard title={t('admin.dashboard.cards.cacheSize')} value={status?.cache ?? t('common.notAvailable')} />
         </div>
       </motion.div>

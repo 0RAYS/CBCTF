@@ -1,6 +1,6 @@
 import { IconActivity, IconArrowDownRight, IconArrowUpRight, IconRoute } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { formatBytes } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatBytes } from '@/utils/format';
 
 export default function TrafficSummary({ summary }) {
   const { t } = useTranslation();
@@ -10,19 +10,19 @@ export default function TrafficSummary({ summary }) {
         {
           icon: <IconActivity size={15} className="text-geek-400" />,
           label: t('admin.contests.trafficGraph.stats.totalTraffic'),
-          value: formatBytes(summary.total_bytes),
+          value: formatBytes(summary.total_bytes, 1),
           tone: 'text-geek-400',
         },
         {
           icon: <IconArrowDownRight size={15} className="text-neutral-300" />,
           label: t('admin.contests.trafficGraph.stats.ingress'),
-          value: formatBytes(summary.ingress_bytes),
+          value: formatBytes(summary.ingress_bytes, 1),
           tone: 'text-neutral-100',
         },
         {
           icon: <IconArrowUpRight size={15} className="text-neutral-300" />,
           label: t('admin.contests.trafficGraph.stats.egress'),
-          value: formatBytes(summary.egress_bytes),
+          value: formatBytes(summary.egress_bytes, 1),
           tone: 'text-neutral-100',
         },
         {

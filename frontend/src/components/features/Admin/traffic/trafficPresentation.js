@@ -1,16 +1,10 @@
+import { formatBytes } from '@/utils/format.js';
+
 export const DEFAULT_SLICE_MS = 1000;
 export const MIN_SLICE_MS = 1;
 export const INPUT_STEP_MS = 100;
 
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-
-export const formatBytes = (value) => {
-  const bytes = Number(value || 0);
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-};
 
 export const formatDurationMs = (value) => {
   const durationMs = Number(value || 0);
@@ -79,7 +73,7 @@ export const buildCompactNodeMeta = (node) => {
   const process = node.dominant_process || formatProcessLabel((node.processes || [])[0]);
   if (process) return ellipsis(process, 22);
   if (node.service) return ellipsis(node.ip || node.id, 22);
-  return `${formatBytes(node.bytes)} / ${node.connections || 0} conn`;
+  return `${formatBytes(node.bytes, 1)} / ${node.connections || 0} conn`;
 };
 
 export const sanitizeSlice = (value) => Math.max(MIN_SLICE_MS, Math.round(Number(value) || 0));

@@ -65,11 +65,3 @@ export function getContestOverview(contest, team, now) {
 export function areChallengesAvailable(contestStatus) {
   return contestStatus?.status !== undefined && contestStatus.status !== 'paused';
 }
-
-export function formatTimeLeft(seconds) {
-  seconds = Math.floor(seconds);
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  return [hours, minutes, secs].map((part) => part.toString().padStart(2, '0')).join(':');
-}

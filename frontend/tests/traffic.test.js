@@ -16,7 +16,6 @@ import {
     edgeTone,
     ellipsis,
     filterTraffic,
-    formatBytes,
     formatDurationMs,
     formatProcessLabel,
     resolveTrafficSelection,
@@ -24,6 +23,7 @@ import {
     sanitizeSlice,
 } from '@/components/features/Admin/traffic/trafficPresentation.js';
 import {createDemoTopology} from '@/components/features/Admin/traffic/trafficDemo.js';
+import { formatBytes } from '@/utils/format.js';
 
 test('byte formatting preserves units and precision', () => {
   for (const [input, expected] of [
@@ -35,7 +35,7 @@ test('byte formatting preserves units and precision', () => {
     [1024 ** 2, '1.0 MB'],
     [1024 ** 3, '1.0 GB'],
   ])
-    assert.equal(formatBytes(input), expected);
+    assert.equal(formatBytes(input, 1), expected);
 });
 
 test('duration formatting and slice inputs stay in milliseconds', () => {

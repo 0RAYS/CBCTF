@@ -19,12 +19,6 @@ export function filterTeamFlags(challenges, filters) {
   });
 }
 
-export function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
 export function containerStatus(startTime, duration, now = Date.now()) {
   const start = new Date(startTime).getTime();
   if (now < start) return 'upcoming';

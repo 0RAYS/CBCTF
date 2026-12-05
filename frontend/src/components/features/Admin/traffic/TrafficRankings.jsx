@@ -1,10 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/common';
-import {
-  formatBytes,
-  formatDurationMs,
-  formatProcessLabel,
-} from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatDurationMs, formatProcessLabel } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatBytes } from '@/utils/format';
 
 export default function TrafficRankings({ topology, playback }) {
   const { t, i18n } = useTranslation();
@@ -34,7 +31,7 @@ export default function TrafficRankings({ topology, playback }) {
                       </div>
                     </div>
                     <div className="ml-3 text-right font-mono">
-                      <div className="text-xs text-geek-400">{formatBytes(item.bytes)}</div>
+                      <div className="text-xs text-geek-400">{formatBytes(item.bytes, 1)}</div>
                       <div className="mt-1 text-xs text-neutral-400">{item.connections || 0} conn</div>
                     </div>
                   </div>
@@ -61,7 +58,7 @@ export default function TrafficRankings({ topology, playback }) {
                       </div>
                     </div>
                     <div className="ml-3 text-right font-mono">
-                      <div className="text-xs text-geek-400">{formatBytes(item.bytes)}</div>
+                      <div className="text-xs text-geek-400">{formatBytes(item.bytes, 1)}</div>
                       <div className="mt-1 text-xs text-neutral-400">{item.connections || 0} conn</div>
                     </div>
                   </div>

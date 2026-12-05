@@ -3,16 +3,11 @@ import { useState } from 'react';
 import { IconFileText, IconFileTypeDoc, IconFileTypeDocx, IconFileTypePdf } from '@tabler/icons-react';
 import { Card } from '@/components/common';
 import { useTranslation } from 'react-i18next';
+import { formatBytes } from '@/utils/format';
 
 function WriteupUpload({ onUploadWriteup, writeups = [] }) {
   const { t, i18n } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
-
-  const formatFileSize = (sizeInBytes) => {
-    if (sizeInBytes < 1024) return `${sizeInBytes} B`;
-    if (sizeInBytes < 1024 * 1024) return `${(sizeInBytes / 1024).toFixed(1)} KB`;
-    return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -102,7 +97,7 @@ function WriteupUpload({ onUploadWriteup, writeups = [] }) {
                     <div>
                       <div className="text-neutral-50 font-mono text-sm">{file.filename}</div>
                       <div className="text-neutral-400 text-xs flex space-x-3">
-                        <span>{formatFileSize(file.size)}</span>
+                        <span>{formatBytes(file.size, 1)}</span>
                         <span>•</span>
                         <span>{formatDate(file.date)}</span>
                       </div>

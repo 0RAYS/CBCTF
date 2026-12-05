@@ -3,9 +3,9 @@ import { Card, Chip } from '@/components/common';
 import {
   edgeChipClass,
   ellipsis,
-  formatBytes,
   formatProcessLabel,
 } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatBytes } from '@/utils/format';
 
 function ProcessList({ processes }) {
   const { t } = useTranslation();
@@ -20,7 +20,7 @@ function ProcessList({ processes }) {
             className="flex items-center justify-between gap-2 text-xs font-mono"
           >
             <span className="min-w-0 truncate text-neutral-100">{formatProcessLabel(process) || '--'}</span>
-            <span className="shrink-0 text-geek-400">{formatBytes(process.bytes)}</span>
+            <span className="shrink-0 text-geek-400">{formatBytes(process.bytes, 1)}</span>
           </div>
         ))}
       </div>
@@ -59,7 +59,7 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
               <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-mono">
                 <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
                   <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.edgeBytes')}</div>
-                  <div className="mt-1 text-geek-400">{formatBytes(selectedEdge.bytes)}</div>
+                  <div className="mt-1 text-geek-400">{formatBytes(selectedEdge.bytes, 1)}</div>
                 </div>
                 <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
                   <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.edgePackets')}</div>
@@ -102,7 +102,7 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
               <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-mono">
                 <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
                   <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.nodeTraffic')}</div>
-                  <div className="mt-1 text-geek-400">{formatBytes(selectedNode.bytes)}</div>
+                  <div className="mt-1 text-geek-400">{formatBytes(selectedNode.bytes, 1)}</div>
                 </div>
                 <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
                   <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.nodeConnections')}</div>

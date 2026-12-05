@@ -10,13 +10,7 @@ import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAcce
 import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 import { copyableAddress } from '@/utils/address';
 import { isInstanceTransitioning, normalizeInstanceStatus } from '@/utils/instanceStatus';
-
-const formatTimeLeft = (seconds) => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
-  return [hours, minutes, secs].map((value) => String(value).padStart(2, '0')).join(':');
-};
+import { formatTimeLeft } from '@/utils/format';
 
 export default function TestInstancePanel({ testStatus, loading, timeLeft, challengeId, start, stop }) {
   const { t } = useTranslation();

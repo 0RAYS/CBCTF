@@ -198,6 +198,7 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
   // toast or other runtime adapter, even via a barrel or a lazy import. Add new pure
   // helpers here after review. Loaders and effectful session controllers are not models.
   const pureModules = new Set([
+    'utils/format.js',
     'config/contest.js',
     'config/workload.js',
     'components/features/Admin/SystemConfig/configNormalizer.js',

@@ -5,6 +5,7 @@ import { Button, Pagination } from '@/components/common';
 import { List } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 import { CHECKBOX_INPUT_CLASS } from '@/components/common/Checkbox';
+import { formatBytes } from '@/utils/format';
 
 function AdminFiles({
   files = [],
@@ -36,14 +37,6 @@ function AdminFiles({
       icon: IconFileText,
     },
   ];
-
-  const formatSize = (bytes) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
 
   const getFileIcon = (type) => {
     const option = fileTypeOptions.find((opt) => opt.value === type);
@@ -146,7 +139,7 @@ function AdminFiles({
         return <span className="text-xs font-mono text-neutral-400 uppercase">{file.type}</span>;
 
       case 'size':
-        return <span className="text-xs font-mono text-neutral-400">{formatSize(file.size)}</span>;
+        return <span className="text-xs font-mono text-neutral-400">{formatBytes(file.size)}</span>;
 
       case 'uploaded':
         return (

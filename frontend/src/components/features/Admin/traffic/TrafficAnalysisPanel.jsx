@@ -9,7 +9,7 @@ import {
   filterAnalysisRows,
   victimOverlaps,
 } from '@/components/features/Admin/traffic/trafficAnalysisModel.js';
-import { formatBytes } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import { formatBytes } from '@/utils/format';
 
 const PREFIX = 'admin.contests.trafficGraph.analysis';
 const PAGE_SIZE = 20;
@@ -90,7 +90,7 @@ export default function TrafficAnalysisPanel({
       case 'sessions':
         return (
           <>
-            {formatBytes(row.bytes)} · {label('packets', { count: row.packets })} · SYN {row.syn} / RST {row.rst}
+            {formatBytes(row.bytes, 1)} · {label('packets', { count: row.packets })} · SYN {row.syn} / RST {row.rst}
           </>
         );
       case 'accesses':
@@ -145,7 +145,7 @@ export default function TrafficAnalysisPanel({
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-neutral-400">
             <span>{label(analysis.data.archived ? 'archived' : 'live')}</span>
             <span>
-              {label('packets', { count: report.packets })} · {formatBytes(report.bytes)}
+              {label('packets', { count: report.packets })} · {formatBytes(report.bytes, 1)}
             </span>
             {report.truncated ? <span className="text-amber-300">{label('truncated')}</span> : null}
           </div>
