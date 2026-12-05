@@ -20,6 +20,16 @@ import (
 	"CBCTF/internal/utils"
 )
 
+// fileInfo 读取上传文件的大小与内容哈希。
+func fileInfo(file *multipart.FileHeader) (int64, string, model.RetVal) {
+	size, hash, err := utils.GetFileInfoByHeader(file)
+	if err != nil {
+		log.Logger.Warningf("Failed to get file info: %s", err)
+		return 0, "", model.FailRetVal(i18n.Common.UnknownError, "File", file.Filename, err)
+	}
+	return size, hash, model.SuccessRetVal()
+}
+
 func SavePicture(tx *gorm.DB, modelName string, modelID uint, file *multipart.FileHeader) (model.File, model.RetVal) {
 	suffix := strings.ToLower(filepath.Ext(file.Filename))
 	switch suffix {
@@ -27,10 +37,9 @@ func SavePicture(tx *gorm.DB, modelName string, modelID uint, file *multipart.Fi
 	default:
 		return model.File{}, model.FailRetVal(i18n.Model.File.NotAllowed, "File", "suffix="+suffix, nil)
 	}
-	size, hash, err := utils.GetFileInfoByHeader(file)
-	if err != nil {
-		log.Logger.Warningf("Failed to get file info: %s", err)
-		return model.File{}, model.FailRetVal(i18n.Common.UnknownError, "File", file.Filename, err)
+	size, hash, ret := fileInfo(file)
+	if !ret.OK {
+		return model.File{}, ret
 	}
 	record, ret := db.InitFileRepo(tx).Create(model.File{
 		RandID:   utils.UUID(),
@@ -74,10 +83,9 @@ func SaveChallenge(tx *gorm.DB, challenge model.Challenge, file *multipart.FileH
 		fileRepo = db.InitFileRepo(tx)
 		suffix   = strings.ToLower(filepath.Ext(file.Filename))
 	)
-	size, hash, err := utils.GetFileInfoByHeader(file)
-	if err != nil {
-		log.Logger.Warningf("Failed to get file info: %s", err)
-		return model.File{}, model.FailRetVal(i18n.Common.UnknownError, "File", file.Filename, err)
+	size, hash, ret := fileInfo(file)
+	if !ret.OK {
+		return model.File{}, ret
 	}
 	record, ret := fileRepo.Get(db.GetOptions{
 		Conditions: map[string]any{"model": model.Name(challenge), "model_id": challenge.ID, "type": model.ChallengeFileType},
@@ -114,10 +122,9 @@ func SaveWriteup(tx *gorm.DB, contest model.Contest, team model.Team, file *mult
 	default:
 		return model.File{}, model.FailRetVal(i18n.Model.File.NotAllowed, "File", "suffix="+suffix, nil)
 	}
-	size, hash, err := utils.GetFileInfoByHeader(file)
-	if err != nil {
-		log.Logger.Warningf("Failed to get file info: %s", err)
-		return model.File{}, model.FailRetVal(i18n.Common.UnknownError, "File", file.Filename, err)
+	size, hash, ret := fileInfo(file)
+	if !ret.OK {
+		return model.File{}, ret
 	}
 	record, ret := db.InitFileRepo(tx).Create(model.File{
 		RandID:   utils.UUID(),

@@ -34,24 +34,11 @@ func ListRouteRateLimits(tx *gorm.DB, routes []gin.RouteInfo) (view.RouteRateLim
 	}
 	routeLimits := make([]view.RouteRateLimitView, 0, len(routes))
 	for _, route := range routes {
-		key := model.RouteKey(route.Method, route.Path)
-		routeRateLimitView := view.RouteRateLimitView{
-			Method:  route.Method,
-			Path:    route.Path,
-			Subject: model.RateLimitSubjectAuto,
+		if routeLimit, ok := overrides[model.RouteKey(route.Method, route.Path)]; ok {
+			routeLimits = append(routeLimits, routeLimitView(routeLimit))
+			continue
 		}
-		if defaultRouteLimit, ok := model.DefaultRouteRateLimit(key); ok {
-			routeRateLimitView.Limit = defaultRouteLimit.Limit
-			routeRateLimitView.Window = defaultRouteLimit.Window
-			routeRateLimitView.Subject = defaultRouteLimit.Subject
-			routeRateLimitView.DefaultLimit = defaultRouteLimit.Limit
-			routeRateLimitView.DefaultWindow = defaultRouteLimit.Window
-			routeRateLimitView.DefaultSubject = defaultRouteLimit.Subject
-		}
-		if routeLimit, ok := overrides[key]; ok {
-			routeRateLimitView = routeLimitView(routeLimit)
-		}
-		routeLimits = append(routeLimits, routeRateLimitView)
+		routeLimits = append(routeLimits, defaultRouteLimitView(route.Method, route.Path))
 	}
 	globalView := routeLimitView(global)
 	globalView.Customized = globalCustomized
@@ -59,6 +46,22 @@ func ListRouteRateLimits(tx *gorm.DB, routes []gin.RouteInfo) (view.RouteRateLim
 		Global:      globalView,
 		RouteLimits: routeLimits,
 	}, model.SuccessRetVal()
+}
+
+// defaultRouteLimitView builds the view of a route without a stored override.
+func defaultRouteLimitView(method, path string) view.RouteRateLimitView {
+	routeRateLimitView := view.RouteRateLimitView{
+		Method:  method,
+		Path:    path,
+		Subject: model.RateLimitSubjectAuto,
+	}
+	if routeLimitDefault, ok := model.DefaultRouteRateLimit(model.RouteKey(method, path)); ok {
+		routeRateLimitView.Limit = routeLimitDefault.Limit
+		routeRateLimitView.Window = routeLimitDefault.Window
+		routeRateLimitView.Subject = routeLimitDefault.Subject
+		fillRouteRateLimitDefaults(&routeRateLimitView, routeLimitDefault)
+	}
+	return routeRateLimitView
 }
 
 // routeLimitView builds the view of one stored rate limit.
@@ -73,17 +76,20 @@ func routeLimitView(routeLimit model.RouteRateLimit) view.RouteRateLimitView {
 		Customized: true,
 	}
 	if model.IsGlobalRouteRateLimit(routeLimit.Method, routeLimit.Path) {
-		routeRateLimitView.DefaultLimit = model.RouteRateLimitGlobalDefault.Limit
-		routeRateLimitView.DefaultWindow = model.RouteRateLimitGlobalDefault.Window
-		routeRateLimitView.DefaultSubject = model.RouteRateLimitGlobalDefault.Subject
+		fillRouteRateLimitDefaults(&routeRateLimitView, model.RouteRateLimitGlobalDefault)
 		return routeRateLimitView
 	}
 	if routeLimitDefault, ok := model.DefaultRouteRateLimit(model.RouteKey(routeLimit.Method, routeLimit.Path)); ok {
-		routeRateLimitView.DefaultLimit = routeLimitDefault.Limit
-		routeRateLimitView.DefaultWindow = routeLimitDefault.Window
-		routeRateLimitView.DefaultSubject = routeLimitDefault.Subject
+		fillRouteRateLimitDefaults(&routeRateLimitView, routeLimitDefault)
 	}
 	return routeRateLimitView
+}
+
+// fillRouteRateLimitDefaults records the default the code declares next to the effective limit.
+func fillRouteRateLimitDefaults(routeRateLimitView *view.RouteRateLimitView, routeLimitDefault model.RouteRateLimit) {
+	routeRateLimitView.DefaultLimit = routeLimitDefault.Limit
+	routeRateLimitView.DefaultWindow = routeLimitDefault.Window
+	routeRateLimitView.DefaultSubject = routeLimitDefault.Subject
 }
 
 // SetRouteRateLimit stores the rate limit of a route.
