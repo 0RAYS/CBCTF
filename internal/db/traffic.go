@@ -236,7 +236,7 @@ func (t *TrafficRepo) ListContestVictimAccesses(contestID uint, ips []string, st
 		FROM ranked r
 		LEFT JOIN challenges ON challenges.id = r.challenge_id AND challenges.deleted_at IS NULL
 		WHERE r.event_rank <= ?
-		ORDER BY r.src_ip ASC, r.observed_at ASC
+		ORDER BY r.ip_val ASC, r.observed_at ASC
 	`, contestID, start, end, ips, limit).Scan(&results)
 
 	target := fmt.Sprintf("contest_id=%d,ips=%d", contestID, len(ips))
