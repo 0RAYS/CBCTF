@@ -233,24 +233,24 @@ func buildVictimContainerSpec(template model.ChallengeContainerTemplate, flags [
 		} else if testMode {
 			value = testFlagValue(flag.Value)
 		}
-		switch flag.Binding.Type {
-		case model.EnvFlagBindingType:
+		switch flag.Binding.Type.Site() {
+		case model.FlagSiteEnvironment:
 			spec.Environment[flag.Binding.Target] = value
-		case model.FileFlagBindingType:
+		case model.FlagSiteVolumeFile:
 			for i := range spec.VolumeMounts {
 				volume := &spec.VolumeMounts[i]
 				if volume.Path == flag.Binding.Target {
 					volume.Content = strings.ReplaceAll(volume.Content, flag.Value, value)
 				}
 			}
-		case model.CloudInitFileFlagBindingType:
+		case model.FlagSiteCloudInitFile:
 			for i := range spec.UserData.WriteFiles {
 				file := &spec.UserData.WriteFiles[i]
 				if file.Path == flag.Binding.Target {
 					file.Content = strings.ReplaceAll(file.Content, flag.Value, value)
 				}
 			}
-		case model.DeclaredFlagBindingType:
+		case model.FlagSiteDeclared:
 			// 申明 flag 已经在环境里,平台不注入。
 		default:
 			return model.VictimContainerSpec{}, model.FailRetVal(i18n.Model.ChallengeFlag.InvalidType, "ChallengeFlag", "type="+string(flag.Binding.Type), nil)

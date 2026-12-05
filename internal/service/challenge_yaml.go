@@ -107,17 +107,21 @@ func composeService(pod model.ChallengePodTemplate, container model.ChallengeCon
 		if flag.Binding.PodKey != pod.Key || flag.Binding.ContainerKey != container.Key {
 			continue
 		}
-		switch flag.Binding.Type {
-		case model.EnvFlagBindingType:
+		switch flag.Binding.Type.Site() {
+		case model.FlagSiteEnvironment:
 			if service.Environment == nil {
 				service.Environment = make(map[string]*string)
 			}
 			service.Environment[flag.Binding.Target] = new(flag.Value)
-		case model.DeclaredFlagBindingType:
+		case model.FlagSiteDeclared:
 			declaredFlags = append(declaredFlags, model.XFlag{
 				Name:  flag.Binding.Target,
 				Value: flag.Value,
 			})
+		case model.FlagSiteVolumeFile, model.FlagSiteCloudInitFile:
+			// 卷与 cloud-init 的原文里保留着 flag 占位,flag 行不参与还原。
+		default:
+			log.Logger.Warningf("Flag %s has unknown binding type %q, left out of the compose YAML", flag.Binding.Target, flag.Binding.Type)
 		}
 	}
 	extensions := make(types.Extensions)

@@ -169,6 +169,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - Docs name the keys the chart renders (`cbctf.database.postgres.sslmode`, `cbctf.asynq.concurrency.*`, `{namespace}-runtime`).
 - `asynq` turns a panic in a task handler into a task error, so a worker handler needs no `recover`; `pcapgo` under `WantMixedLinkType` always exposes the link type as `ci.AncillaryData[0]`.
 - Every declared message key is classified as a dependency failure or a domain error in `internal/i18n/dependency.go`; a new key without an entry fails `TestEveryMessageKeyIsClassified`.
+- `FlagBindingType` is enumerated once, by `FlagBindingType.Site` in `internal/model/spec.go`; the victim spec and the compose YAML restore switch on the site, and neither drops an unregistered type silently.
 
 ### Known Issues
 
@@ -177,7 +178,6 @@ Each one changes behavior or needs a decision, so none of them is part of a beha
 Backend:
 
 - `internal/service/challenge_template.go`: `applyServiceExtensions` never stores `x-cloudinit`, so the template `UserData` stays empty, the cloud-init flag bindings are registered but never injected, and `Template2Yaml` drops the block; `model.CloudInitConfig.DeepCopy` drops `SSHAuthorizedKeys`.
-- `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.
 - `internal/service/cheat.go`, `internal/service/oauth.go`: `CheckWebReqIP`/`CheckVictimReqIP` and the four OAuth option literals are structural copies that already differ in details.
 
 Frontend:

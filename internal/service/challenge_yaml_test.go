@@ -1,6 +1,8 @@
 package service
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -128,6 +130,55 @@ func TestTemplate2YamlKeepsVirtualMachineVolumes(t *testing.T) {
 	}
 	if len(userData.SSHAuthorizedKeys) != 1 || len(userData.Users) != 1 {
 		t.Fatalf("virtual machine cloud-init user config lost: %+v", userData)
+	}
+}
+
+const declaredFlagCompose = `x-mode: pod
+services:
+  web:
+    image: nginx:latest
+    ports: ["80"]
+    environment:
+      - FLAG_ENV=uuid{}
+    x-flag:
+      - name: answer
+        value: "static{one}"
+    x-volumes:
+      - path: /flag
+        content: uuid{}
+`
+
+func flagBindings(flags []model.ChallengeFlag) []string {
+	bindings := make([]string, 0, len(flags))
+	for _, flag := range flags {
+		bindings = append(bindings, fmt.Sprintf("%s %s %s", flag.Binding.Type, flag.Binding.Target, flag.Value))
+	}
+	slices.Sort(bindings)
+	return bindings
+}
+
+// 每种绑定类型都要在 YAML 还原后原样回来。
+func TestTemplate2YamlRoundTripsEveryBindingType(t *testing.T) {
+	composes := map[string]string{
+		"environment, declared and volume": declaredFlagCompose,
+		"cloud-init":                       vmVolumeCompose,
+	}
+	for name, compose := range composes {
+		t.Run(name, func(t *testing.T) {
+			template, flags, rangeConfig, ret := buildChallengeTemplate(compose)
+			if !ret.OK {
+				t.Fatalf("compose load: %+v", ret)
+			}
+			yaml := Template2Yaml(template, flags, rangeConfig)
+
+			_, roundTripFlags, _, ret := buildChallengeTemplate(yaml)
+			if !ret.OK {
+				t.Fatalf("round trip load: %+v\n%s", ret, yaml)
+			}
+			if got, want := flagBindings(roundTripFlags), flagBindings(flags); !slices.Equal(got, want) {
+				t.Fatalf("bindings after round trip:\n%v\nwant:\n%v\n%s", got, want, yaml)
+			}
+		})
 	}
 }
 

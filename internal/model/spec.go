@@ -162,6 +162,32 @@ const (
 	DeclaredFlagBindingType      FlagBindingType = "declared"
 )
 
+// FlagBindingSite 说明一种绑定类型把 flag 值放在容器里的什么位置。
+type FlagBindingSite int
+
+const (
+	FlagSiteUnknown FlagBindingSite = iota
+	FlagSiteEnvironment
+	FlagSiteVolumeFile
+	FlagSiteCloudInitFile
+	FlagSiteDeclared
+)
+
+// Site 返回绑定类型的落点，未登记的类型是 FlagSiteUnknown。
+func (t FlagBindingType) Site() FlagBindingSite {
+	switch t {
+	case EnvFlagBindingType:
+		return FlagSiteEnvironment
+	case FileFlagBindingType:
+		return FlagSiteVolumeFile
+	case CloudInitFileFlagBindingType:
+		return FlagSiteCloudInitFile
+	case DeclaredFlagBindingType:
+		return FlagSiteDeclared
+	}
+	return FlagSiteUnknown
+}
+
 type FlagBinding struct {
 	PodKey       string          `json:"pod_key"`
 	ContainerKey string          `json:"container_key"`
