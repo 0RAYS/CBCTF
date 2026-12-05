@@ -134,7 +134,7 @@ The traps below cost debugging time once; they come back in the same shape.
 
 ## CI And Design
 
-- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: `go mod tidy -diff`, `go build ./...`, `go vet ./...`, `go test ./...`, the frontend `pnpm lint:check` / `pnpm test` / `pnpm build`, the docs `pnpm check` / `pnpm build`, and a chart job that runs `helm dependency build chart/`, `helm lint chart/`, `go test ./chart/...` and the Helm RBAC self-check. A change that breaks one of them does not merge.
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: `go mod tidy -diff`, `go build ./...`, `go vet ./...`, `go test ./...` against a PostgreSQL 18 service (`CBCTF_TEST_POSTGRES_DSN`), the frontend `pnpm lint:check` / `pnpm test` / `pnpm build`, the docs `pnpm check` / `pnpm build`, and a chart job that runs `helm dependency build chart/`, `helm lint chart/`, `go test ./chart/...` and the Helm RBAC self-check. A change that breaks one of them does not merge.
 - The docs workflow installs the pnpm version of `docs/package.json` (`package_json_file`), never a pinned major that contradicts `packageManager`.
 
 - The release workflow builds the images and nothing else does: it publishes `ghcr.io/0rays/cbctf:v<version>` and `ghcr.io/0rays/cbctf-generator:v<version>` and points both `latest` tags at the very same manifests. A push to `main` builds no image. The docs deployment is a separate `main` workflow scoped to `docs/**`.
@@ -185,6 +185,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The bundled PostgreSQL image stays on `bitnami/postgresql:latest`, because Bitnami publishes no version tag for it; `chart/README.md` and the deploy guide tell the operator to back up the PVC or pin a digest before an upgrade. The docs and this file name the bundled major (18).
 - `internal/middleware`, `internal/ratelimit` and `internal/log` have unit tests: the URI loaders with fake repositories, the contest and challenge guards, the token and rate-limit subject, the upload limit, recovery, CORS, the exempt-address allowlist and the log formatter. `internal/sys` is covered by a child process that `Restart` has to stop and, on Unix, by delivering each registered signal to the test process.
 - The release workflow runs from `main` only, shares one build cache scope per image, fails instead of publishing when the docs deployment cannot be read, and bounds every job with `timeout-minutes`.
+- The backend job of `ci.yml` runs a PostgreSQL 18 service and exports `CBCTF_TEST_POSTGRES_DSN`, so the database-backed tests of `internal/db` and `internal/migration` run on every push instead of skipping. `internal/db` initializes the logger in `TestMain`, so a failing query reports the error instead of panicking on a nil logger.
 - `gopsutil` is imported through `github.com/shirou/gopsutil/v4`; `deps_test.go` fails on a requirement that carries a `+incompatible` version of major 2 or higher.
 - `internal/email` sends through `github.com/wneessen/go-mail`: opportunistic STARTTLS, implicit TLS on port 465, PLAIN auth only when an address is configured. `TestSendTestEmailViaSMTPDeliversTheMessage` pins the envelope, the credentials and the headers against a stub SMTP server.
 - `motion` follows the stable `^15.0.1` line; the frontend lockfile pins no prerelease.
@@ -195,9 +196,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 
 Each one changes behavior or needs a decision, so none of them is part of a behavior-preserving cleanup. A fix ships as its own commit with a test.
 
-Engineering:
-
-- The database-backed tests of `internal/db` and `internal/migration` skip unless `CBCTF_TEST_POSTGRES_DSN` is set, and no environment provides it. A PostgreSQL service in CI has to run against a real database first, or the suite turns red on the first push.
+None.
 
 ### Follow-up Constraints
 

@@ -14,9 +14,24 @@ concurrency:
 
 jobs:
   # frontend/dist/.gitkeep keeps //go:embed dist/* compilable, so the backend
-  # check needs no Node toolchain.
+  # check needs no Node toolchain. The database-backed tests run against the
+  # PostgreSQL version the chart deploys.
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: cbctf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CBCTF_TEST_POSTGRES_DSN: postgres://postgres:cbctf@localhost:5432/postgres?sslmode=disable
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
