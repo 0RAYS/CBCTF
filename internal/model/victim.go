@@ -162,23 +162,34 @@ type NetAttachDef struct {
 }
 
 func (v VPC) Value() (driver.Value, error) {
-	v.Subnets = slices.DeleteFunc(v.Subnets, func(s *Subnet) bool {
-		cidr, err := netip.ParsePrefix(s.CIDRBlock)
-		if err != nil {
-			return true
+	subnets := make([]*Subnet, 0, len(v.Subnets))
+	for _, subnet := range v.Subnets {
+		if subnet == nil {
+			continue
 		}
-		if gateway, err := netip.ParseAddr(s.Gateway); err != nil || !cidr.Contains(gateway) {
-			return true
+		if valid, ok := validSubnet(*subnet); ok {
+			subnets = append(subnets, &valid)
 		}
-		s.ExcludeIps = slices.DeleteFunc(s.ExcludeIps, func(ip string) bool {
-			if i, err := netip.ParseAddr(ip); err != nil || !cidr.Contains(i) {
-				return true
-			}
-			return false
-		})
-		return false
-	})
+	}
+	v.Subnets = subnets
 	return json.Marshal(v)
+}
+
+// validSubnet 返回裁剪后的子网拷贝，落库前的裁剪不动调用方持有的声明。
+func validSubnet(subnet Subnet) (Subnet, bool) {
+	cidr, err := netip.ParsePrefix(subnet.CIDRBlock)
+	if err != nil {
+		return Subnet{}, false
+	}
+	gateway, err := netip.ParseAddr(subnet.Gateway)
+	if err != nil || !cidr.Contains(gateway) {
+		return Subnet{}, false
+	}
+	subnet.ExcludeIps = slices.DeleteFunc(slices.Clone(subnet.ExcludeIps), func(ip string) bool {
+		i, err := netip.ParseAddr(ip)
+		return err != nil || !cidr.Contains(i)
+	})
+	return subnet, true
 }
 
 func (v *VPC) Scan(value any) error {
@@ -198,7 +209,7 @@ type Endpoint struct {
 type Endpoints []Endpoint
 
 func (e Endpoints) Value() (driver.Value, error) {
-	return json.Marshal(slices.DeleteFunc(e, func(e Endpoint) bool {
+	return json.Marshal(slices.DeleteFunc(slices.Clone(e), func(e Endpoint) bool {
 		if strings.TrimSpace(e.IP) == "" {
 			return true
 		}
