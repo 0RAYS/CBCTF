@@ -180,7 +180,6 @@ Backend:
 - `internal/cron`: `cheat`, `prepull`, `team`, `image` and `scoreboard` have no deadline and check `db.CronDB.Statement.Context`, which is `context.Background()` and never cancels; `postgres.go` runs REINDEX unbounded while holding the advisory lock.
 - `internal/redis/frps.go`, `internal/k8s/frpc.go`: the port reservation ignores the caller's context.
 - `internal/router/file.go`, `internal/service/file.go`: the `files` row is created before the upload is written and the previous row is deleted first, so a failed upload leaves a dangling row or no row.
-- `internal/service/leaderboard.go`: the matrix response orders challenges by map iteration.
 - `internal/db/base.go`: `Create` looks up every unique field, including the embedded `id` whose value is always nil, so each insert spends one query on `WHERE id IS NULL`; `utils.GetFieldByJSONTag` does not descend into `BaseModel`.
 - `internal/model/batch.go`: `BatchDependencyFailed` classifies failures by i18n key strings.
 - `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.

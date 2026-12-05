@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"time"
@@ -250,11 +251,19 @@ func GetLeaderboardMatrixViews(tx *gorm.DB, contest model.Contest, limit, offset
 		}
 		globalMap[flag.Challenge.RandID]++
 	}
+	challengeIDs := make([]string, 0, len(globalMap))
+	for challengeID := range globalMap {
+		challengeIDs = append(challengeIDs, challengeID)
+	}
+	// 客户端按元素比对题目列，顺序不能跟着 map 遍历走。
+	slices.SortFunc(challengeIDs, func(a, b string) int {
+		return cmp.Compare(challengeMap[a].ID, challengeMap[b].ID)
+	})
 	teamMap := make(map[uint]map[string]int)
 	teamIDs := make([]uint, 0, len(teams))
 	for _, team := range teams {
 		teamMap[team.ID] = make(map[string]int)
-		for challengeID := range globalMap {
+		for _, challengeID := range challengeIDs {
 			teamMap[team.ID][challengeID] = 0
 		}
 		teamIDs = append(teamIDs, team.ID)
@@ -283,8 +292,9 @@ func GetLeaderboardMatrixViews(tx *gorm.DB, contest model.Contest, limit, offset
 	}
 	views := make([]view.LeaderboardMatrixTeamView, 0, len(teamIDs))
 	for _, team := range teams {
-		challenges := make([]view.LeaderboardChallengeSolveView, 0, len(teamMap[team.ID]))
-		for challengeRandID, solvedCount := range teamMap[team.ID] {
+		challenges := make([]view.LeaderboardChallengeSolveView, 0, len(challengeIDs))
+		for _, challengeRandID := range challengeIDs {
+			solvedCount := teamMap[team.ID][challengeRandID]
 			challenge := challengeMap[challengeRandID]
 			challenges = append(challenges, view.LeaderboardChallengeSolveView{
 				ID:       challengeRandID,
