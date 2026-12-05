@@ -32,6 +32,7 @@ gin:
     whitelist:
       - /metrics
       - /platform/*filepath
+      - /health
   metrics:
     whitelist:
       - 127.0.0.1

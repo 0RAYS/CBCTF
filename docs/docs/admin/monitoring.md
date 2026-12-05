@@ -171,6 +171,7 @@ gin:
     whitelist:
       - /metrics
       - /platform/*filepath
+      - /health
 ```
 
 ## 文件管理

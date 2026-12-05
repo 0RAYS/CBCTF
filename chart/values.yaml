@@ -122,6 +122,7 @@ cbctf:
         - "/metrics"
         - "/platform/*filepath"
         - "/admin/system/status"
+        - "/health"
     metrics:
       # IPs allowed to hit /metrics — include Prometheus pod CIDR or exact IPs
       whitelist:
