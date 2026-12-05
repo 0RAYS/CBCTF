@@ -16,49 +16,17 @@ type GeneratorRepo struct {
 }
 
 type UpdateGeneratorOptions struct {
-	Name        *string
-	Success     *int64
-	SuccessLast *time.Time
-	Failure     *int64
-	FailureLast *time.Time
-	Status      *string
+	Name   *string
+	Status *string
 }
 
 func (u UpdateGeneratorOptions) Convert2Map() map[string]any {
 	options := make(map[string]any)
 	if u.Name != nil {
-		options["name"] = u.Name
-	}
-	if u.Success != nil {
-		options["success"] = u.Success
-	}
-	if u.SuccessLast != nil {
-		options["success_last"] = u.SuccessLast
-	}
-	if u.Failure != nil {
-		options["failure"] = u.Failure
-	}
-	if u.FailureLast != nil {
-		options["failure_last"] = u.FailureLast
+		options["name"] = *u.Name
 	}
 	if u.Status != nil {
-		options["status"] = u.Status
-	}
-	return options
-}
-
-type DiffUpdateGeneratorOptions struct {
-	Success int64
-	Failure int64
-}
-
-func (d DiffUpdateGeneratorOptions) Convert2Expr() map[string]any {
-	options := make(map[string]any)
-	if d.Success != 0 {
-		options["success"] = gorm.Expr("success + ?", d.Success)
-	}
-	if d.Failure != 0 {
-		options["failure"] = gorm.Expr("failure + ?", d.Failure)
+		options["status"] = *u.Status
 	}
 	return options
 }

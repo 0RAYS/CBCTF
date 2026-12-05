@@ -37,10 +37,6 @@ type UpdateOptions interface {
 	Convert2Map() map[string]any
 }
 
-type DiffUpdateOptions interface {
-	Convert2Expr() map[string]any
-}
-
 func (b *BaseRepo[M]) IsUniqueKeyValue(id uint, key string, value any) (bool, model.RetVal) {
 	m, ret := b.GetByUniqueField(key, value)
 	if ret.OK {
@@ -357,17 +353,6 @@ func (b *BaseRepo[M]) Update(id uint, options UpdateOptions) model.RetVal {
 			continue
 		}
 		break
-	}
-	return model.SuccessRetVal()
-}
-
-func (b *BaseRepo[M]) DiffUpdate(id uint, options DiffUpdateOptions) model.RetVal {
-	target := fmt.Sprintf("id=%d", id)
-	data := options.Convert2Expr()
-	res := b.DB.Model(new(M)).Where("id = ?", id).Updates(data)
-	if res.Error != nil {
-		log.Logger.Warningf("Failed to update %s: %s (target=%s)", model.Name(*new(M)), res.Error, target)
-		return model.FailRetVal(i18n.Model.UpdateError, model.Name(*new(M)), target, res.Error)
 	}
 	return model.SuccessRetVal()
 }
