@@ -28,7 +28,7 @@ helm repo update
 
 **须使用自定义 values**
 
-Helm values 会渲染为容器内 `/app/config.yaml`。应用 Deployment 固定为单副本、`Recreate` 策略；ConfigMap 变化触发 Pod 替换，会有短暂中断，并非滚动更新。
+Helm values 会渲染为容器内 `/app/config.yaml`。应用 Deployment 固定为单副本、`Recreate` 策略；配置 Secret 变化触发 Pod 替换，会有短暂中断，并非滚动更新。
 
 ```bash
 helm show values cbctf/cbctf > values.yaml
@@ -42,13 +42,15 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.5.0
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.0
 helm uninstall cbctf -n cbctf
 ```
 
 Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变镜像；具体版本与回滚方式见[发布与版本](/deploy/release.md)。
 
 共享 PVC、PostgreSQL PVC 和 Valkey PVC 默认带有保留策略，卸载不会删除其中数据，确认备份后再手动清理。
+
+内置 PostgreSQL 使用 `bitnami/postgresql:latest`，Bitnami 的免费镜像只发布 `latest` 与摘要标签。`latest` 跟随最新主版本，升级前请先备份 PVC；需要固定主版本时把 `postgres.image.tag` 指向摘要标签，或改用外部数据库。
 
 ## 常用 Values
 
@@ -167,7 +169,7 @@ valkey:
     port: 6379
   password: replace-with-valkey-password
 cbctf:
-  gorm:
+  database:
     postgres:
       sslmode: true
 ```
@@ -189,7 +191,7 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 
 - 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
-- `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{release}-cbctf-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
+- `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{namespace}-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
 - `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限，不创建镜像仓库 Secret。该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 
