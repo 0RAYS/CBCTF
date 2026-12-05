@@ -109,6 +109,7 @@ The traps below cost debugging time once; they come back in the same shape.
 - Navigation/sidebar order is controlled by `_nav.json` and `_meta.json`, not filename prefixes.
 - The docs site follows the platform frontend: dark only, the neutral surface scale and the geek accent, with the theme tokens in `docs/styles/global.css`.
 - `docs/AGENTS.md` applies inside `docs/`; keep it in sync with root docs guidance if present.
+- A dependency version an install command or example pins in the docs or a README moves to the newest version whenever one is released, so the pages never keep advertising a version several releases behind.
 
 ## CTF/Kubernetes Domain Rules
 
