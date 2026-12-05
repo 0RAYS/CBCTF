@@ -18,16 +18,9 @@ import (
 
 // GenTestAttachment 不使用任务队列生成附件, 直接生成
 func GenTestAttachment(tx *gorm.DB, challenge model.Challenge) model.RetVal {
-	challengeFlags, _, ret := db.InitChallengeFlagRepo(tx).List(-1, -1, db.GetOptions{
-		Conditions: map[string]any{"challenge_id": challenge.ID},
-		Sort:       []string{"id ASC"},
-	})
+	flags, ret := sourceFlagValues(tx, challenge, 0)
 	if !ret.OK {
 		return ret
-	}
-	var flags []string
-	for _, flag := range challengeFlags {
-		flags = append(flags, flag.Value)
 	}
 	if info, err := os.Stat(challenge.AttachmentCachePath(0, flags)); err == nil && info.Size() > 0 {
 		return model.SuccessRetVal()
