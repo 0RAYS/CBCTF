@@ -41,7 +41,7 @@ function AnsiLog({
       ALLOWED_TAGS: ['div', 'span'],
       ALLOWED_ATTR: ['class', 'style', ...allowedAttr],
     });
-  }, [content, postProcess, allowedAttr]);
+  }, [content, isEmpty, postProcess, allowedAttr]);
 
   useEffect(() => {
     if (!scrollToBottom || loading || !innerRef.current) return;

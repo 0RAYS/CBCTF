@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from '@/utils/toast';
 import { getSystemLogs } from '@/api/admin/system';
 import { AnsiLog, Button } from '@/components/common';
@@ -17,7 +17,7 @@ function AdminLogs() {
   const [hasMore, setHasMore] = useState(true);
   const [failed, setFailed] = useState(false);
   const [level, setLevel] = useState('INFO');
-  const [loading, setLoading] = useState(true);
+  const [settled, setSettled] = useState(false);
   const pageSize = 100;
   const containerRef = useRef(null);
   const sentinelRef = useRef(null);
@@ -27,62 +27,83 @@ function AdminLogs() {
   const hasMoreRef = useRef(true);
   const scopeRef = useRef(null);
   const { lookup, close: closeIpLookup, dialogProps } = useIpLookup(level);
+  const loading = !settled;
+
+  const resetView = () => {
+    setFailed(false);
+    setHasMore(true);
+    setLogs([]);
+    setSettled(false);
+  };
+
+  // A new level starts the log view over before the render commits.
+  const [seenLevel, setSeenLevel] = useState(level);
+  if (seenLevel !== level) {
+    setSeenLevel(level);
+    resetView();
+  }
+
   const fetchLogs = useCallback(
-    async (nextPage) => {
+    (nextPage) => {
       const scope = scopeRef.current;
       if (!scope || scope.level !== level || scope.failed || loadingRef.current) return;
       loadingRef.current = true;
-      setLoading(true);
-      try {
-        const res = await getSystemLogs({ limit: pageSize, offset: (nextPage - 1) * pageSize, level });
-        if (scopeRef.current !== scope) return;
-        if (res.code === 200) {
-          const list = Array.isArray(res.data) ? res.data : [];
-          setLogs((prev) => (nextPage === 1 ? list : [...prev, ...list]));
-          pageRef.current = nextPage;
-          if (list.length < pageSize) {
-            hasMoreRef.current = false;
-            setHasMore(false);
+      return getSystemLogs({ limit: pageSize, offset: (nextPage - 1) * pageSize, level })
+        .then((res) => {
+          if (scopeRef.current !== scope) return;
+          if (res.code === 200) {
+            const list = Array.isArray(res.data) ? res.data : [];
+            setLogs((prev) => (nextPage === 1 ? list : [...prev, ...list]));
+            pageRef.current = nextPage;
+            if (list.length < pageSize) {
+              hasMoreRef.current = false;
+              setHasMore(false);
+            }
+          } else {
+            scope.failed = true;
+            setFailed(true);
           }
-        } else {
+        })
+        .catch((error) => {
+          if (scopeRef.current !== scope) return;
+          toast.danger({ description: error.message || t('admin.logs.toast.fetchFailed') });
           scope.failed = true;
           setFailed(true);
-        }
-      } catch (error) {
-        if (scopeRef.current !== scope) return;
-        toast.danger({ description: error.message || t('admin.logs.toast.fetchFailed') });
-        scope.failed = true;
-        setFailed(true);
-      } finally {
-        if (scopeRef.current === scope) {
-          loadingRef.current = false;
-          setLoading(false);
-        }
-      }
+        })
+        .finally(() => {
+          if (scopeRef.current === scope) {
+            loadingRef.current = false;
+            setSettled(true);
+          }
+        });
     },
     [level, t]
   );
 
-  const handleRefresh = () => {
+  const resetScope = () => {
     // Only an explicit refresh or level change resumes loading after a failed page.
     scopeRef.current = { level };
-    setFailed(false);
     closeIpLookup();
     hasMoreRef.current = true;
-    setHasMore(true);
-    setLogs([]);
     pageRef.current = 1;
     loadingRef.current = false;
     if (containerRef.current) containerRef.current.scrollTop = 0;
     fetchLogs(1);
   };
 
+  const handleRefresh = () => {
+    resetView();
+    resetScope();
+  };
+
   const handleLevelChange = (event) => {
     setLevel(event.target.value);
   };
 
+  const refreshLogs = useEffectEvent(() => resetScope());
+
   useLayoutEffect(() => {
-    handleRefresh();
+    refreshLogs();
     return () => {
       scopeRef.current = null;
     };

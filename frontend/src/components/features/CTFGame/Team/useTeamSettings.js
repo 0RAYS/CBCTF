@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteTeam, kickTeamMember, updateTeamCaptcha, updateTeamInfo, uploadTeamPicture } from '@/api/game/team';
 import { toast } from '@/utils/toast';
@@ -17,23 +17,29 @@ export default function useTeamSettings(contestId, navigate) {
     for (const key of Object.keys(patch)) scope.versions[key] = (scope.versions[key] || 0) + 1;
     setTeam((prev) => ({ ...prev, ...patch }));
   };
-  const refresh = async (scope, kind = 'team') => {
-    if (!scope.active) return false;
+  const refresh = (scope, kind = 'team') => {
+    if (!scope.active) return Promise.resolve(false);
     const request = (scope.requests[kind] || 0) + 1;
     scope.requests[kind] = request;
     const versions = { ...scope.versions };
-    const data = await loadTeamSettings(contestId, kind);
-    if (!scope.active || request !== scope.requests[kind] || !data) return false;
-    patchTeam(scope, unchangedTeamFields(data, versions, scope.versions));
-    return true;
+    return loadTeamSettings(contestId, kind).then((data) => {
+      if (!scope.active || request !== scope.requests[kind] || !data) return false;
+      patchTeam(scope, unchangedTeamFields(data, versions, scope.versions));
+      return true;
+    });
   };
+
+  const loadTeam = useEffectEvent((scope) => refresh(scope));
+  const notifyFetchFailed = useEffectEvent((error) => {
+    toast.danger({ title: t('game.team.toast.fetchFailed'), description: error.message });
+  });
 
   useEffect(() => {
     const scope = { active: true, requests: {}, versions: {} };
     scopeRef.current = scope;
-    refresh(scope)
+    loadTeam(scope)
       .catch((error) => {
-        if (scope.active) toast.danger({ title: t('game.team.toast.fetchFailed'), description: error.message });
+        if (scope.active) notifyFetchFailed(error);
       })
       .finally(() => {
         if (scope.active) setLoading(false);

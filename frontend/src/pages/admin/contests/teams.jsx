@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { toast } from '@/utils/toast';
 import AdminTeams from '@/components/features/Admin/Contests/teams/Teams';
@@ -65,7 +65,8 @@ function ContestTeamsManagement({ id }) {
 
   // 未匹配时说明这批结果还在加载
   const searchSignature = `${debouncedName}|${debouncedDesc}`;
-  const searchLoading = searchSignature !== resolvedSearchSignature;
+  const emptyQuery = !debouncedName.trim() && !debouncedDesc.trim();
+  const searchLoading = !emptyQuery && searchSignature !== resolvedSearchSignature;
   // 刷新不会清空表格
   const listLoading = loadedPage !== currentPage;
 
@@ -73,58 +74,52 @@ function ContestTeamsManagement({ id }) {
 
   const { openTeamDetail, renderTeamDetailDialog } = useTeamDetailDialog(parseInt(id));
 
-  useEffect(() => {
-    let cancelled = false;
-    if (!debouncedName.trim() && !debouncedDesc.trim()) {
+  // A new query or refresh owns the results it was made for, so it drops the
+  // previous failure before the render is committed.
+  const searchKey = `${searchSignature}:${revision}`;
+  const [seenSearchKey, setSeenSearchKey] = useState(searchKey);
+  if (seenSearchKey !== searchKey) {
+    setSeenSearchKey(searchKey);
+    setSearchError(null);
+    if (emptyQuery) {
       setSearchResults([]);
-      setSearchError(null);
       setResolvedSearchSignature(searchSignature);
-      return;
     }
-    const doSearch = async () => {
-      setSearchError(null);
-      try {
-        const params = { limit: 10, offset: 0 };
-        if (debouncedName.trim()) params.name = debouncedName.trim();
-        if (debouncedDesc.trim()) params.description = debouncedDesc.trim();
-        const response = await getContestTeams(parseInt(id, 10), params);
-        if (response.code !== 200) {
-          throw new Error(response.msg || t('admin.contests.teams.toast.searchFailed'));
-        }
-        if (!cancelled) {
-          setSearchResults(response.data.teams || []);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setSearchError(error);
-          toast.danger({ description: error.message || t('admin.contests.teams.toast.searchFailed') });
-          setSearchResults([]);
-        }
-      } finally {
-        if (!cancelled) setResolvedSearchSignature(searchSignature);
-      }
+  }
+
+  const notifySearchFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.contests.teams.toast.searchFailed') })
+  );
+  const notifyListFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.contests.teams.toast.fetchFailed') })
+  );
+
+  useEffect(() => {
+    if (emptyQuery) return undefined;
+    let cancelled = false;
+    const params = { limit: 10, offset: 0 };
+    if (debouncedName.trim()) params.name = debouncedName.trim();
+    if (debouncedDesc.trim()) params.description = debouncedDesc.trim();
+    const settle = () => {
+      if (!cancelled) setResolvedSearchSignature(searchSignature);
     };
-    doSearch();
+    getContestTeams(parseInt(id, 10), params)
+      .then((response) => {
+        if (response.code !== 200) throw new Error(response.msg);
+        if (!cancelled) setSearchResults(response.data.teams || []);
+        settle();
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setSearchError(error);
+        notifySearchFailed(error);
+        setSearchResults([]);
+        settle();
+      });
     return () => {
       cancelled = true;
     };
-  }, [id, debouncedName, debouncedDesc, revision]);
-
-  const fetchTeams = async () => {
-    const version = ++listRequest.current;
-    try {
-      const response = await getContestTeams(parseInt(id), { limit: pageSize, offset: (currentPage - 1) * pageSize });
-      if (version === listRequest.current && response.code === 200) {
-        setTeams(response.data.teams);
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      if (version === listRequest.current)
-        toast.danger({ description: error.message || t('admin.contests.teams.toast.fetchFailed') });
-    } finally {
-      if (version === listRequest.current) setLoadedPage(currentPage);
-    }
-  };
+  }, [id, debouncedName, debouncedDesc, revision, searchSignature, emptyQuery]);
 
   const fileInputRef = useRef(null);
   const [pictureUploadTeam, setPictureUploadTeam] = useState(null);
@@ -152,12 +147,28 @@ function ContestTeamsManagement({ id }) {
 
   useEffect(() => {
     if (!isSearchMode) {
-      fetchTeams();
+      const version = ++listRequest.current;
+      const settle = () => {
+        if (version === listRequest.current) setLoadedPage(currentPage);
+      };
+      getContestTeams(parseInt(id), { limit: pageSize, offset: (currentPage - 1) * pageSize })
+        .then((response) => {
+          if (version === listRequest.current && response.code === 200) {
+            setTeams(response.data.teams);
+            setTotalCount(response.data.count);
+          }
+          settle();
+        })
+        .catch((error) => {
+          if (version !== listRequest.current) return;
+          notifyListFailed(error);
+          settle();
+        });
     }
     return () => {
       listRequest.current += 1;
     };
-  }, [id, currentPage, isSearchMode, revision]);
+  }, [id, currentPage, isSearchMode, revision, pageSize]);
 
   const fetchTeamMembers = async (team) => {
     const version = ++memberRequest.current;

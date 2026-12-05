@@ -56,10 +56,8 @@ export default [
                     "endOfLine": "auto",
                 },
             ],
-            // 如果希望 React Hooks 更宽松, 可以禁用这两个规则
+            // 存量代码仍有条件式 Hook 调用, 规则只在 pnpm lint:check 中启用
             'react-hooks/rules-of-hooks': 'off',
-            'react-hooks/exhaustive-deps': 'off',
-            'react-hooks/set-state-in-effect': 'off',
 
             // 检查所有形参；仅允许保留回调参数位置所需的 _ 占位符。
             'no-unused-vars': ['error', { args: 'all', argsIgnorePattern: '^_$', caughtErrors: 'all' }],

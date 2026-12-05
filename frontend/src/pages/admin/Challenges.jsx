@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from '@/utils/toast';
 import { downloadBlobResponse } from '@/utils/fileDownload';
 import AdminChallenge from '@/components/features/Admin/AdminChallenge.jsx';
@@ -23,10 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { DEFAULT_CHALLENGE_CATEGORIES, mergeChallengeCategories } from '@/config/challenges';
 
 function ChallengesManagement() {
-  const [challenges, setChallenges] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [categories, setCategories] = useState([]);
@@ -57,22 +54,36 @@ function ChallengesManagement() {
 
   // 搜索结果对应的查询签名，未匹配时说明这批结果还在加载
   const searchSignature = `${debouncedName}|${debouncedDesc}|${debouncedContest}|${selectedType}|${selectedCategory}`;
-  const searchLoading = searchSignature !== resolvedSearchSignature;
+  const hasQuery = !!(debouncedName.trim() || debouncedDesc.trim() || debouncedContest.trim());
+  // 清空查询后旧结果不再属于任何请求，渲染阶段就丢弃
+  if (!hasQuery && resolvedSearchSignature !== '') {
+    setSearchResults([]);
+    setResolvedSearchSignature('');
+  }
+  const searchLoading = hasQuery && searchSignature !== resolvedSearchSignature;
 
   const isSearchMode = !!(nameQuery.trim() || descQuery.trim() || contestQuery.trim());
 
+  // The rows carry the request they belong to, so a newer request reads as
+  // loading without a state update of its own.
+  const listKey = `${currentPage}|${selectedType}|${selectedCategory}|${isSearchMode}`;
+  const [listResult, setListResult] = useState({ key: null, challenges: [], count: 0 });
+  const challenges = listResult.challenges;
+  const totalCount = listResult.count;
+  const loading = listResult.key !== listKey;
+
   const contestParams = () => (debouncedContest.trim() ? { contest_name: debouncedContest.trim() } : {});
+  const resolveContestParams = useEffectEvent(contestParams);
+  const notifySearchFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.challenge.toast.searchFailed') })
+  );
 
   useEffect(() => {
+    if (!hasQuery) return;
     let cancelled = false;
-    if (!debouncedName.trim() && !debouncedDesc.trim() && !debouncedContest.trim()) {
-      setSearchResults([]);
-      setResolvedSearchSignature(searchSignature);
-      return;
-    }
     const doSearch = async () => {
       try {
-        const params = { limit: 10, offset: 0, ...contestParams() };
+        const params = { limit: 10, offset: 0, ...resolveContestParams() };
         if (debouncedName.trim()) params.name = debouncedName.trim();
         if (debouncedDesc.trim()) params.description = debouncedDesc.trim();
         if (selectedType !== 'all') params.type = selectedType;
@@ -83,9 +94,7 @@ function ChallengesManagement() {
         }
       } catch (error) {
         if (!cancelled) {
-          toast.danger({
-            description: error.message || t('admin.challenge.toast.searchFailed'),
-          });
+          notifySearchFailed(error);
           setSearchResults([]);
         }
       } finally {
@@ -96,69 +105,72 @@ function ChallengesManagement() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedName, debouncedDesc, debouncedContest, selectedType, selectedCategory]);
+  }, [debouncedName, debouncedDesc, debouncedContest, selectedType, selectedCategory, searchSignature, hasQuery]);
 
-  const fetchCategories = async () => {
-    try {
-      const response = await getChallengeCategories(contestParams());
-      if (response.code === 200) {
-        setCategories(mergeChallengeCategories(response.data));
-      } else {
+  const fetchCategories = useEffectEvent(() =>
+    getChallengeCategories(contestParams())
+      .then((response) => {
+        if (response.code === 200) {
+          setCategories(mergeChallengeCategories(response.data));
+        } else {
+          setCategories(DEFAULT_CHALLENGE_CATEGORIES);
+        }
+      })
+      .catch((error) => {
+        toast.danger({
+          description: error.message || t('admin.challenge.toast.fetchCategoriesFailed'),
+        });
         setCategories(DEFAULT_CHALLENGE_CATEGORIES);
-      }
-    } catch (error) {
-      toast.danger({
-        description: error.message || t('admin.challenge.toast.fetchCategoriesFailed'),
-      });
-      setCategories(DEFAULT_CHALLENGE_CATEGORIES);
-    }
-  };
+      })
+  );
 
-  const fetchChallenges = async () => {
+  const fetchChallenges = () => {
     const request = listScope.begin();
-    setLoading(true);
-    try {
-      const params = {
-        limit: pageSize,
-        offset: (currentPage - 1) * pageSize,
-      };
+    const params = {
+      limit: pageSize,
+      offset: (currentPage - 1) * pageSize,
+    };
 
-      if (selectedType !== 'all') {
-        params.type = selectedType;
-      }
-
-      if (selectedCategory !== 'all') {
-        params.category = selectedCategory;
-      }
-
-      const response = await getChallengeList(params);
-      if (!listScope.isCurrent(request)) return;
-      if (response.code === 200) {
-        setInitDockerCompose(
-          response.data.challenges.map((challenge) => {
-            return { id: challenge.id, value: challenge.docker_compose };
-          })
-        );
-        setChallenges(response.data.challenges);
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      if (!listScope.isCurrent(request)) return;
-      toast.danger({
-        description: error.message || t('admin.challenge.toast.fetchListFailed'),
-      });
-    } finally {
-      if (listScope.isCurrent(request)) setLoading(false);
+    if (selectedType !== 'all') {
+      params.type = selectedType;
     }
+
+    if (selectedCategory !== 'all') {
+      params.category = selectedCategory;
+    }
+
+    return getChallengeList(params)
+      .then((response) => {
+        if (!listScope.isCurrent(request)) return;
+        if (response.code === 200) {
+          setInitDockerCompose(
+            response.data.challenges.map((challenge) => {
+              return { id: challenge.id, value: challenge.docker_compose };
+            })
+          );
+          setListResult({ key: listKey, challenges: response.data.challenges, count: response.data.count });
+        }
+      })
+      .catch((error) => {
+        if (!listScope.isCurrent(request)) return;
+        toast.danger({
+          description: error.message || t('admin.challenge.toast.fetchListFailed'),
+        });
+      })
+      .finally(() => {
+        if (listScope.isCurrent(request)) setListResult((previous) => ({ ...previous, key: listKey }));
+      });
   };
 
   useEffect(() => {
     fetchCategories();
   }, [debouncedContest, selectedType]);
 
+  const loadChallenges = useEffectEvent(() => fetchChallenges());
+
   useEffect(() => {
     if (!isSearchMode) {
-      fetchChallenges();
+      loadChallenges();
     }
   }, [currentPage, selectedType, selectedCategory, isSearchMode]);
 
@@ -226,6 +238,7 @@ function ChallengesManagement() {
           description: t('admin.challenge.toast.copySuccess'),
         });
         setCopyTarget(null);
+        setListResult((previous) => ({ ...previous, key: null }));
         await fetchChallenges();
       }
     } catch (error) {
@@ -273,6 +286,7 @@ function ChallengesManagement() {
         toast.success({
           description: t('admin.challenge.toast.uploadSuccess'),
         });
+        setListResult((previous) => ({ ...previous, key: null }));
         await fetchChallenges();
       }
     } catch (error) {
@@ -351,6 +365,7 @@ function ChallengesManagement() {
         });
         setIsModalOpen(false);
         if (mode === 'edit') setFlagVersion((previous) => previous + 1);
+        setListResult((previous) => ({ ...previous, key: null }));
         await fetchChallenges();
       }
     } catch (error) {

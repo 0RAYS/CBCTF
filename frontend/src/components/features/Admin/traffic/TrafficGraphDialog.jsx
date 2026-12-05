@@ -44,15 +44,20 @@ export default function TrafficGraphDialog({ isOpen, onClose, container, contest
   const [selectedNodeId, setSelectedNodeId] = useState('');
   const [selectedFlow, setSelectedFlow] = useState(null);
 
-  useEffect(() => {
+  // A new scope drops the protocol filter and a new selection version drops the selection before the render is committed.
+  const filterScope = `${isOpen}:${scopeKey}`;
+  const [seenFilterScope, setSeenFilterScope] = useState(filterScope);
+  if (seenFilterScope !== filterScope) {
+    setSeenFilterScope(filterScope);
     if (isOpen) setProtocolFilter(new Set());
-  }, [isOpen, scopeKey]);
-
-  useEffect(() => {
+  }
+  const [seenSelectionVersion, setSeenSelectionVersion] = useState(selectionVersion);
+  if (seenSelectionVersion !== selectionVersion) {
+    setSeenSelectionVersion(selectionVersion);
     setSelectedEdgeId('');
     setSelectedNodeId('');
     setSelectedFlow(null);
-  }, [selectionVersion]);
+  }
 
   // Custom fetchers may be inline callbacks; read the latest without making their identity a request trigger.
   const fetchFrame = useEffectEvent(() => {
@@ -63,7 +68,7 @@ export default function TrafficGraphDialog({ isOpen, onClose, container, contest
     if (!isOpen || !container?.id) return;
     fetchFrame();
     return () => invalidateFrame();
-  }, [isOpen, scopeKey, shift, slice]);
+  }, [isOpen, scopeKey, shift, slice, container?.id]);
 
   const graph = useMemo(
     () => filterTraffic(topology, universeNodes, protocolFilter),

@@ -17,6 +17,18 @@ export default function useTrafficSession({ isOpen, container, contestId, teamId
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [fetchError, setFetchError] = useState(false);
 
+  // A new scope drops the frame of the previous one before the render is committed.
+  const sessionScope = `${isOpen}:${scopeKey}`;
+  const [seenScope, setSeenScope] = useState(sessionScope);
+  if (seenScope !== sessionScope) {
+    setSeenScope(sessionScope);
+    setTopology(null);
+    setUniverseNodes(null);
+    setIsFetching(false);
+    setFetchError(false);
+    setSelectionVersion((current) => current + 1);
+  }
+
   useLayoutEffect(() => {
     const scope = {
       active: isOpen,
@@ -24,11 +36,6 @@ export default function useTrafficSession({ isOpen, container, contestId, teamId
       universeFetched: false,
     };
     scopeRef.current = scope;
-    setTopology(null);
-    setUniverseNodes(null);
-    setIsFetching(false);
-    setFetchError(false);
-    setSelectionVersion((current) => current + 1);
     return () => {
       scope.active = false;
       scope.frameController?.abort();

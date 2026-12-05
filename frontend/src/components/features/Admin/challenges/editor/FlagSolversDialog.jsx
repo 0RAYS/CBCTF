@@ -13,8 +13,11 @@ const FLEX_COLUMN_WIDTH = '50%';
 
 function FlagSolversModal({ isOpen, onClose, flagIndex, contestId, challengeId, flagId }) {
   const { t } = useTranslation();
-  const [solvers, setSolvers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // The rows carry the request they belong to, so a newer request reads as loading and shows no rows.
+  const request = `${challengeId}:${flagId}`;
+  const [result, setResult] = useState({ request: null, solvers: [] });
+  const loading = isOpen && !!flagId && result.request !== request;
+  const solvers = loading ? [] : result.solvers;
 
   const { openUserDetail, renderUserDetailDialog } = useUserDetailDialog();
   const { openTeamDetail, renderTeamDetailDialog } = useTeamDetailDialog(contestId);
@@ -22,24 +25,20 @@ function FlagSolversModal({ isOpen, onClose, flagIndex, contestId, challengeId, 
   useEffect(() => {
     if (!isOpen || !flagId) return;
     let cancelled = false;
-    setLoading(true);
-    setSolvers([]);
     getFlagSolvers(challengeId, flagId)
       .then((res) => {
-        if (!cancelled && res.code === 200) {
-          setSolvers(res.data?.solvers ?? []);
-        }
+        if (!cancelled) setResult({ request, solvers: res.code === 200 ? (res.data?.solvers ?? []) : [] });
       })
       .catch((err) => {
-        if (!cancelled) toast.danger({ description: err.message });
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setResult({ request, solvers: [] });
+          toast.danger({ description: err.message });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [isOpen, flagId, challengeId]);
+  }, [isOpen, flagId, challengeId, request]);
 
   if (!isOpen) return null;
 

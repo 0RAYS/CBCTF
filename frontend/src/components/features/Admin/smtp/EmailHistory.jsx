@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAllEmailHistory, getEmailHistory } from '@/api/admin/email';
 import { toast } from '@/utils/toast';
@@ -7,35 +7,43 @@ import EmailHistoryDialog from '@/components/features/Admin/smtp/EmailHistoryDia
 
 export default function EmailHistory({ target }) {
   const { t } = useTranslation();
-  const [emails, setEmails] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState(null);
-  const [loading, setLoading] = useState(true);
   const pageSize = 20;
+  // The rows carry the request they were loaded for, so a newer request reads as loading without a state update of its own.
+  const request = `${target?.id}:${currentPage}`;
+  const [result, setResult] = useState({ request: null, emails: [], count: 0 });
+  const emails = result.emails;
+  const totalCount = result.count;
+  const loading = result.request !== request;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.smtp.toast.fetchHistoryFailed') })
+  );
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     const params = { limit: pageSize, offset: (currentPage - 1) * pageSize };
-    const request = target ? getEmailHistory(target.id, params) : getAllEmailHistory(params);
-    request
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, request }));
+    const call = target?.id ? getEmailHistory(target.id, params) : getAllEmailHistory(params);
+    call
       .then((response) => {
-        if (active && response.code === 200) {
-          setEmails(response.data.emails);
-          setTotalCount(response.data.count);
+        if (!active) return;
+        if (response.code !== 200) {
+          settle();
+          return;
         }
+        setResult({ request, emails: response.data.emails, count: response.data.count });
       })
       .catch((error) => {
-        if (active) toast.danger({ description: error.message || t('admin.smtp.toast.fetchHistoryFailed') });
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (!active) return;
+        settle();
+        notifyFailed(error);
       });
     return () => {
       active = false;
     };
-  }, [currentPage, target?.id]);
+  }, [currentPage, target?.id, request]);
 
   return (
     <>

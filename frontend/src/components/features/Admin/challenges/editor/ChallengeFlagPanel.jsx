@@ -11,10 +11,13 @@ import { flagUpdatePayload, isFlagDirty } from '@/components/features/Admin/chal
 
 export default function ChallengeFlagPanel({ challengeId, contestId, version = 0, onChanged }) {
   const { t } = useTranslation();
-  const [flags, setFlags] = useState([]);
-  const [savedFlags, setSavedFlags] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  // The flags carry the request they belong to, so a newer request reads as loading without a state update of its own.
+  const request = `${challengeId}:${version}`;
+  const [result, setResult] = useState({ request: null, flags: [], savedFlags: [], error: null });
+  const flags = result.flags;
+  const savedFlags = result.savedFlags;
+  const loadError = result.error;
+  const loading = result.request !== request;
   const [saving, setSaving] = useState(false);
   const [solvers, setSolvers] = useState(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -26,35 +29,36 @@ export default function ChallengeFlagPanel({ challengeId, contestId, version = 0
   useEffect(() => {
     alive.current = true;
     let cancelled = false;
-    setLoading(true);
-    setLoadError(null);
     getChallengeFlags(challengeId)
       .then((response) => {
         if (cancelled) return;
         if (response.code !== 200) throw new Error(response.msg || fetchFailure());
-        setFlags(response.data || []);
-        setSavedFlags(response.data || []);
+        setResult({ request, flags: response.data || [], savedFlags: response.data || [], error: null });
       })
       .catch((error) => {
-        if (!cancelled) setLoadError(error.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setResult((previous) => ({ ...previous, request, error: error.message }));
       });
     return () => {
       cancelled = true;
       alive.current = false;
     };
-  }, [challengeId, version]);
+  }, [challengeId, version, request]);
 
-  const changeFlag = (flag) => setFlags((previous) => previous.map((item) => (item.id === flag.id ? flag : item)));
+  const changeFlag = (flag) =>
+    setResult((previous) => ({
+      ...previous,
+      flags: previous.flags.map((item) => (item.id === flag.id ? flag : item)),
+    }));
 
   // Each flag is persisted independently. Refresh only its row so other flag drafts survive.
   const persistFlag = async (flag) => {
     const response = await updateChallengeFlag(challengeId, flag.id, flagUpdatePayload(flag));
     if (response.code !== 200) throw new Error(response.msg || t('admin.challengeModal.toast.updateFlagFailed'));
     if (!alive.current) return;
-    setSavedFlags((previous) => previous.map((item) => (item.id === flag.id ? flag : item)));
+    setResult((previous) => ({
+      ...previous,
+      savedFlags: previous.savedFlags.map((item) => (item.id === flag.id ? flag : item)),
+    }));
     toast.success({
       description: t('admin.challengeModal.toast.updateFlagSuccess'),
     });
@@ -63,7 +67,10 @@ export default function ChallengeFlagPanel({ challengeId, contestId, version = 0
     const updated = refresh.data?.find((item) => item.id === flag.id);
     if (updated) {
       changeFlag(updated);
-      setSavedFlags((previous) => previous.map((item) => (item.id === flag.id ? updated : item)));
+      setResult((previous) => ({
+        ...previous,
+        savedFlags: previous.savedFlags.map((item) => (item.id === flag.id ? updated : item)),
+      }));
     }
   };
 
@@ -113,8 +120,7 @@ export default function ChallengeFlagPanel({ challengeId, contestId, version = 0
       });
       const refresh = await getChallengeFlags(challengeId);
       if (!alive.current || refresh.code !== 200) return;
-      setFlags(refresh.data || []);
-      setSavedFlags(refresh.data || []);
+      setResult((previous) => ({ ...previous, flags: refresh.data || [], savedFlags: refresh.data || [] }));
       onChanged?.();
     } catch (error) {
       if (alive.current) toast.danger({ description: error.message });

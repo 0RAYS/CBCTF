@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card } from '@/components/common';
 import Checkbox from '@/components/common/Checkbox.jsx';
@@ -44,7 +44,13 @@ export default function TrafficAnalysisPanel({
           }),
     [source, tab, topology, currentWindow, selectedOnly, selectedNodeId, selectedEdge]
   );
-  useEffect(() => setPage(0), [tab, currentWindow, selectedOnly, selectedNodeId, selectedEdge?.id, victimId]);
+  // The page belongs to the filters it was chosen for, so a new filter set starts over before the render is committed.
+  const filterScope = `${tab}|${currentWindow}|${selectedOnly}|${selectedNodeId}|${selectedEdge?.id}|${victimId}`;
+  const [seenFilterScope, setSeenFilterScope] = useState(filterScope);
+  if (seenFilterScope !== filterScope) {
+    setSeenFilterScope(filterScope);
+    setPage(0);
+  }
   const lastPage = Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const visible = rows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);

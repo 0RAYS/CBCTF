@@ -20,10 +20,12 @@ function NavBar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const location = useLocation();
-
-  useEffect(() => {
+  // A new location or tab closes the mobile menu before the render commits.
+  const [seen, setSeen] = useState({ location, activeTab });
+  if (seen.location !== location || seen.activeTab !== activeTab) {
+    setSeen({ location, activeTab });
     setMobileMenuOpen(false);
-  }, [location, activeTab]);
+  }
 
   useEffect(() => {
     if (!mobileMenuOpen) return;

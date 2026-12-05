@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { motion } from 'motion/react';
 import { IconUpload } from '@tabler/icons-react';
@@ -47,26 +47,28 @@ function BrandingSettings() {
   const saveScope = useRequestScope();
   const uploadScope = useRequestScope();
 
-  const fetchCurrentBranding = async (request) => {
-    setLoading(true);
-    try {
-      const response = await getAdminBranding();
-      if (!loadScope.isCurrent(request)) return;
-      if (response.code === 200) {
-        const normalized = mergeBranding(response.data);
-        updateBrandingState(() => normalized);
-        dispatch(setBranding(normalized));
-      }
-    } catch (error) {
-      if (!loadScope.isCurrent(request)) return;
-      toast.danger({ description: error.message || t('admin.branding.toast.fetchFailed') });
-    } finally {
-      if (loadScope.isCurrent(request)) setLoading(false);
-    }
-  };
+  const fetchCurrentBranding = (request) =>
+    getAdminBranding()
+      .then((response) => {
+        if (!loadScope.isCurrent(request)) return;
+        if (response.code === 200) {
+          const normalized = mergeBranding(response.data);
+          updateBrandingState(() => normalized);
+          dispatch(setBranding(normalized));
+        }
+      })
+      .catch((error) => {
+        if (!loadScope.isCurrent(request)) return;
+        toast.danger({ description: error.message || t('admin.branding.toast.fetchFailed') });
+      })
+      .finally(() => {
+        if (loadScope.isCurrent(request)) setLoading(false);
+      });
+
+  const loadBranding = useEffectEvent(() => fetchCurrentBranding(loadScope.begin()));
 
   useEffect(() => {
-    fetchCurrentBranding(loadScope.begin());
+    loadBranding();
   }, []);
 
   const updateLocalizedField = (path, language, nextValue) => {
@@ -123,6 +125,7 @@ function BrandingSettings() {
       if (!uploadScope.isCurrent(request)) return;
       if (response.code === 200) {
         toast.success({ description: t('admin.branding.toast.logoUpdated') });
+        setLoading(true);
         await fetchCurrentBranding(loadScope.begin());
         if (!uploadScope.isCurrent(request)) return;
         dispatch(fetchBranding());

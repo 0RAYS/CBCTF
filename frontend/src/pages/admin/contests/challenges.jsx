@@ -41,11 +41,15 @@ function ChallengeManagement({ contestId }) {
   const filterKey = `${filters.page}|${filters.type}|${filters.category}|${filters.name}`;
   const loading = loadedKey !== filterKey;
 
-  useEffect(() => {
+  // A debounced keyword belongs to the filters it was typed for, so it replaces
+  // them before the render is committed.
+  const [appliedName, setAppliedName] = useState(debouncedName);
+  if (appliedName !== debouncedName) {
+    setAppliedName(debouncedName);
     setFilters((previous) =>
       previous.name === debouncedName ? previous : { ...previous, page: 1, name: debouncedName }
     );
-  }, [debouncedName]);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +97,7 @@ function ChallengeManagement({ contestId }) {
     return () => {
       cancelled = true;
     };
-  }, [contestId, filters, revision, t]);
+  }, [contestId, filters, revision, filterKey, t]);
   const changeFilter = (field, value) => setFilters((previous) => ({ ...previous, page: 1, [field]: value }));
 
   const createInContest = () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import StatusPanel from '@/components/features/CTFGame/StatusPanel';
@@ -31,13 +31,15 @@ function ChallengeList({ contestId }) {
     },
   });
   const { contestStatus } = overview;
+  const refreshWriteups = useEffectEvent(() => writeups.refresh());
+  const closeChallenge = useEffectEvent(() => session.closeChallenge());
 
   useEffect(() => {
-    if (contestStatus.status === 'ended') void writeups.refresh();
+    if (contestStatus.status === 'ended') void refreshWriteups();
   }, [contestStatus.status]);
 
   useEffect(() => {
-    if (contestStatus.status === 'ended' && !showChallengesAfterEnd) session.closeChallenge();
+    if (contestStatus.status === 'ended' && !showChallengesAfterEnd) closeChallenge();
   }, [contestStatus.status, showChallengesAfterEnd]);
 
   const handleUploadWriteup = async (file) => {

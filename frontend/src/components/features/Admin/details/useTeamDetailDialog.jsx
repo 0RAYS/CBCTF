@@ -8,8 +8,13 @@ export function useTeamDetailDialog(contestId) {
   const { t } = useTranslation();
   const [session, setSession] = useState(null);
   const request = useRef(0);
-  useEffect(() => {
+  // Another contest drops the open session before the render commits.
+  const [seenContestId, setSeenContestId] = useState(contestId);
+  if (seenContestId !== contestId) {
+    setSeenContestId(contestId);
     setSession(null);
+  }
+  useEffect(() => {
     return () => {
       request.current += 1;
     };

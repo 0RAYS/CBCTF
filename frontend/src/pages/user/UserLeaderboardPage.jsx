@@ -11,29 +11,39 @@ const PAGE_SIZE = 20;
 function UserLeaderboardPage() {
   const { t, i18n } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [showHidden, setShowHidden] = useHiddenVisibility('cbctf.leaderboard.showHiddenUsers');
+  // The result carries the page and the filter it belongs to, so a request for
+  // another page or filter reads as loading without a state update of its own.
+  const [result, setResult] = useState({ page: null, showHidden: null, users: [], count: 0 });
+  const loading = result.page !== currentPage || result.showHidden !== showHidden;
+  const { users, count: totalCount } = result;
 
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, page: currentPage, showHidden }));
     getUserLeaderboard({
       limit: PAGE_SIZE,
       offset: (currentPage - 1) * PAGE_SIZE,
       show_hidden: showHidden ? 1 : 0,
     })
       .then((response) => {
-        if (ignore || response.code !== 200) return;
-        setUsers(response.data.users || []);
-        setTotalCount(response.data.count || 0);
+        if (ignore) return;
+        if (response.code !== 200) {
+          settle();
+          return;
+        }
+        setResult({
+          page: currentPage,
+          showHidden,
+          users: response.data.users || [],
+          count: response.data.count || 0,
+        });
       })
       .catch((error) => {
-        if (!ignore) toast.danger({ description: error.message || t('game.userLeaderboard.toast.fetchFailed') });
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
+        if (ignore) return;
+        settle();
+        toast.danger({ description: error.message || t('game.userLeaderboard.toast.fetchFailed') });
       });
     return () => {
       ignore = true;

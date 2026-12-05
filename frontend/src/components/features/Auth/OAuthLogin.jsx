@@ -1,27 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { motion } from 'motion/react';
 import { getOAuthProviders } from '@/api/oauth';
 import { toast } from '@/utils/toast';
 import { useTranslation } from 'react-i18next';
 
 function OAuthLogin() {
-  const [providers, setProviders] = useState({});
-  const [loading, setLoading] = useState(true);
+  // The providers stay with the request they belong to, so loading needs no state of its own.
+  const [result, setResult] = useState({ settled: false, providers: {} });
   const { t } = useTranslation();
+  const providers = result.providers;
+  const loading = !result.settled;
 
-  const fetchOAuthProviders = async () => {
-    try {
-      setLoading(true);
-      const response = await getOAuthProviders();
-      if (response.code === 200) {
-        setProviders(response.data);
-      }
-    } catch (error) {
-      toast.danger({ description: error.message || t('toast.oauth.providersFailed') });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchOAuthProviders = useEffectEvent(() => {
+    const settle = () => setResult((previous) => ({ ...previous, settled: true }));
+    getOAuthProviders()
+      .then((response) => {
+        if (response.code === 200) {
+          setResult({ settled: true, providers: response.data });
+        } else {
+          settle();
+        }
+      })
+      .catch((error) => {
+        toast.danger({ description: error.message || t('toast.oauth.providersFailed') });
+        settle();
+      });
+  });
 
   useEffect(() => {
     fetchOAuthProviders();

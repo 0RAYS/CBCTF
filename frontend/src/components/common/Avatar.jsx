@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const SIZE_MAP = {
   xs: 32,
@@ -9,15 +9,12 @@ const SIZE_MAP = {
 };
 
 function Avatar({ src, name = '', size = 'md', shape = 'rounded', className = '' }) {
-  const [imgError, setImgError] = useState(false);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [src]);
+  // The failed source is kept instead of a flag, so a new src shows the image again.
+  const [failedSrc, setFailedSrc] = useState(null);
 
   const px = typeof size === 'number' ? size : SIZE_MAP[size] || 48;
   const radius = shape === 'circle' ? '9999px' : '0.5rem';
-  const showFallback = !src || imgError;
+  const showFallback = !src || failedSrc === src;
   const initial = name ? name[0].toUpperCase() : '?';
   const fontSize = Math.max(12, Math.round(px * 0.4));
 
@@ -36,7 +33,7 @@ function Avatar({ src, name = '', size = 'md', shape = 'rounded', className = ''
           width={px}
           height={px}
           className="w-full h-full object-cover"
-          onError={() => setImgError(true)}
+          onError={() => setFailedSrc(src)}
         />
       )}
     </div>

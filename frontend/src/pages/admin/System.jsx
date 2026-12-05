@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { toast } from '@/utils/toast';
 import SystemConfig from '@/components/features/Admin/SystemConfig';
 import Loading from '@/components/common/Loading';
@@ -7,22 +7,23 @@ import { useTranslation } from 'react-i18next';
 
 function SystemSettings() {
   const [config, setConfig] = useState(null);
+  const [revision, setRevision] = useState(0);
   const { t } = useTranslation();
-
-  const fetchConfig = async () => {
-    try {
-      const response = await getSystemConfig();
-      if (response.code === 200) {
-        setConfig(response.data);
-      }
-    } catch (error) {
-      toast.danger({ description: error.message || t('admin.system.toast.fetchFailed') });
-    }
-  };
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.system.toast.fetchFailed') })
+  );
 
   useEffect(() => {
-    fetchConfig();
-  }, []);
+    getSystemConfig()
+      .then((response) => {
+        if (response.code === 200) {
+          setConfig(response.data);
+        }
+      })
+      .catch((error) => {
+        notifyFailed(error);
+      });
+  }, [revision]);
 
   if (!config) {
     return <Loading />;
@@ -30,7 +31,7 @@ function SystemSettings() {
 
   return (
     <div className="w-full mx-auto space-y-4">
-      <SystemConfig config={config} onConfigUpdated={fetchConfig} />
+      <SystemConfig config={config} onConfigUpdated={() => setRevision((value) => value + 1)} />
     </div>
   );
 }

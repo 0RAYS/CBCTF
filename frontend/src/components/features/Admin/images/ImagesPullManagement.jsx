@@ -33,7 +33,6 @@ const LOG_POLL_GRACE = 60 * 1000;
 
 function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, detectImages, fetchLogs }) {
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(true);
   const action = useBatchAction(scope);
   const [nodes, setNodes] = useState([]);
   const [targetImages, setTargetImages] = useState([]);
@@ -46,6 +45,9 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
   const [logs, setLogs] = useState({ detect: null, warmup: null });
   const [logPolling, setLogPolling] = useState(false);
   const [revision, refresh] = useReducer((value) => value + 1, 0);
+  // The loaded images carry the revision they were fetched for, so a newer revision reads as loading.
+  const [loadedRevision, setLoadedRevision] = useState(null);
+  const loading = loadedRevision !== revision;
   const refreshTimer = useRef(null);
   const detectedAtRef = useRef('');
   const logPollRef = useRef({ running: false, since: 0 });
@@ -88,9 +90,9 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
 
   useEffect(() => {
     let current = true;
-    setLoading(true);
     Promise.resolve().then(async () => {
       if (!current) return;
+      loadLogs();
       try {
         const response = await loadImages();
         if (current && response.code === 200) {
@@ -99,16 +101,12 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
       } catch (error) {
         if (current) reportFetchError(error);
       } finally {
-        if (current) setLoading(false);
+        if (current) setLoadedRevision(revision);
       }
     });
     return () => {
       current = false;
     };
-  }, [revision]);
-
-  useEffect(() => {
-    loadLogs();
   }, [revision]);
 
   // The operations report their progress in the background, so the page
@@ -165,10 +163,13 @@ function ImagesPullManagement({ scope = 'contest', fetchImages, pullImages, dete
     };
   }, [detecting]);
 
-  useEffect(() => {
+  // A target that is no longer available leaves the selection before the render commits.
+  const [seenAvailableTargetKeys, setSeenAvailableTargetKeys] = useState(availableTargetKeys);
+  if (seenAvailableTargetKeys !== availableTargetKeys) {
+    setSeenAvailableTargetKeys(availableTargetKeys);
     const availableSet = new Set(availableTargetKeys);
     setSelectedTargetKeys((prev) => prev.filter((key) => availableSet.has(key)));
-  }, [availableTargetKeys]);
+  }
 
   const handleNodeToggle = (nodeName) => {
     setDeselectedNodes((prev) => toggleDeselectedNode(prev, nodeName));

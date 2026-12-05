@@ -12,7 +12,8 @@ import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js'
 import { remainingBatchIds } from '@/components/features/Admin/batch/batchModel.js';
 
 export default function ChallengePickerSession({ contestId, categories, onClose, onAdded }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [filters, setFilters] = useState({
     page: 1,
     type: 'all',
@@ -21,38 +22,40 @@ export default function ChallengePickerSession({ contestId, categories, onClose,
     description: '',
     contestName: '',
   });
-  const [challenges, setChallenges] = useState([]);
-  const [count, setCount] = useState(0);
   const [selected, setSelected] = useState([]);
-  const [loading, setLoading] = useState(true);
   const action = useBatchAction(contestId);
   const [revision, setRevision] = useState(0);
+  // The rows carry the request they belong to, so a newer request reads as loading without a state update of its own.
+  const [result, setResult] = useState({ filters: null, revision: null, language: null, challenges: [], count: 0 });
+  const challenges = result.challenges;
+  const count = result.count;
+  const loading = result.filters !== filters || result.revision !== revision || result.language !== language;
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     getChallengeList(challengeQuery(filters))
       .then((response) => {
         if (cancelled) return;
         if (response.code !== 200)
           throw new Error(response.msg || t('admin.contests.challenges.toast.fetchPoolFailed'));
-        setChallenges(response.data?.challenges || []);
-        setCount(response.data?.count || 0);
+        setResult({
+          filters,
+          revision,
+          language,
+          challenges: response.data?.challenges || [],
+          count: response.data?.count || 0,
+        });
       })
       .catch((error) => {
         if (!cancelled) {
-          setChallenges([]);
+          setResult((previous) => ({ ...previous, filters, revision, language, challenges: [] }));
           toast.danger({ description: error.message });
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [filters, revision, t]);
+  }, [filters, revision, language, t]);
   const changeFilter = (key, value) => {
-    setLoading(true);
     setFilters((previous) => ({ ...previous, page: 1, [key]: value }));
   };
   const copy = async () => {

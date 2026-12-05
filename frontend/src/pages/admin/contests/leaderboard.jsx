@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { toast } from '@/utils/toast';
 import {
@@ -28,10 +28,7 @@ function AdminContestLeaderboard(props) {
 function ContestLeaderboard({ id, viewMode: externalViewMode, onViewModeChange: externalOnViewModeChange }) {
   const [viewMode, setViewMode] = useState(externalViewMode === 'table' ? 'table' : 'ranking');
 
-  const [teams, setTeams] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [rankingLoading, setRankingLoading] = useState(true);
   const pageSize = 20;
   const [stats, setStats] = useState({
     totalTeams: 0,
@@ -40,18 +37,44 @@ function ContestLeaderboard({ id, viewMode: externalViewMode, onViewModeChange: 
     totalPlayers: 0,
   });
 
-  const [tableTeams, setTableTeams] = useState([]);
-  const [challenges, setChallenges] = useState([]);
   const [tableCurrentPage, setTableCurrentPage] = useState(1);
-  const [tableTotalCount, setTableTotalCount] = useState(0);
-  const [tableLoading, setTableLoading] = useState(false);
   const tablePageSize = 20;
 
-  const [timelineData, setTimelineData] = useState(null);
-  const [timelineLoading, setTimelineLoading] = useState(true);
-  const [timelineError, setTimelineError] = useState(false);
   const [timelineVersion, setTimelineVersion] = useState(0);
   const { t, i18n } = useTranslation();
+
+  // The ranking, the table and the timeline carry the request they belong to,
+  // so a newer request reads as loading without a state update of its own.
+  const rankingRequest = `${id}:${currentPage}:${i18n.language}`;
+  const [rankingResult, setRankingResult] = useState({ request: null, teams: [], count: 0 });
+  const teams = rankingResult.teams;
+  const totalCount = rankingResult.count;
+  const rankingLoading = viewMode === 'ranking' && rankingResult.request !== rankingRequest;
+
+  const tableRequest = `${id}:${tableCurrentPage}:${i18n.language}`;
+  const [tableResult, setTableResult] = useState({ request: null, teams: [], challenges: [], count: 0 });
+  // The rows of a page that is still loading are not shown.
+  const tablePage = tableResult.request === tableRequest ? tableResult : { teams: [], challenges: [], count: 0 };
+  const tableTeams = tablePage.teams;
+  const challenges = tablePage.challenges;
+  const tableTotalCount = tablePage.count;
+  const tableLoading = viewMode === 'table' && tableResult.request !== tableRequest;
+
+  const timelineRequest = `${id}:${timelineVersion}`;
+  const [timelineResult, setTimelineResult] = useState({ request: null, data: null, error: false });
+  const timelineData = timelineResult.data;
+  // A request that has not answered yet cannot have failed.
+  const timelineError = timelineResult.request === timelineRequest && timelineResult.error;
+  const timelineLoading = timelineResult.request !== timelineRequest;
+
+  // Only a change of the external mode overrides the local one, never the reverse.
+  const [seenExternalViewMode, setSeenExternalViewMode] = useState(externalViewMode);
+  if (seenExternalViewMode !== externalViewMode) {
+    setSeenExternalViewMode(externalViewMode);
+    if (['ranking', 'table'].includes(externalViewMode) && externalViewMode !== viewMode) {
+      setViewMode(externalViewMode);
+    }
+  }
 
   const { openTeamDetail, renderTeamDetailDialog } = useTeamDetailDialog(parseInt(id));
 
@@ -70,7 +93,7 @@ function ContestLeaderboard({ id, viewMode: externalViewMode, onViewModeChange: 
     }
   };
 
-  const teamTransform = (page, teamData, index) => {
+  const teamTransform = useEffectEvent((page, teamData, index) => {
     return {
       ...toRankingTeam(teamData, index, page, pageSize, i18n.language || 'en-US'),
       captain_id: teamData.captain_id,
@@ -80,67 +103,17 @@ function ContestLeaderboard({ id, viewMode: externalViewMode, onViewModeChange: 
       banned: teamData.banned,
       hidden: teamData.hidden,
     };
-  };
+  });
 
-  const fetchTimelineData = async (isCurrent) => {
-    setTimelineLoading(true);
-    setTimelineError(false);
-    try {
-      const response = await getContestLeaderboardTimeline(id);
-      if (isCurrent()) {
-        if (response.code === 200) setTimelineData(response.data || []);
-        else setTimelineError(true);
-      }
-    } catch (error) {
-      if (isCurrent()) {
-        setTimelineError(true);
-        toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchTimelineFailed') });
-      }
-    } finally {
-      if (isCurrent()) setTimelineLoading(false);
-    }
-  };
-
-  const fetchRankings = async (isCurrent) => {
-    try {
-      const response = await getContestLeaderboard(parseInt(id), {
-        limit: pageSize,
-        offset: (currentPage - 1) * pageSize,
-      });
-      if (isCurrent() && response.code === 200) {
-        setTeams(response.data.teams.map((team, index) => teamTransform(currentPage, team, index)));
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      if (isCurrent())
-        toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchTeamsFailed') });
-    } finally {
-      if (isCurrent()) setRankingLoading(false);
-    }
-  };
-
-  const fetchLeaderboardTable = async (isCurrent) => {
-    setTableTeams([]);
-    setChallenges([]);
-    try {
-      const response = await getContestLeaderboardChallenges(parseInt(id), {
-        limit: tablePageSize,
-        offset: (tableCurrentPage - 1) * tablePageSize,
-      });
-
-      if (isCurrent() && response.code === 200) {
-        setTableTeams(response.data.teams || []);
-        setTableTotalCount(response.data.count || 0);
-
-        setChallenges(collectChallenges(response.data.teams || []));
-      }
-    } catch (error) {
-      if (isCurrent())
-        toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchLeaderboardFailed') });
-    } finally {
-      if (isCurrent()) setTableLoading(false);
-    }
-  };
+  const notifyTeamsFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchTeamsFailed') })
+  );
+  const notifyLeaderboardFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchLeaderboardFailed') })
+  );
+  const notifyTimelineFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchTimelineFailed') })
+  );
 
   // Statistics belong to the contest, not the active view or ranking page.
   useEffect(() => {
@@ -156,8 +129,7 @@ function ContestLeaderboard({ id, viewMode: externalViewMode, onViewModeChange: 
         });
       })
       .catch((error) => {
-        if (!ignore)
-          toast.danger({ description: error.message || t('admin.contests.leaderboard.toast.fetchLeaderboardFailed') });
+        if (!ignore) notifyLeaderboardFailed(error);
       });
     return () => {
       ignore = true;
@@ -168,31 +140,95 @@ function ContestLeaderboard({ id, viewMode: externalViewMode, onViewModeChange: 
     let ignore = false;
     const isCurrent = () => !ignore;
     if (viewMode === 'ranking') {
-      setRankingLoading(true);
-      fetchRankings(isCurrent);
+      // A failed request ends the loading state and keeps the rows on screen.
+      const settle = () => setRankingResult((previous) => ({ ...previous, request: rankingRequest }));
+      getContestLeaderboard(parseInt(id), {
+        limit: pageSize,
+        offset: (currentPage - 1) * pageSize,
+      })
+        .then((response) => {
+          if (!isCurrent()) return;
+          if (response.code === 200) {
+            setRankingResult({
+              request: rankingRequest,
+              teams: response.data.teams.map((team, index) => teamTransform(currentPage, team, index)),
+              count: response.data.count,
+            });
+          } else {
+            settle();
+          }
+        })
+        .catch((error) => {
+          if (!isCurrent()) return;
+          notifyTeamsFailed(error);
+          settle();
+        });
     } else if (viewMode === 'table') {
-      setTableLoading(true);
-      fetchLeaderboardTable(isCurrent);
+      // A failed request ends the loading state and keeps the last page count.
+      const settle = () =>
+        setTableResult((previous) => ({ request: tableRequest, teams: [], challenges: [], count: previous.count }));
+      getContestLeaderboardChallenges(parseInt(id), {
+        limit: tablePageSize,
+        offset: (tableCurrentPage - 1) * tablePageSize,
+      })
+        .then((response) => {
+          if (!isCurrent()) return;
+          if (response.code === 200) {
+            setTableResult({
+              request: tableRequest,
+              teams: response.data.teams || [],
+              challenges: collectChallenges(response.data.teams || []),
+              count: response.data.count || 0,
+            });
+          } else {
+            settle();
+          }
+        })
+        .catch((error) => {
+          if (!isCurrent()) return;
+          notifyLeaderboardFailed(error);
+          settle();
+        });
     }
     return () => {
       ignore = true;
     };
-  }, [id, viewMode, currentPage, tableCurrentPage, i18n.language]);
+  }, [
+    id,
+    viewMode,
+    currentPage,
+    tableCurrentPage,
+    i18n.language,
+    rankingRequest,
+    tableRequest,
+    pageSize,
+    tablePageSize,
+  ]);
 
   // The shared chart has its own request lifetime; list switches and pagination cannot cancel it.
   useEffect(() => {
     let ignore = false;
-    fetchTimelineData(() => !ignore);
+    const isCurrent = () => !ignore;
+    // A failed request ends the loading state and keeps the last timeline.
+    const fail = () => setTimelineResult((previous) => ({ ...previous, request: timelineRequest, error: true }));
+    getContestLeaderboardTimeline(id)
+      .then((response) => {
+        if (!isCurrent()) return;
+        if (response.code === 200) {
+          setTimelineResult({ request: timelineRequest, data: response.data || [], error: false });
+        } else {
+          fail();
+        }
+      })
+      .catch((error) => {
+        if (!isCurrent()) return;
+        fail();
+        notifyTimelineFailed(error);
+      });
     return () => {
       ignore = true;
     };
-  }, [id, timelineVersion]);
-
-  useEffect(() => {
-    if (['ranking', 'table'].includes(externalViewMode) && externalViewMode !== viewMode) {
-      setViewMode(externalViewMode);
-    }
-  }, [externalViewMode]);
+  }, [id, timelineVersion, timelineRequest]);
 
   const handleExportWriteups = async () => {
     try {

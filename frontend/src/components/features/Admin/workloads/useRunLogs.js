@@ -17,20 +17,27 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
   const pollState = useRef({ running: false, since: 0 });
   const generation = useRef(0);
 
-  const load = useEffectEvent(async () => {
-    if (!fetchLogs) return null;
+  const load = useEffectEvent(() => {
+    if (!fetchLogs) return Promise.resolve(null);
     const request = ++generation.current;
-    try {
-      const response = await fetchLogs();
-      if (response?.code !== 200) return null;
-      const payload = normalizeRunLogs(response.data);
-      if (request !== generation.current) return null;
-      setLogs(payload);
-      return payload;
-    } catch {
-      return null;
-    }
+    return fetchLogs()
+      .then((response) => {
+        if (response?.code !== 200) return null;
+        const payload = normalizeRunLogs(response.data);
+        if (request !== generation.current) return null;
+        setLogs(payload);
+        return payload;
+      })
+      .catch(() => null);
   });
+
+  // A new target or an explicit reload starts watching the logs again before the render is committed.
+  const loadKey = `${reloadKey}:${reloadCount}:${enabled}`;
+  const [seenLoad, setSeenLoad] = useState(null);
+  if (enabled && seenLoad !== loadKey) {
+    setSeenLoad(loadKey);
+    setPolling(true);
+  }
 
   useEffect(() => {
     if (!enabled) {
@@ -38,7 +45,6 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
       return;
     }
     pollState.current = { running: false, since: Date.now() };
-    setPolling(true);
     load();
   }, [reloadKey, reloadCount, enabled]);
 

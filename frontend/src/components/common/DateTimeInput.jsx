@@ -13,6 +13,13 @@ import {
   weekdayHeaders,
 } from '@/components/common/DateTimeInput.utils';
 
+// textOf 展示 value 的文本形式，无法解析时原样返回。
+function textOf(value) {
+  if (!value) return '';
+  const parsed = parseDateTimeString(value);
+  return parsed ? formatToDateTimeLocal(parsed).replace('T', ' ') : value;
+}
+
 function DateTimeInput({
   value,
   onChange,
@@ -38,42 +45,31 @@ function DateTimeInput({
   const hourListRef = useRef(null);
   const minuteListRef = useRef(null);
 
-  const [inputText, setInputText] = useState(() => {
-    if (value) {
-      const parsed = parseDateTimeString(value);
-      if (parsed) return formatToDateTimeLocal(parsed).replace('T', ' ');
-      return value;
-    }
-    return '';
-  });
-  const [isOpen, setIsOpen] = useState(false);
-  const [viewYear, setViewYear] = useState(() => new Date().getFullYear());
-  const [viewMonth, setViewMonth] = useState(() => new Date().getMonth());
-
   const selectedDate = useMemo(() => parseDateTimeString(value), [value]);
+
+  // The typed text and the browsed month belong to the value they were made
+  // for, so a new value replaces them before the render is committed.
+  const [input, setInput] = useState(() => ({ value, text: textOf(value) }));
+  if (input.value !== value) setInput({ value, text: textOf(value) });
+  const inputText = input.text;
+  const setInputText = (text) => setInput((previous) => ({ ...previous, text }));
+  const [isOpen, setIsOpen] = useState(false);
+  const [view, setView] = useState(() => {
+    const now = new Date();
+    return { date: null, year: now.getFullYear(), month: now.getMonth() };
+  });
+  if (view.date !== selectedDate) {
+    setView({
+      date: selectedDate,
+      year: selectedDate ? selectedDate.getFullYear() : view.year,
+      month: selectedDate ? selectedDate.getMonth() : view.month,
+    });
+  }
+  const { year: viewYear, month: viewMonth } = view;
+
   const selectedHour = selectedDate ? selectedDate.getHours() : null;
   const selectedMinute = selectedDate ? selectedDate.getMinutes() : null;
   const calendarGrid = useMemo(() => getCalendarGrid(viewYear, viewMonth), [viewYear, viewMonth]);
-
-  useEffect(() => {
-    if (value) {
-      const parsed = parseDateTimeString(value);
-      if (parsed) {
-        setInputText(formatToDateTimeLocal(parsed).replace('T', ' '));
-        return;
-      }
-      setInputText(value);
-      return;
-    }
-    setInputText('');
-  }, [value]);
-
-  useEffect(() => {
-    if (selectedDate) {
-      setViewYear(selectedDate.getFullYear());
-      setViewMonth(selectedDate.getMonth());
-    }
-  }, [selectedDate]);
 
   // Scroll active time items into view when panel opens
   useEffect(() => {
@@ -170,27 +166,22 @@ function DateTimeInput({
     const formatted = formatToDateTimeLocal(now);
     emitChange(formatted);
     setInputText(formatted.replace('T', ' '));
-    setViewYear(now.getFullYear());
-    setViewMonth(now.getMonth());
+    setView((previous) => ({ ...previous, year: now.getFullYear(), month: now.getMonth() }));
   };
 
-  const prevMonth = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
-  };
+  const prevMonth = () =>
+    setView((previous) =>
+      previous.month === 0
+        ? { ...previous, year: previous.year - 1, month: 11 }
+        : { ...previous, month: previous.month - 1 }
+    );
 
-  const nextMonth = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-  };
+  const nextMonth = () =>
+    setView((previous) =>
+      previous.month === 11
+        ? { ...previous, year: previous.year + 1, month: 0 }
+        : { ...previous, month: previous.month + 1 }
+    );
 
   const sizes = {
     sm: 'h-8 text-sm',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { fetchAccessibleRoutes, fetchUserInfo } from '@/store/user';
@@ -18,6 +18,7 @@ export default function useOAuthCallback() {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState('processing');
   const sessionRef = useRef(null);
+  const translate = useEffectEvent((key, options) => t(key, options));
 
   useEffect(() => {
     const session = sessionRef.current ?? { started: false, failed: false, active: true, timer: null };
@@ -32,17 +33,17 @@ export default function useOAuthCallback() {
       try {
         const error = searchParams.get('error');
         if (error) {
-          throw new Error(t('oauth.callback.errorWithReason', { reason: error }));
+          throw new Error(translate('oauth.callback.errorWithReason', { reason: error }));
         }
         const code = searchParams.get('code');
         if (!code) {
-          throw new Error(t('oauth.callback.tokenMissing'));
+          throw new Error(translate('oauth.callback.tokenMissing'));
         }
 
         // 用一次性 code 换取真实 token（服务端写入 httpOnly cookie）
         const response = await exchangeOauthCode(code);
         if (response?.code !== 200) {
-          throw new Error(t('oauth.callback.tokenMissing'));
+          throw new Error(translate('oauth.callback.tokenMissing'));
         }
         if (!session.active) return;
 
@@ -52,7 +53,7 @@ export default function useOAuthCallback() {
         if (!session.active) return;
 
         setStatus('success');
-        toast.success({ description: t('oauth.callback.toast.success') });
+        toast.success({ description: translate('oauth.callback.toast.success') });
 
         // 跳转规则与 Login.jsx 保持一致
         const { hasAdminAccess } = store.getState().user;
@@ -60,7 +61,7 @@ export default function useOAuthCallback() {
       } catch (error) {
         if (!session.active) return;
         setStatus('error');
-        toast.danger({ description: error.message || t('oauth.callback.toast.failed') });
+        toast.danger({ description: error.message || translate('oauth.callback.toast.failed') });
         session.failed = true;
         scheduleRedirect();
       }
@@ -77,7 +78,7 @@ export default function useOAuthCallback() {
       session.active = false;
       clearTimeout(session.timer);
     };
-  }, []);
+  }, [dispatch, navigate, searchParams]);
 
   return status;
 }

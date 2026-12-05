@@ -20,29 +20,44 @@ export default function useVictimLogSession({ victim, loadPods, loadLogs, transl
   const reportError = useEffectEvent((key) => toast.danger({ description: t(`${translationKey}.logs.${key}`) }));
 
   useEffect(() => {
+    previousSelection.current = '';
+  }, [victimId]);
+
+  // 另一个靶机的选择与日志在渲染提交前就清掉。
+  const [seenVictimId, setSeenVictimId] = useState(victimId);
+  if (seenVictimId !== victimId) {
+    setSeenVictimId(victimId);
     setPodName('');
     setContainerName('');
     setLines(1000);
     setContent('');
     setLoading(false);
-    previousSelection.current = '';
-  }, [victimId]);
+  }
 
   // Pod 列表变化时对齐选择,选中的 Pod 或容器消失时清掉旧日志。
-  useEffect(() => {
-    if (!victimId || podsVictimId !== victimId) return;
-    const selected = pods.find((pod) => pod.name === podName) ?? pods[0];
-    const nextPod = selected?.name ?? '';
-    const nextContainer = selected?.container_statuses.some((container) => container.name === containerName)
-      ? containerName
-      : (selected?.container_statuses[0]?.name ?? '');
-    if (nextPod !== podName || nextContainer !== containerName) {
-      setContent('');
-      setLoading(false);
+  const [seenPods, setSeenPods] = useState({ pods, podsVictimId, victimId, podName, containerName });
+  if (
+    seenPods.pods !== pods ||
+    seenPods.podsVictimId !== podsVictimId ||
+    seenPods.victimId !== victimId ||
+    seenPods.podName !== podName ||
+    seenPods.containerName !== containerName
+  ) {
+    setSeenPods({ pods, podsVictimId, victimId, podName, containerName });
+    if (victimId && podsVictimId === victimId) {
+      const selected = pods.find((pod) => pod.name === podName) ?? pods[0];
+      const nextPod = selected?.name ?? '';
+      const nextContainer = selected?.container_statuses.some((container) => container.name === containerName)
+        ? containerName
+        : (selected?.container_statuses[0]?.name ?? '');
+      if (nextPod !== podName || nextContainer !== containerName) {
+        setContent('');
+        setLoading(false);
+      }
+      setPodName(nextPod);
+      setContainerName(nextContainer);
     }
-    setPodName(nextPod);
-    setContainerName(nextContainer);
-  }, [pods, podsVictimId, victimId, podName, containerName]);
+  }
 
   useEffect(() => {
     if (!victimId || podsVictimId !== victimId || !podName || !containerName) return;

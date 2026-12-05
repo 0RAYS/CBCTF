@@ -14,11 +14,16 @@ export default function useTestSession(challengeId) {
   const notify = useEffectEvent((type, key, error) => {
     toast[type]({ description: error?.message || t(`admin.challenge.testModal.toast.${key}`) });
   });
+  // Another challenge starts from a clean state before the render commits.
+  const [seenChallengeId, setSeenChallengeId] = useState(challengeId);
+  if (seenChallengeId !== challengeId) {
+    setSeenChallengeId(challengeId);
+    setState(initialTestState());
+  }
 
   useLayoutEffect(() => {
     const session = createTestSession({ challengeId, api, onChange: setState, notify });
     sessionRef.current = session;
-    setState(initialTestState());
     void session.load();
     return () => session.dispose();
   }, [challengeId]);
@@ -26,8 +31,13 @@ export default function useTestSession(challengeId) {
   const remaining = Math.max(0, Number(state.testStatus?.remote?.remaining) || 0);
   const running = normalizeInstanceStatus(state.testStatus?.remote?.status) === 'running';
   const [timeLeft, setTimeLeft] = useState(0);
-  useEffect(() => {
+  // The countdown belongs to the remaining time it was started for.
+  const [seenRemaining, setSeenRemaining] = useState(remaining);
+  if (seenRemaining !== remaining) {
+    setSeenRemaining(remaining);
     setTimeLeft(remaining);
+  }
+  useEffect(() => {
     if (!running || remaining <= 0) return;
     const expiresAt = state.receivedAt + remaining * 1000;
     const timer = setInterval(() => {

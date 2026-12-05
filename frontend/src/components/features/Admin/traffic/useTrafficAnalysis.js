@@ -4,19 +4,19 @@ import { getTrafficAnalysis, getTrafficOverlaps } from '@/api/admin/traffic.js';
 export default function useTrafficAnalysis({ isOpen, victimId, contestId, teamId }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState({});
-  const scope = JSON.stringify([victimId, contestId, teamId]);
+  // The result carries the request it belongs to, so a newer request reads as loading without a state update of its own.
+  const request = JSON.stringify([victimId, contestId, teamId, revision]);
   useEffect(() => {
     if (!isOpen || !victimId) return;
     const controller = new AbortController();
     const { signal } = controller;
-    setState({ scope, loading: true });
     const load = async () => {
       try {
         const response = await getTrafficAnalysis({ contestId, teamId, victimId }, signal);
         if (signal.aborted) return;
         if (response.code !== 200) throw new Error(response.msg);
         setState({
-          scope,
+          request,
           data: response.data,
           loading: false,
           overlapsLoading: !!contestId,
@@ -42,14 +42,14 @@ export default function useTrafficAnalysis({ isOpen, victimId, contestId, teamId
           }
         }
       } catch {
-        if (!signal.aborted) setState({ scope, error: true, loading: false });
+        if (!signal.aborted) setState({ request, error: true, loading: false });
       }
     };
     void load();
     return () => controller.abort();
-  }, [isOpen, scope, victimId, contestId, teamId, revision]);
+  }, [isOpen, request, victimId, contestId, teamId]);
   return {
-    ...(state.scope === scope ? state : { loading: true }),
+    ...(state.request === request ? state : { loading: true }),
     refresh: () => setRevision((value) => value + 1),
   };
 }

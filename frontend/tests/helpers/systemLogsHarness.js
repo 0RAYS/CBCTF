@@ -1,6 +1,6 @@
 import {useRef} from './pollingHookHarness.js';
 
-export { useState, useRef, useEffect, useEffect as useLayoutEffect, toast } from './pollingHookHarness.js';
+export { useState, useRef, useEffect, useEffect as useLayoutEffect, useEffectEvent, toast } from './pollingHookHarness.js';
 export const Button = 'button';
 export const AnsiLog = 'pre';
 export const IconRefresh = 'icon';

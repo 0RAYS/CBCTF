@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   clampPanToViewport,
   getViewportMetrics,
@@ -21,8 +21,14 @@ export default function useTopologyViewport(scopeKey) {
     setPan({ x: 0, y: 0 });
   };
 
-  useEffect(() => {
+  // The view belongs to the scope it was panned in, so a new scope resets it before the render is committed.
+  const [seenScope, setSeenScope] = useState(scopeKey);
+  if (seenScope !== scopeKey) {
+    setSeenScope(scopeKey);
     resetView();
+  }
+
+  useEffect(() => {
     dragRef.current.active = false;
     dragRef.current.moved = false;
   }, [scopeKey]);
@@ -52,6 +58,8 @@ export default function useTopologyViewport(scopeKey) {
     setPan(nextPan);
   };
 
+  const applyZoomEvent = useEffectEvent((targetZoom, anchor) => applyZoom(targetZoom, anchor));
+
   useEffect(() => {
     const element = canvasRef.current;
     if (!element) return;
@@ -60,7 +68,7 @@ export default function useTopologyViewport(scopeKey) {
       event.stopPropagation();
       const rect = element.getBoundingClientRect();
       const nextZoom = clamp(zoom + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP), MIN_ZOOM, MAX_ZOOM);
-      applyZoom(nextZoom, { x: event.clientX - rect.left, y: event.clientY - rect.top });
+      applyZoomEvent(nextZoom, { x: event.clientX - rect.left, y: event.clientY - rect.top });
     };
     element.addEventListener('wheel', handleNativeWheel, { passive: false });
     return () => element.removeEventListener('wheel', handleNativeWheel);

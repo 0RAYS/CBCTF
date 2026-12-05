@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { IconEdit, IconPlayerPlay } from '@tabler/icons-react';
 import { Button, Input, List, Modal, Pagination, Spinner } from '@/components/common';
 import Checkbox from '@/components/common/Checkbox';
@@ -65,10 +65,7 @@ function getLatestRunTime(successLast, failureLast) {
 
 function CronJobs() {
   const { t } = useTranslation();
-  const [cronJobs, setCronJobs] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCronJob, setSelectedCronJob] = useState(null);
   const [runTarget, setRunTarget] = useState(null);
@@ -78,44 +75,57 @@ function CronJobs() {
   const submitScope = useRequestScope();
   const runScope = useRequestScope();
 
-  const fetchCronJobs = async (page = currentPage, { silent = false } = {}) => {
+  // The rows carry the request they belong to, so a newer request reads as
+  // loading without a state update of its own.
+  const [listResult, setListResult] = useState({ page: null, cronJobs: [], count: 0 });
+  const cronJobs = listResult.cronJobs;
+  const totalCount = listResult.count;
+  const loading = listResult.page !== currentPage;
+
+  const fetchCronJobs = (page = currentPage, { silent = false } = {}) => {
     // 轮询不抢占同一页正在进行的请求,翻页请求则取代更早的响应。
     if (silent && pending.current) return;
     const id = listScope.begin();
     pending.current = true;
-    if (!silent) setLoading(true);
-    try {
-      const response = await getCronJobList({
-        limit: PAGE_SIZE,
-        offset: (page - 1) * PAGE_SIZE,
+    return getCronJobList({
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+    })
+      .then((response) => {
+        if (!listScope.isCurrent(id)) return;
+        if (response.code === 200) {
+          setListResult((previous) => ({
+            ...previous,
+            cronJobs: response.data.cronjobs || [],
+            count: response.data.count || 0,
+          }));
+        }
+      })
+      .catch((error) => {
+        if (!listScope.isCurrent(id)) return;
+        toast.danger({
+          description: error.message || t('admin.cronjobs.toast.fetchListFailed'),
+        });
+      })
+      .finally(() => {
+        if (listScope.isCurrent(id)) {
+          pending.current = false;
+          if (!silent) setListResult((previous) => ({ ...previous, page }));
+        }
       });
-      if (!listScope.isCurrent(id)) return;
-      if (response.code === 200) {
-        setCronJobs(response.data.cronjobs || []);
-        setTotalCount(response.data.count || 0);
-      }
-    } catch (error) {
-      if (!listScope.isCurrent(id)) return;
-      toast.danger({
-        description: error.message || t('admin.cronjobs.toast.fetchListFailed'),
-      });
-    } finally {
-      if (listScope.isCurrent(id)) {
-        pending.current = false;
-        if (!silent) setLoading(false);
-      }
-    }
   };
 
+  const loadCronJobs = useEffectEvent((page, options) => fetchCronJobs(page, options));
+
   useEffect(() => {
-    fetchCronJobs(currentPage);
+    loadCronJobs(currentPage);
   }, [currentPage]);
 
   const hasRunningJob = cronJobs.some((cronJob) => cronJob.running);
 
   useEffect(() => {
     if (!hasRunningJob) return undefined;
-    return startVisiblePolling(() => fetchCronJobs(currentPage, { silent: true }), 2000);
+    return startVisiblePolling(() => loadCronJobs(currentPage, { silent: true }), 2000);
   }, [hasRunningJob, currentPage]);
 
   const openEditModal = (cronJob) => {
@@ -149,6 +159,7 @@ function CronJobs() {
         }
       }
       setIsModalOpen(false);
+      setListResult((previous) => ({ ...previous, page: null }));
       fetchCronJobs(currentPage);
     } catch (error) {
       if (!submitScope.isCurrent(request)) return;

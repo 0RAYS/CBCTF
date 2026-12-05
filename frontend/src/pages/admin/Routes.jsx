@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getRouteRateLimits,
@@ -16,35 +16,47 @@ const PAGE_SIZE = 20;
 
 export default function RoutesManagement() {
   const { t } = useTranslation();
-  const [rateLimits, setRateLimits] = useState([]);
-  const [globalLimit, setGlobalLimit] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [dialog, setDialog] = useState(null);
-  const scope = useRequestScope();
+  const [revision, setRevision] = useState(0);
+  const { begin, isCurrent } = useRequestScope();
+  // The result carries the request it belongs to, so a newer request reads as
+  // loading without a state update of its own.
+  const listRequest = `${revision}`;
+  const [result, setResult] = useState({ request: null, global: null, rateLimits: [] });
+  const globalLimit = result.global;
+  const rateLimits = result.rateLimits;
+  const loading = result.request !== listRequest;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.routes.toast.fetchFailed') })
+  );
 
-  const fetchRateLimits = async () => {
-    const request = scope.begin();
-    setLoading(true);
-    try {
-      const response = await getRouteRateLimits();
-      if (!scope.isCurrent(request)) return;
-      if (response.code === 200) {
-        setGlobalLimit(response.data.global);
-        setRateLimits(response.data.route_rate_limits || []);
-      }
-    } catch (error) {
-      if (!scope.isCurrent(request)) return;
-      toast.danger({ description: error.message || t('admin.routes.toast.fetchFailed') });
-    } finally {
-      if (scope.isCurrent(request)) setLoading(false);
-    }
-  };
+  const refreshRateLimits = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    fetchRateLimits();
-  }, []);
+    const request = begin();
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, request: listRequest }));
+    getRouteRateLimits()
+      .then((response) => {
+        if (!isCurrent(request)) return;
+        if (response.code === 200) {
+          setResult({
+            request: listRequest,
+            global: response.data.global,
+            rateLimits: response.data.route_rate_limits || [],
+          });
+        } else {
+          settle();
+        }
+      })
+      .catch((error) => {
+        if (!isCurrent(request)) return;
+        notifyFailed(error);
+        settle();
+      });
+  }, [revision, listRequest, begin, isCurrent]);
 
   const filtered = useMemo(() => {
     const query = keyword.trim().toLowerCase();
@@ -79,7 +91,7 @@ export default function RoutesManagement() {
       if (response.code === 200) {
         toast.success({ description: t('admin.routes.toast.updateSuccess') });
         setDialog(null);
-        fetchRateLimits();
+        refreshRateLimits();
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.routes.toast.updateFailed') });
@@ -92,7 +104,7 @@ export default function RoutesManagement() {
       if (response.code === 200) {
         toast.success({ description: t('admin.routes.toast.resetSuccess') });
         setDialog(null);
-        fetchRateLimits();
+        refreshRateLimits();
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.routes.toast.resetFailed') });
@@ -105,7 +117,7 @@ export default function RoutesManagement() {
       if (response.code === 200) {
         toast.success({ description: t('admin.routes.toast.resetSuccess') });
         setDialog(null);
-        fetchRateLimits();
+        refreshRateLimits();
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.routes.toast.resetFailed') });

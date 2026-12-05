@@ -6,17 +6,30 @@ import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus
 // 靶机 Pod 状态轮询,详情弹窗与日志弹窗共用。
 export default function useVictimPods({ victim, loadPods, translationKey }) {
   const { t } = useTranslation();
+  const victimId = victim?.id;
+  const stopped = isStoppedStatus(victim?.status);
   const [pods, setPods] = useState([]);
-  const [podsLoading, setPodsLoading] = useState(true);
+  const [podsLoading, setPodsLoading] = useState(!!victimId && !stopped);
   const [podsVictimId, setPodsVictimId] = useState(null);
   const [statusError, setStatusError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
   const refreshStatus = useRef(() => {});
-  const victimId = victim?.id;
-  const stopped = isStoppedStatus(victim?.status);
   const fetchPods = useEffectEvent((signal) => loadPods(victim.id, signal));
   const reportError = useEffectEvent((key) => toast.danger({ description: t(`${translationKey}.logs.${key}`) }));
+
+  // The pods belong to the victim they were read for, so another victim replaces them before the render is committed.
+  const podsScope = `${victimId}:${stopped}`;
+  const [seenScope, setSeenScope] = useState(podsScope);
+  if (seenScope !== podsScope) {
+    setSeenScope(podsScope);
+    setPods([]);
+    setPodsLoading(!!victimId && !stopped);
+    setPodsVictimId(null);
+    setStatusError(false);
+    setUpdatedAt(null);
+    setRefreshing(false);
+  }
 
   useEffect(() => {
     let active = true;
@@ -24,12 +37,6 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
     let inFlight = false;
     let first = true;
     const controller = new AbortController();
-    setPods([]);
-    setPodsLoading(!!victimId && !stopped);
-    setPodsVictimId(null);
-    setStatusError(false);
-    setUpdatedAt(null);
-    setRefreshing(false);
     refreshStatus.current = () => {};
     if (!victimId || stopped) return;
     const poll = async () => {

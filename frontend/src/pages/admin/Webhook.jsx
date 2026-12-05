@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getWebhookList } from '@/api/admin/webhook';
 import { Tabs } from '@/components/common';
@@ -9,33 +9,42 @@ import { toast } from '@/utils/toast';
 
 export default function WebhookManagement() {
   const { t } = useTranslation();
-  const [webhooks, setWebhooks] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('webhook');
   const [historyTarget, setHistoryTarget] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [revision, setRevision] = useState(0);
   const pageSize = 20;
+  // The result carries the request it belongs to, so a newer request reads as
+  // loading without a state update of its own.
+  const listRequest = `${currentPage}:${revision}`;
+  const [result, setResult] = useState({ request: null, webhooks: [], count: 0 });
+  const webhooks = result.webhooks;
+  const totalCount = result.count;
+  const loading = result.request !== listRequest;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.webhook.toast.fetchListFailed') })
+  );
 
-  const fetchWebhooks = async () => {
-    setLoading(true);
-    try {
-      const response = await getWebhookList({ limit: pageSize, offset: (currentPage - 1) * pageSize });
-      if (response.code === 200) {
-        setWebhooks(response.data.webhooks);
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      toast.danger({ description: error.message || t('admin.webhook.toast.fetchListFailed') });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const refreshWebhooks = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    if (activeTab === 'webhook') fetchWebhooks();
-  }, [currentPage, activeTab]);
+    if (activeTab !== 'webhook') return;
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, request: listRequest }));
+    getWebhookList({ limit: pageSize, offset: (currentPage - 1) * pageSize })
+      .then((response) => {
+        if (response.code === 200) {
+          setResult({ request: listRequest, webhooks: response.data.webhooks, count: response.data.count });
+        } else {
+          settle();
+        }
+      })
+      .catch((error) => {
+        notifyFailed(error);
+        settle();
+      });
+  }, [currentPage, activeTab, revision, listRequest, pageSize]);
 
   const edit = (webhook) => setDialog({ mode: 'edit', webhook });
   const viewHistory = (webhook = null) => {
@@ -76,7 +85,7 @@ export default function WebhookManagement() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
-            fetchWebhooks();
+            refreshWebhooks();
           }}
         />
       )}

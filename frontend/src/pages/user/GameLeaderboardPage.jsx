@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import LeaderboardRanking from '@/components/features/Leaderboard/LeaderboardRanking';
 import LeaderboardTable from '@/components/features/Leaderboard/LeaderboardTable';
@@ -31,26 +31,43 @@ function ContestLeaderboard({ contestId }) {
   const { t, i18n } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
-  const [totalCount, setTotalCount] = useState(0);
   const [viewMode, setViewMode] = useState('ranking');
   const [tableCurrentPage, setTableCurrentPage] = useState(1);
   const tablePageSize = 20;
   const [tableData, setTableData] = useState({ page: null, teams: [], challenges: [], count: 0 });
-  const [rankingLoading, setRankingLoading] = useState(true);
   const tableLoading = viewMode === 'table' && tableData.page !== tableCurrentPage;
-  // null distinguishes an unfetched timeline from a successfully fetched empty result.
-  const [timelineData, setTimelineData] = useState(null);
-  const [timelineLoading, setTimelineLoading] = useState(true);
-  const [timelineError, setTimelineError] = useState(false);
+  // The rows of a page that is still loading are not shown.
+  const tablePage = tableData.page === tableCurrentPage ? tableData : { teams: [], challenges: [], count: 0 };
   const [timelineVersion, setTimelineVersion] = useState(0);
   const [showHidden, setShowHidden] = useHiddenVisibility('cbctf.leaderboard.showHiddenTeams');
-  const [leaderboardData, setLeaderboardData] = useState({
-    stats: { totalTeams: 0, totalSolves: 0, highestScore: 0, totalPlayers: 0 },
-    teams: [],
-    userTeam: null,
-  });
   const [contestInfo, setContestInfo] = useState(null);
   const leaderboardHidden = !!contestInfo?.leaderboard_hidden;
+
+  // The ranking and the timeline carry the request they belong to, so a newer
+  // request reads as loading without a state update of its own.
+  const rankingRequest = JSON.stringify([contestId, currentPage, showHidden, i18n.language, contestInfo]);
+  const [rankingResult, setRankingResult] = useState({
+    request: null,
+    data: {
+      stats: { totalTeams: 0, totalSolves: 0, highestScore: 0, totalPlayers: 0 },
+      teams: [],
+      userTeam: null,
+    },
+    count: 0,
+  });
+  const leaderboardData = rankingResult.data;
+  const totalCount = rankingResult.count;
+  const rankingLoading = !leaderboardHidden && rankingResult.request !== rankingRequest;
+
+  // null distinguishes an unfetched timeline from a successfully fetched empty result.
+  const timelineRequest = JSON.stringify([contestId, showHidden, timelineVersion]);
+  const [timelineResult, setTimelineResult] = useState({ request: null, data: null, error: false });
+  const timelineData = timelineResult.data;
+  const timelineError = timelineResult.error;
+  const timelineLoading = !leaderboardHidden && timelineResult.request !== timelineRequest;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('game.leaderboard.toast.fetchFailed') })
+  );
 
   useEffect(() => {
     let ignore = false;
@@ -59,33 +76,35 @@ function ContestLeaderboard({ contestId }) {
         if (!ignore && response.code === 200) setContestInfo(response.data);
       })
       .catch((error) => {
-        if (!ignore) toast.danger({ description: error.message || t('game.leaderboard.toast.fetchFailed') });
+        if (!ignore) notifyFailed(error);
       });
     return () => {
       ignore = true;
     };
-  }, [contestId, t]);
+  }, [contestId]);
 
   useEffect(() => {
-    if (!contestInfo) return;
     // 黑灯期间不请求榜单数据。
-    if (leaderboardHidden) {
-      setRankingLoading(false);
-      return;
-    }
+    if (!contestInfo || leaderboardHidden) return undefined;
     let ignore = false;
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setRankingResult((previous) => ({ ...previous, request: rankingRequest }));
     const teamTransform = (teamData, index = 0) =>
       toRankingTeam(teamData, index, currentPage, pageSize, i18n.language || 'en-US');
 
-    setRankingLoading(true);
     Promise.all([
       getContestLeaderboard(contestId, pageSize, (currentPage - 1) * pageSize, showHidden),
       getTeamInfo(contestId),
     ])
       .then(([rankResponse, teamResponse]) => {
         if (ignore) return;
-        if (rankResponse.code === 200 && teamResponse.code === 200) {
-          setLeaderboardData({
+        if (rankResponse.code !== 200 || teamResponse.code !== 200) {
+          settle();
+          return;
+        }
+        setRankingResult({
+          request: rankingRequest,
+          data: {
             stats: {
               totalTeams: contestInfo.teams,
               totalPlayers: contestInfo.users,
@@ -94,25 +113,23 @@ function ContestLeaderboard({ contestId }) {
             },
             teams: (rankResponse.data.teams || []).map(teamTransform),
             userTeam: teamResponse.data ? teamTransform(teamResponse.data) : null,
-          });
-          setTotalCount(rankResponse.data.count || 0);
-        }
+          },
+          count: rankResponse.data.count || 0,
+        });
       })
       .catch((error) => {
-        if (!ignore) toast.danger({ description: error.message || t('game.leaderboard.toast.fetchFailed') });
-      })
-      .finally(() => {
-        if (!ignore) setRankingLoading(false);
+        if (ignore) return;
+        settle();
+        notifyFailed(error);
       });
     return () => {
       ignore = true;
     };
-  }, [contestId, currentPage, showHidden, i18n.language, t, contestInfo, leaderboardHidden]);
+  }, [contestId, currentPage, showHidden, i18n.language, contestInfo, leaderboardHidden, rankingRequest]);
 
   useEffect(() => {
     if (leaderboardHidden || viewMode !== 'table' || tableData.page === tableCurrentPage) return;
     let ignore = false;
-    setTableData({ page: null, teams: [], challenges: [], count: 0 });
     getContestLeaderboardChallenges(contestId, {
       limit: tablePageSize,
       offset: (tableCurrentPage - 1) * tablePageSize,
@@ -128,40 +145,36 @@ function ContestLeaderboard({ contestId }) {
         });
       })
       .catch((error) => {
-        if (!ignore) toast.danger({ description: error.message || t('game.leaderboard.toast.fetchFailed') });
+        if (!ignore) notifyFailed(error);
       });
     return () => {
       ignore = true;
     };
-  }, [contestId, viewMode, tableCurrentPage, showHidden, leaderboardHidden]);
+  }, [contestId, viewMode, tableCurrentPage, showHidden, leaderboardHidden, tableData.page]);
 
   useEffect(() => {
-    if (leaderboardHidden) {
-      setTimelineLoading(false);
-      return;
-    }
+    if (leaderboardHidden) return undefined;
     let ignore = false;
-    setTimelineLoading(true);
-    setTimelineError(false);
+    // A failed request ends the loading state and keeps the last timeline.
+    const fail = () => setTimelineResult((previous) => ({ ...previous, request: timelineRequest, error: true }));
     getContestLeaderboardTimeline(contestId, showHidden)
       .then((response) => {
         if (ignore) return;
-        if (response.code === 200) setTimelineData(response.data || []);
-        else setTimelineError(true);
+        if (response.code !== 200) {
+          fail();
+          return;
+        }
+        setTimelineResult({ request: timelineRequest, data: response.data || [], error: false });
       })
       .catch((error) => {
-        if (!ignore) {
-          setTimelineError(true);
-          toast.danger({ description: error.message || t('game.leaderboard.toast.fetchFailed') });
-        }
-      })
-      .finally(() => {
-        if (!ignore) setTimelineLoading(false);
+        if (ignore) return;
+        fail();
+        notifyFailed(error);
       });
     return () => {
       ignore = true;
     };
-  }, [contestId, showHidden, timelineVersion, leaderboardHidden]);
+  }, [contestId, showHidden, timelineVersion, leaderboardHidden, timelineRequest]);
 
   const handleShowHiddenChange = (event) => {
     setShowHidden(event.target.checked);
@@ -219,9 +232,9 @@ function ContestLeaderboard({ contestId }) {
           />
           {viewMode === 'table' ? (
             <LeaderboardTable
-              teams={tableData.teams}
-              challenges={tableData.challenges}
-              totalCount={tableData.count}
+              teams={tablePage.teams}
+              challenges={tablePage.challenges}
+              totalCount={tablePage.count}
               currentPage={tableCurrentPage}
               pageSize={tablePageSize}
               loading={tableLoading}

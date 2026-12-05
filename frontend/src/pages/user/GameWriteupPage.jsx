@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from '@/utils/toast';
 import { getContestInfo } from '@/api/contest';
@@ -13,6 +13,10 @@ function ContestWriteups({ contestId }) {
   const [loading, setLoading] = useState(true);
   const { t } = useTranslation();
   const { writeups, refresh, upload } = useContestWriteups(contestId);
+  const refreshWriteups = useEffectEvent(() => refresh());
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('game.challenges.toast.fetchFailed') })
+  );
 
   useEffect(() => {
     let active = true;
@@ -27,9 +31,9 @@ function ContestWriteups({ contestId }) {
             return;
           }
         }
-        await refresh();
+        await refreshWriteups();
       } catch (error) {
-        if (active) toast.danger({ description: error.message || t('game.challenges.toast.fetchFailed') });
+        if (active) notifyFailed(error);
       } finally {
         if (active) setLoading(false);
       }
@@ -38,7 +42,7 @@ function ContestWriteups({ contestId }) {
     return () => {
       active = false;
     };
-  }, [contestId]);
+  }, [contestId, navigate]);
 
   if (loading) return <Loading />;
 

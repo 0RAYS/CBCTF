@@ -9,22 +9,21 @@ import Loading from '@/components/common/Loading';
 function GameNoticePage() {
   const { contestId } = useParams();
   const { t, i18n } = useTranslation();
-  const [request, setRequest] = useState({ contestId: null, status: 'loading', notices: [] });
+  const [request, setRequest] = useState({ contestId: null, attempt: -1, status: 'loading', notices: [] });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setRequest({ contestId, status: 'loading', notices: [] });
     getContestNotices(contestId)
       .then((res) => {
         if (!active) return;
         if (res.code !== 200 || !res.data) throw new Error('Failed to load notices');
         const notices = res.data.notices ?? [];
         if (!Array.isArray(notices)) throw new Error('Invalid notices response');
-        setRequest({ contestId, status: 'success', notices });
+        setRequest({ contestId, attempt, status: 'success', notices });
       })
       .catch(() => {
-        if (active) setRequest({ contestId, status: 'error', notices: [] });
+        if (active) setRequest({ contestId, attempt, status: 'error', notices: [] });
       });
     // Ignore responses from a previous contest, retry, or unmounted page.
     return () => {
@@ -32,7 +31,8 @@ function GameNoticePage() {
     };
   }, [contestId, attempt]);
 
-  const status = request.contestId === contestId ? request.status : 'loading';
+  // A result of another contest or of an earlier retry counts as loading.
+  const status = request.contestId === contestId && request.attempt === attempt ? request.status : 'loading';
 
   if (status !== 'success' || request.notices.length === 0) {
     return (
@@ -44,14 +44,7 @@ function GameNoticePage() {
               <p role="alert" className="text-neutral-300">
                 {t('common.notices.fetchFailed')}
               </p>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setRequest({ contestId, status: 'loading', notices: [] });
-                  setAttempt((current) => current + 1);
-                }}
-              >
+              <Button variant="primary" size="sm" onClick={() => setAttempt((current) => current + 1)}>
                 {t('common.retry', { defaultValue: 'Retry' })}
               </Button>
             </>

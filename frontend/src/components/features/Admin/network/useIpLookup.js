@@ -9,9 +9,14 @@ export default function useIpLookup(scope) {
   const { t } = useTranslation();
   const [state, setState] = useState(CLOSED);
   const request = useRef(0);
+  // Another scope closes the dialog before the render commits.
+  const [seenScope, setSeenScope] = useState(scope);
+  if (seenScope !== scope) {
+    setSeenScope(scope);
+    setState(CLOSED);
+  }
 
   useLayoutEffect(() => {
-    setState(CLOSED);
     return () => {
       request.current += 1;
     };

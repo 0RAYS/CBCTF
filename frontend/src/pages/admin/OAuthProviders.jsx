@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getOAuthProviderList } from '@/api/admin/oauth';
 import AdminOAuthProviders from '@/components/features/Admin/oauth/AdminOAuthProviders';
@@ -9,36 +9,44 @@ import { toast } from '@/utils/toast';
 
 export default function OAuthProvidersManagement() {
   const { t } = useTranslation();
-  const [providers, setProviders] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState(null);
+  const [revision, setRevision] = useState(0);
   const pageSize = 20;
-  const listScope = useRequestScope();
+  const { begin, isCurrent } = useRequestScope();
+  // The result carries the request it belongs to, so a newer request reads as
+  // loading without a state update of its own.
+  const listRequest = `${currentPage}:${revision}`;
+  const [result, setResult] = useState({ request: null, providers: [], count: 0 });
+  const providers = result.providers;
+  const totalCount = result.count;
+  const loading = result.request !== listRequest;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.oauthProviders.toast.fetchFailed') })
+  );
 
-  const fetchProviders = async () => {
-    const request = listScope.begin();
-    setLoading(true);
-    try {
-      const response = await getOAuthProviderList({ limit: pageSize, offset: (currentPage - 1) * pageSize });
-      if (!listScope.isCurrent(request)) return;
-      if (response.code === 200) {
-        setProviders(response.data.providers);
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      if (!listScope.isCurrent(request)) return;
-      toast.danger({ description: error.message || t('admin.oauthProviders.toast.fetchFailed') });
-    } finally {
-      if (listScope.isCurrent(request)) setLoading(false);
-    }
-  };
+  const refreshProviders = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    fetchProviders();
-  }, [currentPage]);
-  const { inputRef, open: uploadPicture, onChange: handlePictureChange } = useProviderPicture(fetchProviders);
+    const request = begin();
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, request: listRequest }));
+    getOAuthProviderList({ limit: pageSize, offset: (currentPage - 1) * pageSize })
+      .then((response) => {
+        if (!isCurrent(request)) return;
+        if (response.code === 200) {
+          setResult({ request: listRequest, providers: response.data.providers, count: response.data.count });
+        } else {
+          settle();
+        }
+      })
+      .catch((error) => {
+        if (!isCurrent(request)) return;
+        notifyFailed(error);
+        settle();
+      });
+  }, [currentPage, revision, listRequest, pageSize, begin, isCurrent]);
+  const { inputRef, open: uploadPicture, onChange: handlePictureChange } = useProviderPicture(refreshProviders);
   const edit = (provider) => setDialog({ mode: 'edit', provider });
 
   return (
@@ -62,7 +70,7 @@ export default function OAuthProvidersManagement() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
-            fetchProviders();
+            refreshProviders();
           }}
         />
       )}

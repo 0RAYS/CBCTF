@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assignUserToGroup, getGroupAvailableUsers, getGroupUsers, removeUserFromGroup } from '@/api/admin/rbac';
 import { useDebounce } from '@/hooks';
@@ -11,14 +11,8 @@ import {
 
 export default function useGroupMembers(group, onChanged) {
   const { t } = useTranslation();
-  const [users, setUsers] = useState([]);
-  const [userCount, setUserCount] = useState(0);
   const [userPage, setUserPage] = useState(1);
-  const [loadingUsers, setLoadingUsers] = useState(true);
-  const [candidates, setCandidates] = useState([]);
-  const [candidateCount, setCandidateCount] = useState(0);
   const [candidatePage, setCandidatePage] = useState(1);
-  const [loadingCandidates, setLoadingCandidates] = useState(true);
   const [queries, setQueries] = useState({ name: '', email: '', description: '' });
   const debouncedQueries = useDebounce(queries, 300);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -27,59 +21,73 @@ export default function useGroupMembers(group, onChanged) {
   const busy = useRef(false);
   const pageSize = 10;
 
+  // Each result carries the request it belongs to, so a newer request reads as
+  // loading without a state update of its own.
+  const userRequest = `${group.id}:${userPage}:${revision}`;
+  const [userResult, setUserResult] = useState({ request: null, users: [], count: 0 });
+  const users = userResult.users;
+  const userCount = userResult.count;
+  const loadingUsers = userResult.request !== userRequest;
+
+  const candidateParams = useMemo(() => {
+    const params = { limit: pageSize, offset: (candidatePage - 1) * pageSize };
+    Object.entries(debouncedQueries).forEach(([key, value]) => {
+      if (value.trim()) params[key] = value.trim();
+    });
+    return params;
+  }, [candidatePage, debouncedQueries]);
+  const candidateRequest = JSON.stringify([group.id, candidateParams, revision]);
+  const [candidateResult, setCandidateResult] = useState({ request: null, candidates: [], count: 0 });
+  const candidates = candidateResult.candidates;
+  const candidateCount = candidateResult.count;
+  const loadingCandidates = candidateResult.request !== candidateRequest;
+
   useEffect(() => {
     let cancelled = false;
-    setLoadingUsers(true);
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setUserResult((previous) => ({ ...previous, request: userRequest }));
     getGroupUsers(group.id, { limit: pageSize, offset: (userPage - 1) * pageSize })
       .then((response) => {
         if (response.code !== 200) throw new Error(t('admin.rbac.groups.toast.fetchUsersFailed'));
         if (cancelled) return;
         const count = response.data.count || 0;
-        setUsers(response.data.users || []);
-        setUserCount(count);
+        setUserResult({ request: userRequest, users: response.data.users || [], count });
         setUserPage(lastAvailablePage(count, pageSize, userPage));
       })
       .catch((error) => {
-        if (!cancelled) toast.danger({ description: error.message || t('admin.rbac.groups.toast.fetchUsersFailed') });
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingUsers(false);
+        if (cancelled) return;
+        settle();
+        toast.danger({ description: error.message || t('admin.rbac.groups.toast.fetchUsersFailed') });
       });
     return () => {
       cancelled = true;
     };
-  }, [group.id, userPage, revision, t]);
+  }, [group.id, userPage, revision, userRequest, t]);
 
   useEffect(() => {
     let cancelled = false;
-    const params = { limit: pageSize, offset: (candidatePage - 1) * pageSize };
-    Object.entries(debouncedQueries).forEach(([key, value]) => {
-      if (value.trim()) params[key] = value.trim();
-    });
-    setLoadingCandidates(true);
-    getGroupAvailableUsers(group.id, params)
+    getGroupAvailableUsers(group.id, candidateParams)
       .then((response) => {
         if (response.code !== 200) throw new Error(t('admin.rbac.groups.toast.fetchCandidatesFailed'));
         if (cancelled) return;
         const count = response.data.count || 0;
         const page = lastAvailablePage(count, pageSize, candidatePage);
-        setCandidates(page === candidatePage ? response.data.users || [] : []);
-        setCandidateCount(count);
+        setCandidateResult({
+          request: candidateRequest,
+          candidates: page === candidatePage ? response.data.users || [] : [],
+          count,
+        });
         setCandidatePage(page);
       })
       .catch((error) => {
         if (cancelled) return;
+        setCandidateResult({ request: candidateRequest, candidates: [], count: 0 });
         toast.danger({ description: error.message || t('admin.rbac.groups.toast.fetchCandidatesFailed') });
-        setCandidates([]);
-        setCandidateCount(0);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCandidates(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [group.id, candidatePage, debouncedQueries, revision, t]);
+  }, [group.id, candidatePage, candidateParams, candidateRequest, revision, t]);
 
   function changeQuery(key, value) {
     setQueries((prev) => ({ ...prev, [key]: value }));

@@ -25,15 +25,17 @@ export default function useFilterSearch({ keys, search, onError, delay = 300 }) 
         if (container.current && !container.current.contains(event.target)) clearResults(key);
       });
     };
+    const currentTimers = timers.current;
+    const currentRequests = requests.current;
     document.addEventListener('mousedown', closeOutside);
     return () => {
       document.removeEventListener('mousedown', closeOutside);
-      Object.values(timers.current).forEach(clearTimeout);
-      Object.keys(requests.current).forEach((key) => {
-        requests.current[key] += 1;
+      Object.values(currentTimers).forEach(clearTimeout);
+      Object.keys(currentRequests).forEach((key) => {
+        currentRequests[key] += 1;
       });
     };
-  }, []);
+  }, [containers]);
 
   const onSearch = (key, keyword) => {
     clearResults(key);

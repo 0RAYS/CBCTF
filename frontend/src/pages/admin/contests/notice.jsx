@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { toast } from '@/utils/toast';
 import AdminNotice from '@/components/features/Admin/Contests/AdminNotice';
@@ -11,43 +11,49 @@ function AdminContestNotices() {
   const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [loadedPage, setLoadedPage] = useState(0);
+  const [revision, setRevision] = useState(0);
   const requestRef = useRef(0);
   const pageSize = 20;
   const { t } = useTranslation();
   // 刷新不会清空表格
   const loading = loadedPage !== currentPage;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('common.notices.fetchFailed') })
+  );
 
-  const fetchNotices = async () => {
-    const version = ++requestRef.current;
-    try {
-      const response = await getContestNotices(parseInt(contestId), {
-        limit: pageSize,
-        offset: (currentPage - 1) * pageSize,
-      });
-      if (version !== requestRef.current || response.code !== 200) return;
-      setNotices(response.data.notices);
-      setTotalCount(response.data.count);
-    } catch (error) {
-      if (version === requestRef.current)
-        toast.danger({ description: error.message || t('common.notices.fetchFailed') });
-    } finally {
-      if (version === requestRef.current) setLoadedPage(currentPage);
-    }
-  };
+  const refreshNotices = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    fetchNotices();
+    const version = ++requestRef.current;
+    const settle = () => setLoadedPage(currentPage);
+    getContestNotices(parseInt(contestId), {
+      limit: pageSize,
+      offset: (currentPage - 1) * pageSize,
+    })
+      .then((response) => {
+        if (version !== requestRef.current) return;
+        if (response.code === 200) {
+          setNotices(response.data.notices);
+          setTotalCount(response.data.count);
+        }
+        settle();
+      })
+      .catch((error) => {
+        if (version !== requestRef.current) return;
+        notifyFailed(error);
+        settle();
+      });
     return () => {
       requestRef.current += 1;
     };
-  }, [contestId, currentPage]);
+  }, [contestId, currentPage, revision, pageSize]);
 
   const handleCreateNotice = async (form) => {
     try {
       const response = await createContestNotice(parseInt(contestId), form);
       if (response.code === 200) {
         toast.success({ description: t('admin.contests.notices.toast.createSuccess') });
-        fetchNotices();
+        refreshNotices();
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.contests.notices.toast.createFailed') });
@@ -59,7 +65,7 @@ function AdminContestNotices() {
       const response = await updateContestNotice(parseInt(contestId), noticeId, form);
       if (response.code === 200) {
         toast.success({ description: t('admin.contests.notices.toast.updateSuccess') });
-        fetchNotices();
+        refreshNotices();
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.contests.notices.toast.updateFailed') });
@@ -71,7 +77,7 @@ function AdminContestNotices() {
       const response = await deleteContestNotice(parseInt(contestId), noticeId);
       if (response.code === 200) {
         toast.success({ description: t('admin.contests.notices.toast.deleteSuccess') });
-        fetchNotices();
+        refreshNotices();
       }
     } catch (error) {
       toast.danger({ description: error.message || t('admin.contests.notices.toast.deleteFailed') });

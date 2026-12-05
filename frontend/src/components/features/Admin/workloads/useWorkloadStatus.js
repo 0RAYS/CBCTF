@@ -10,17 +10,23 @@ export default function useWorkloadStatus(resourceId, load, enabled = true) {
   });
   const refresh = useRef(() => {});
   const fetchStatus = useEffectEvent((signal) => load(resourceId, signal));
-  useEffect(() => {
-    let active = true;
-    let timer;
-    let inFlight = false;
-    const controller = new AbortController();
+  // The status belongs to the resource it was read for, so another resource replaces it before the render is committed.
+  const statusScope = `${resourceId}:${enabled}`;
+  const [seenScope, setSeenScope] = useState(statusScope);
+  if (seenScope !== statusScope) {
+    setSeenScope(statusScope);
     setState({
       pods: [],
       refreshing: false,
       statusError: false,
       updatedAt: null,
     });
+  }
+  useEffect(() => {
+    let active = true;
+    let timer;
+    let inFlight = false;
+    const controller = new AbortController();
     if (!enabled) return;
     const poll = async () => {
       if (!active || inFlight || !resourceId) return;

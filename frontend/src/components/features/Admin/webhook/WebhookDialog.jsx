@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createWebhook, deleteWebhook, getEvents, updateWebhook } from '@/api/admin/webhook';
 import { toast } from '@/utils/toast';
@@ -10,6 +10,9 @@ export default function WebhookDialog({ mode, webhook, onClose, onSaved }) {
   const { t } = useTranslation();
   const [form, setForm] = useState(() => webhookForm(webhook));
   const [events, setEvents] = useState([]);
+  const notifyFetchFailed = useEffectEvent((error) => {
+    toast.danger({ description: error.message || t('admin.webhook.toast.fetchEventsFailed') });
+  });
 
   useEffect(() => {
     if (mode === 'delete') return;
@@ -19,7 +22,7 @@ export default function WebhookDialog({ mode, webhook, onClose, onSaved }) {
         if (active && response.code === 200) setEvents(response.data || []);
       })
       .catch((error) => {
-        if (active) toast.danger({ description: error.message || t('admin.webhook.toast.fetchEventsFailed') });
+        if (active) notifyFetchFailed(error);
       });
     return () => {
       active = false;

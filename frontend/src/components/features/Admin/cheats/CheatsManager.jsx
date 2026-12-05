@@ -14,44 +14,44 @@ import CheatsTable from '@/components/features/Admin/cheats/CheatsTable';
 import { cheatListParams } from '@/components/features/Admin/cheats/payloads';
 
 export default function CheatsManager({ contestId }) {
-  const { t } = useTranslation();
-  const [cheats, setCheats] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [checked, setChecked] = useState(0);
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
   const [filterType, setFilterType] = useState('');
   const [filterReasonType, setFilterReasonType] = useState('');
   const [showFilter, setShowFilter] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState(null);
   const pageSize = 20;
+  // The rows carry the request they belong to, so a newer request reads as loading without a state update of its own.
+  const request = JSON.stringify([contestId, page, filterType, filterReasonType, revision, i18n.language]);
+  const [result, setResult] = useState({ request: null, cheats: [], checked: 0, total: 0 });
+  const cheats = result.cheats;
+  const checked = result.checked;
+  const total = result.total;
+  const loading = result.request !== request;
   const { openUserDetail, renderUserDetailDialog } = useUserDetailDialog();
   const { openTeamDetail, renderTeamDetailDialog } = useTeamDetailDialog(contestId);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     getContestCheats(contestId, cheatListParams(page, pageSize, filterType, filterReasonType))
       .then((response) => {
         if (response.code !== 200) throw new Error(t('admin.contests.cheats.toast.fetchFailed'));
         if (cancelled) return;
         const count = response.data.count || 0;
-        setCheats(response.data.cheats || []);
-        setChecked(response.data.checked || 0);
-        setTotal(count);
+        setResult({ request, cheats: response.data.cheats || [], checked: response.data.checked || 0, total: count });
         setPage(Math.min(page, Math.max(1, Math.ceil(count / pageSize))));
       })
       .catch((error) => {
-        if (!cancelled) toast.danger({ description: error.message || t('admin.contests.cheats.toast.fetchFailed') });
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setResult((previous) => ({ ...previous, request }));
+          toast.danger({ description: error.message || t('admin.contests.cheats.toast.fetchFailed') });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [contestId, page, filterType, filterReasonType, revision, t]);
+  }, [contestId, page, filterType, filterReasonType, revision, t, request]);
 
   const closeDialog = () => setDialog(null);
   const openAction = (action, cheat = null) => setDialog({ action, cheat });

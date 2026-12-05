@@ -7,11 +7,12 @@ export function useCopyToClipboard(timeout = 2000) {
   const alive = useRef(true);
 
   useEffect(() => {
+    const pending = timers.current;
     alive.current = true;
     return () => {
       alive.current = false;
-      timers.current.forEach(clearTimeout);
-      timers.current.clear();
+      pending.forEach(clearTimeout);
+      pending.clear();
     };
   }, []);
 

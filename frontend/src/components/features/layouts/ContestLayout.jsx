@@ -17,9 +17,14 @@ function ContestLayout() {
   const [contestStatus, setContestStatus] = useState(null);
   const [contestPicture, setContestPicture] = useState('');
   const [leaderboardHidden, setLeaderboardHidden] = useState(false);
+  // A new contest drops the picture of the previous one before the render commits.
+  const [seenContestId, setSeenContestId] = useState(contestId);
+  if (seenContestId !== contestId) {
+    setSeenContestId(contestId);
+    setContestPicture('');
+  }
 
   useEffect(() => {
-    setContestPicture('');
     getContestInfo(contestId).then((res) => {
       if (res.code === 200) {
         const contest = res.data;

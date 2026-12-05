@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createOAuthProvider, deleteOAuthProvider, updateOAuthProvider } from '@/api/admin/oauth';
 import { getGroupList } from '@/api/admin/rbac';
@@ -14,6 +14,9 @@ export default function OAuthProviderDialog({ mode, provider, onClose, onSaved }
   const [form, setForm] = useState(() => oauthForm(provider));
   const [groups, setGroups] = useState([]);
   const change = (key, value) => setForm((previous) => ({ ...previous, [key]: value }));
+  const notifyFetchFailed = useEffectEvent((error) => {
+    toast.danger({ description: error.message || t('admin.oauthProviders.toast.fetchFailed') });
+  });
 
   useEffect(() => {
     if (mode === 'delete') return;
@@ -23,7 +26,7 @@ export default function OAuthProviderDialog({ mode, provider, onClose, onSaved }
         if (active && response.code === 200) setGroups(response.data.groups);
       })
       .catch((error) => {
-        if (active) toast.danger({ description: error.message || t('admin.oauthProviders.toast.fetchFailed') });
+        if (active) notifyFetchFailed(error);
       });
     return () => {
       active = false;

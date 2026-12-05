@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/utils/toast';
 import AdminContests from '@/components/features/Admin/AdminContests';
@@ -26,10 +26,7 @@ const defaultCreateForm = () => ({
 });
 
 function ContestsManagement() {
-  const [contests, setContests] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [mode, setMode] = useState('create'); // 'create' | 'delete'
   const [selectedContest, setSelectedContest] = useState(null);
@@ -41,29 +38,38 @@ function ContestsManagement() {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const fetchContests = async () => {
+  // The rows carry the request they belong to, so a newer request reads as
+  // loading without a state update of its own.
+  const [listResult, setListResult] = useState({ page: null, contests: [], count: 0 });
+  const contests = listResult.contests;
+  const totalCount = listResult.count;
+  const loading = listResult.page !== currentPage;
+
+  const fetchContests = () => {
     const request = listScope.begin();
-    setLoading(true);
-    try {
-      const response = await getContestList({
-        limit: pageSize,
-        offset: (currentPage - 1) * pageSize,
+    return getContestList({
+      limit: pageSize,
+      offset: (currentPage - 1) * pageSize,
+    })
+      .then((response) => {
+        if (!listScope.isCurrent(request)) return;
+        if (response.code === 200) {
+          setListResult({ page: currentPage, contests: response.data.contests, count: response.data.count });
+        }
+      })
+      .catch((error) => {
+        if (!listScope.isCurrent(request)) return;
+        toast.danger({ description: error.message || t('admin.contests.toast.fetchFailed') });
+      })
+      .finally(() => {
+        if (listScope.isCurrent(request)) setListResult((previous) => ({ ...previous, page: currentPage }));
       });
-      if (!listScope.isCurrent(request)) return;
-      if (response.code === 200) {
-        setContests(response.data.contests);
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      if (!listScope.isCurrent(request)) return;
-      toast.danger({ description: error.message || t('admin.contests.toast.fetchFailed') });
-    } finally {
-      if (listScope.isCurrent(request)) setLoading(false);
-    }
   };
 
+  const loadContests = useEffectEvent(() => fetchContests());
+
   useEffect(() => {
-    fetchContests();
+    loadContests();
   }, [currentPage]);
 
   const handleCreateClick = () => {
@@ -96,6 +102,7 @@ function ContestsManagement() {
       const response = await updateContestPicture(selectedContest.id, file);
       if (response.code === 200) {
         toast.success({ description: t('admin.contests.toast.coverUpdated') });
+        setListResult((previous) => ({ ...previous, page: null }));
         fetchContests();
       }
     } catch (error) {
@@ -115,6 +122,7 @@ function ContestsManagement() {
         if (response.code === 200) {
           toast.success({ description: t('admin.contests.toast.createSuccess') });
           setIsModalOpen(false);
+          setListResult((previous) => ({ ...previous, page: null }));
           fetchContests();
         }
       } else {
@@ -122,6 +130,7 @@ function ContestsManagement() {
         if (response.code === 200) {
           toast.success({ description: t('admin.contests.toast.deleteSuccess') });
           setIsModalOpen(false);
+          setListResult((previous) => ({ ...previous, page: null }));
           fetchContests();
         }
       }

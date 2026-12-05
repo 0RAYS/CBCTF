@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   createGuideConfig,
   emptyComposeYaml,
@@ -14,7 +14,8 @@ import {
 // Own only the bidirectional text/guide boundary. Domain edits live in their editors.
 export default function useComposeGuide({ isOpen, challenge, onChange, t }) {
   const [guideConfig, setGuideConfig] = useState(createGuideConfig);
-  const guideGeneratedComposeRef = useRef('');
+  // The YAML the form generated itself; parsing it back would rebuild the form from its own output.
+  const [generatedCompose, setGeneratedCompose] = useState('');
   const guideValidation = validateGuidedCompose(guideConfig, t);
   const rawValidation = validateRawCompose(challenge.docker_compose || emptyComposeYaml, t);
 
@@ -25,32 +26,35 @@ export default function useComposeGuide({ isOpen, challenge, onChange, t }) {
       modeExplicit: true,
     };
     const dockerCompose = buildGuidedComposeYaml(normalizedConfig);
-    guideGeneratedComposeRef.current = dockerCompose;
+    setGeneratedCompose(dockerCompose);
     setGuideConfig(normalizedConfig);
     onChange({ ...challenge, docker_compose: dockerCompose });
   };
 
-  useEffect(() => {
-    if (!isOpen || challenge.type !== 'pods') {
-      guideGeneratedComposeRef.current = '';
-      setGuideConfig(createGuideConfig());
-      return;
-    }
+  // The guide form belongs to the compose YAML it was parsed from, so a new YAML replaces it before the render commits.
+  const [seen, setSeen] = useState({});
+  if (
+    seen.isOpen !== isOpen ||
+    seen.id !== challenge.id ||
+    seen.type !== challenge.type ||
+    seen.compose !== challenge.docker_compose ||
+    seen.t !== t
+  ) {
+    setSeen({ isOpen, id: challenge.id, type: challenge.type, compose: challenge.docker_compose, t });
     const dockerCompose = challenge.docker_compose || '';
-    if (!dockerCompose) {
-      guideGeneratedComposeRef.current = '';
+    if (!isOpen || challenge.type !== 'pods' || !dockerCompose) {
+      setGeneratedCompose('');
       setGuideConfig(createGuideConfig());
-      return;
+    } else if (generatedCompose !== dockerCompose) {
+      setGeneratedCompose('');
+      const parsed = parseComposeYamlToGuideConfig(dockerCompose, t);
+      if (parsed.ok) setGuideConfig(normalizeGuideConfigForMode(parsed.config));
     }
-    if (guideGeneratedComposeRef.current === dockerCompose) return;
-    guideGeneratedComposeRef.current = '';
-    const parsed = parseComposeYamlToGuideConfig(dockerCompose, t);
-    if (parsed.ok) setGuideConfig(normalizeGuideConfigForMode(parsed.config));
-  }, [isOpen, challenge.id, challenge.type, challenge.docker_compose, t]);
+  }
 
   const updateDockerCompose = (value) => {
     const finalValue = value || '';
-    guideGeneratedComposeRef.current = '';
+    setGeneratedCompose('');
     const parsed = parseComposeYamlToGuideConfig(finalValue, t);
     if (!parsed.ok) {
       onChange({ ...challenge, docker_compose: finalValue });

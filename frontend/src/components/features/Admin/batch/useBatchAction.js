@@ -7,10 +7,11 @@ export default function useBatchAction(scopeKey) {
   const { t } = useTranslation();
   const sessionRef = useRef(null);
   const [state, setState] = useState({});
+  // A new scope starts from a clean state before the render commits.
+  if (state.scopeKey !== scopeKey) setState({ scopeKey, pending: false, result: null, error: '' });
   useEffect(() => {
     const session = { active: true, busy: false };
     sessionRef.current = session;
-    setState({ scopeKey, pending: false, result: null, error: '' });
     return () => {
       session.active = false;
     };

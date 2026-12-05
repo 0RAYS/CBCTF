@@ -17,8 +17,14 @@ export default function useContextMenu(data, getActions, disabled = false) {
     press.current = null;
   }, []);
 
-  useEffect(() => {
+  // New data or a disabled menu drops the open target before the render commits.
+  const [seen, setSeen] = useState({ data, disabled });
+  if (seen.data !== data || seen.disabled !== disabled) {
+    setSeen({ data, disabled });
     setTarget(null);
+  }
+
+  useEffect(() => {
     cancelPress();
   }, [data, disabled, cancelPress]);
   useEffect(() => cancelPress, [cancelPress]);

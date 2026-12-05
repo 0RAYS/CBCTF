@@ -12,15 +12,17 @@ import Checkbox from '@/components/common/Checkbox';
 
 export default function RolePermissionsDialog({ role, onClose }) {
   const { t } = useTranslation();
-  const [permissions, setPermissions] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [assignedIds, setAssignedIds] = useState([]);
   const [ready, setReady] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [pendingIds, setPendingIds] = useState([]);
   const busyIds = useRef(new Set());
   const pageSize = 50;
+  // The rows carry the page they were loaded for, so another page reads as loading without a state update of its own.
+  const [result, setResult] = useState({ page: null, permissions: [], count: 0 });
+  const permissions = result.permissions;
+  const totalCount = result.count;
+  const loading = result.page !== page;
 
   useEffect(() => {
     let cancelled = false;
@@ -41,19 +43,18 @@ export default function RolePermissionsDialog({ role, onClose }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, page }));
     getPermissionList({ limit: pageSize, offset: (page - 1) * pageSize })
       .then((response) => {
         if (response.code !== 200) throw new Error(t('admin.rbac.roles.toast.fetchPermFailed'));
         if (cancelled) return;
-        setPermissions(response.data.permissions || []);
-        setTotalCount(response.data.count || 0);
+        setResult({ page, permissions: response.data.permissions || [], count: response.data.count || 0 });
       })
       .catch((error) => {
-        if (!cancelled) toast.danger({ description: error.message || t('admin.rbac.roles.toast.fetchPermFailed') });
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (cancelled) return;
+        settle();
+        toast.danger({ description: error.message || t('admin.rbac.roles.toast.fetchPermFailed') });
       });
     return () => {
       cancelled = true;

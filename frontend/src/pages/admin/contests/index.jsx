@@ -13,10 +13,12 @@ export default function AdminContestDetail() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [settledId, setSettledId] = useState(null);
+  // The settled id marks the request that ended, so a newer id reads as loading
+  // without a state update of its own.
+  const loading = settledId !== id;
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     getContestInfo(Number(id))
       .then((response) => {
         if (!cancelled && response.code === 200) {
@@ -32,7 +34,7 @@ export default function AdminContestDetail() {
         if (!cancelled) toast.danger({ description: error.message || t('admin.contests.editor.toast.fetchFailed') });
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettledId(id);
       });
     return () => {
       cancelled = true;

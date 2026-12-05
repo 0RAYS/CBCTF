@@ -1,5 +1,5 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Input } from '@/components/common';
 import { renameHeader } from '@/components/features/Admin/webhook/payload';
@@ -67,15 +67,15 @@ export default function WebhookHeaders({ headers, setForm }) {
 
 function HeaderKeyInput({ name, onRename }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(name);
-  useEffect(() => {
-    setDraft(name);
-  }, [name]);
+  // The typed key belongs to the header it was typed for, so a renamed header replaces it before the render is committed.
+  const [draft, setDraft] = useState({ name, text: name });
+  if (draft.name !== name) setDraft({ name, text: name });
+  const text = draft.text;
   return (
     <Input
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => setDraft(onRename(draft))}
+      value={text}
+      onChange={(e) => setDraft((previous) => ({ ...previous, text: e.target.value }))}
+      onBlur={() => setDraft({ name, text: onRename(text) })}
       placeholder={t('admin.webhook.form.headerKeyPlaceholder')}
       aria-label={t('admin.webhook.form.headerKeyPlaceholder')}
       className="flex-1 min-w-0"

@@ -173,9 +173,11 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The two OAuth protocols share `dto.OauthProviderForm`/`dto.OauthProviderUpdate`, and the shared-IP cheat scans share `scanSharedIPs` and `sharedIPCheat`; a protocol-specific field stays in its own function.
 - `useRequestScope` invalidates every in-flight request of its scope on unmount, so a scope guard also drops a response that arrives after the component is gone; a page whose flows overlap gives each flow its own scope.
 - `eslint.config.js` declares `settings.react.version: '19.0'`; `detect` crashes `eslint-plugin-react` 7.37.5 under ESLint 10.
+- `eslint.config.js` enforces `react-hooks/exhaustive-deps` and `react-hooks/set-state-in-effect`; only `rules-of-hooks` stays off in the config, and `pnpm lint:check` turns it on. No effect sets state synchronously: a loading flag is derived from the request its result belongs to (`UserLeaderboardPage`, `useGroupMembers`, `ContestSearchSelect`, `GameLeaderboardPage`), state that resets on a changed prop is adjusted during render (`DateTimeInput`, `useContextMenu`), and a function an effect only calls is a `useEffectEvent`. A toast that reads `t` goes through an effect event as well, so switching the language never re-runs a request.
+- The Node test suite replaces React with `tests/helpers/pollingHookHarness.js`; a hook a page imports and the harness does not re-export fails the import of the module under test, so a harness is updated with the hook a page starts to use.
 - The Redux store carries only what a selector reads: the `app` slice is gone, the user slice has no `token` or `error`, and the branding and public-config slices keep only `data`; `tests/store.test.js` pins the shape.
 - `formatBytes` and `formatTimeLeft` have one definition in `frontend/src/utils/format.js`; the traffic labels pass their own precision instead of keeping a copy.
-- The victim and generator filter dropdowns share `Admin/useFilterSearch.js`, which owns the debounce timer, the per-list request generation and the outside-click clearing.
+- The victim and generator filter dropdowns share `Admin/useFilterSearch.js`, which owns the debounce timer, the per-list request generation and the outside-click clearing. The debounced loads that are not filter dropdowns (`ContestSearchSelect`, `useGroupMembers`) keep `useDebounce` and a `cancelled` guard and derive their loading state from the request.
 - `frontend/tests/pure-modules.test.js` covers the pure modules that had none: compose network validation, compose YAML helpers, cheat formatting, victim mode and run status.
 - The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
 - The rendered `/app/config.yaml` is a Secret (`chart/templates/secret.yaml`), because it carries the database and Valkey passwords; `TestApplicationConfigurationIsASecret` pins the kind and the mount.
@@ -193,14 +195,9 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 
 Each one changes behavior or needs a decision, so none of them is part of a behavior-preserving cleanup. A fix ships as its own commit with a test.
 
-Frontend:
-
-- `eslint.config.js`: `exhaustive-deps` (46 findings in 35 files) and `set-state-in-effect` (79 findings in 61 files) stay off, which is what lets the dependency defects above through; enabling either one means fixing every finding, mostly by moving the fetch functions the effects call into `useEffectEvent`/`useCallback` and deriving the state those effects set.
-- `Admin/challenges/ContestSearchSelect.jsx`, `Admin/rbac/useGroupMembers.js`: the debounced list loads that are not filter dropdowns keep the `useDebounce` + `cancelled` flag shape next to `useFilterSearch`.
-
 Engineering:
 
-- The database-backed tests of `internal/db` and `internal/migration` skip unless `CBCTF_TEST_POSTGRES_DSN` is set, and no environment provides it.
+- The database-backed tests of `internal/db` and `internal/migration` skip unless `CBCTF_TEST_POSTGRES_DSN` is set, and no environment provides it. A PostgreSQL service in CI has to run against a real database first, or the suite turns red on the first push.
 
 ### Follow-up Constraints
 

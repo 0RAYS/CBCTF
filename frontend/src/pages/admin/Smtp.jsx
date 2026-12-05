@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSmtpList } from '@/api/admin/smtp';
 import { Tabs } from '@/components/common';
@@ -10,34 +10,43 @@ import { toast } from '@/utils/toast';
 
 export default function SmtpManagement() {
   const { t } = useTranslation();
-  const [smtpConfigs, setSmtpConfigs] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('smtp');
   const [historyTarget, setHistoryTarget] = useState(null);
   const [testTarget, setTestTarget] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [revision, setRevision] = useState(0);
   const pageSize = 20;
+  // The result carries the request it belongs to, so a newer request reads as
+  // loading without a state update of its own.
+  const listRequest = `${currentPage}:${revision}`;
+  const [result, setResult] = useState({ request: null, smtpConfigs: [], count: 0 });
+  const smtpConfigs = result.smtpConfigs;
+  const totalCount = result.count;
+  const loading = result.request !== listRequest;
+  const notifyFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.smtp.toast.fetchListFailed') })
+  );
 
-  const fetchSmtpConfigs = async () => {
-    setLoading(true);
-    try {
-      const response = await getSmtpList({ limit: pageSize, offset: (currentPage - 1) * pageSize });
-      if (response.code === 200) {
-        setSmtpConfigs(response.data.smtps);
-        setTotalCount(response.data.count);
-      }
-    } catch (error) {
-      toast.danger({ description: error.message || t('admin.smtp.toast.fetchListFailed') });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const refreshSmtpConfigs = () => setRevision((value) => value + 1);
 
   useEffect(() => {
-    if (activeTab === 'smtp') fetchSmtpConfigs();
-  }, [currentPage, activeTab]);
+    if (activeTab !== 'smtp') return;
+    // A failed request ends the loading state and keeps the rows on screen.
+    const settle = () => setResult((previous) => ({ ...previous, request: listRequest }));
+    getSmtpList({ limit: pageSize, offset: (currentPage - 1) * pageSize })
+      .then((response) => {
+        if (response.code === 200) {
+          setResult({ request: listRequest, smtpConfigs: response.data.smtps, count: response.data.count });
+        } else {
+          settle();
+        }
+      })
+      .catch((error) => {
+        notifyFailed(error);
+        settle();
+      });
+  }, [currentPage, activeTab, revision, listRequest, pageSize]);
 
   const edit = (smtp) => setDialog({ mode: 'edit', smtp });
   const viewHistory = (smtp = null) => {
@@ -79,7 +88,7 @@ export default function SmtpManagement() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);
-            fetchSmtpConfigs();
+            refreshSmtpConfigs();
           }}
         />
       )}
@@ -89,7 +98,7 @@ export default function SmtpManagement() {
           onClose={() => setTestTarget(null)}
           onSent={() => {
             setTestTarget(null);
-            fetchSmtpConfigs();
+            refreshSmtpConfigs();
           }}
         />
       )}

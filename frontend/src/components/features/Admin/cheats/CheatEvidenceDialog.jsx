@@ -17,28 +17,30 @@ import CheatEvidenceTimeline from '@/components/features/Admin/cheats/CheatEvide
 
 export default function CheatEvidenceDialog({ contestId, cheat, onClose, openUserDetail, openTeamDetail }) {
   const { t, i18n } = useTranslation();
-  const [detail, setDetail] = useState(cheat);
-  const [loading, setLoading] = useState(true);
+  // The detail carries the request it belongs to, so a newer request reads as loading without a state update of its own.
+  const request = `${contestId}:${cheat.id}:${i18n.language}`;
+  const [result, setResult] = useState({ request: null, detail: cheat });
+  const detail = result.detail;
+  const loading = result.request !== request;
   const language = i18n.language || 'en-US';
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     getContestCheat(contestId, cheat.id)
       .then((response) => {
         if (response.code !== 200) throw new Error(t('admin.contests.cheats.toast.fetchFailed'));
-        if (!cancelled) setDetail(response.data);
+        if (!cancelled) setResult({ request, detail: response.data });
       })
       .catch((error) => {
-        if (!cancelled) toast.danger({ description: error.message || t('admin.contests.cheats.toast.fetchFailed') });
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setResult((previous) => ({ ...previous, request }));
+          toast.danger({ description: error.message || t('admin.contests.cheats.toast.fetchFailed') });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [contestId, cheat.id, t]);
+  }, [contestId, cheat.id, t, request]);
 
   const evidence = detail?.evidence;
   const fields = [

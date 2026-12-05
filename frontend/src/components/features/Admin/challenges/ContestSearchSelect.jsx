@@ -17,25 +17,25 @@ export default function ContestSearchSelect({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [options, setOptions] = useState([]);
+  // The options carry the keyword they were loaded for, so a newer keyword
+  // reads as loading without a state update of its own.
+  const [result, setResult] = useState({ query: null, options: [] });
   const [picked, setPicked] = useState(null);
-  const [loading, setLoading] = useState(false);
   const debouncedQuery = useDebounce(query, 300);
   const rootRef = useRef(null);
+  const options = result.options;
+  const loading = open && result.query !== debouncedQuery;
 
   useEffect(() => {
     if (!open) return undefined;
     let cancelled = false;
-    setLoading(true);
     getContestList({ limit: 20, offset: 0, name: debouncedQuery })
       .then((response) => {
-        if (!cancelled && response.code === 200) setOptions(response.data?.contests || []);
+        if (cancelled) return;
+        setResult({ query: debouncedQuery, options: response.code === 200 ? response.data?.contests || [] : [] });
       })
       .catch(() => {
-        if (!cancelled) setOptions([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setResult({ query: debouncedQuery, options: [] });
       });
     return () => {
       cancelled = true;

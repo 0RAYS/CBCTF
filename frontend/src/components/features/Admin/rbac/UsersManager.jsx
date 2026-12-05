@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from '@/utils/toast';
 import { createUser, deleteUser, getUserList, updateUser, updateUserPicture } from '@/api/admin/user';
 import AdminUsers from '@/components/features/Admin/rbac/AdminUsers';
@@ -72,8 +72,7 @@ function UsersManager() {
   const [nameQuery, setNameQuery] = useState('');
   const [emailQuery, setEmailQuery] = useState('');
   const [descQuery, setDescQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [resolvedSearchSignature, setResolvedSearchSignature] = useState('');
+  const [searchResult, setSearchResult] = useState({ signature: null, users: [] });
   const [loadedPage, setLoadedPage] = useState(0);
 
   const debouncedName = useDebounce(nameQuery, 300);
@@ -84,17 +83,19 @@ function UsersManager() {
 
   // 未匹配时说明这批结果还在加载
   const searchSignature = `${debouncedName}|${debouncedEmail}|${debouncedDesc}`;
-  const searchLoading = searchSignature !== resolvedSearchSignature;
+  const searching = !!(debouncedName.trim() || debouncedEmail.trim() || debouncedDesc.trim());
+  const searchLoading = searching && searchResult.signature !== searchSignature;
+  // 没有查询条件时不保留上一批搜索结果
+  const searchResults = searching ? searchResult.users : [];
   // 刷新不会清空表格
   const listLoading = loadedPage !== currentPage;
+  const notifySearchFailed = useEffectEvent((error) =>
+    toast.danger({ description: error.message || t('admin.users.toast.searchFailed') })
+  );
 
   useEffect(() => {
     let cancelled = false;
-    if (!debouncedName.trim() && !debouncedEmail.trim() && !debouncedDesc.trim()) {
-      setSearchResults([]);
-      setResolvedSearchSignature(searchSignature);
-      return;
-    }
+    if (!searching) return;
     const doSearch = async () => {
       try {
         const params = { limit: 20, offset: 0 };
@@ -103,22 +104,22 @@ function UsersManager() {
         if (debouncedDesc.trim()) params.description = debouncedDesc.trim();
         const response = await getUserList(params);
         if (!cancelled && response.code === 200) {
-          setSearchResults(response.data.users || []);
+          setSearchResult({ signature: searchSignature, users: response.data.users || [] });
+        } else if (!cancelled) {
+          setSearchResult((previous) => ({ ...previous, signature: searchSignature }));
         }
       } catch (error) {
         if (!cancelled) {
-          toast.danger({ description: error.message || t('admin.users.toast.searchFailed') });
-          setSearchResults([]);
+          notifySearchFailed(error);
+          setSearchResult({ signature: searchSignature, users: [] });
         }
-      } finally {
-        if (!cancelled) setResolvedSearchSignature(searchSignature);
       }
     };
     doSearch();
     return () => {
       cancelled = true;
     };
-  }, [debouncedName, debouncedEmail, debouncedDesc, revision]);
+  }, [debouncedName, debouncedEmail, debouncedDesc, revision, searchSignature, searching]);
 
   useEffect(() => {
     if (isSearchMode) return;

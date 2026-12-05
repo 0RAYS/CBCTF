@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { getStats } from '@/api/stats.js';
 import { toast } from '@/utils/toast.js';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,9 @@ export default function useHomeStats() {
   const [upcomingContests, setUpcomingContests] = useState([]);
   const [loading, setLoading] = useState(true);
   const { begin, isCurrent } = useRequestScope();
+  const notifyFetchFailed = useEffectEvent((error) => {
+    toast.danger({ title: t('toast.home.fetchFailed'), description: error.message });
+  });
 
   useEffect(() => {
     const request = begin();
@@ -39,7 +42,7 @@ export default function useHomeStats() {
         }
       } catch (error) {
         if (!isCurrent(request)) return;
-        toast.danger({ title: t('toast.home.fetchFailed'), description: error.message });
+        notifyFetchFailed(error);
         setStats([]);
         setLeaderboard([]);
         setUpcomingContests([]);

@@ -28,23 +28,26 @@ export default function useVictimList(scope) {
   const queryKey = `${scope.contestId}|${currentPage}|${showDeleted}|${JSON.stringify(filters)}`;
   const loading = loadedQuery !== queryKey;
 
-  const refresh = async () => {
+  const refresh = () => {
     const session = ++request.current;
     inFlight.current = session;
-    try {
-      const response = await scope.loadVictims(buildVictimListParams(filters, currentPage, showDeleted, pageSize));
-      if (session !== request.current || response.code !== 200) return;
-      setContainers(response.data.victims || []);
-      setTotalCount(response.data.count || 0);
-      setRunningCount(response.data.running || 0);
-    } catch (error) {
-      if (session === request.current) {
-        toast.danger({ description: error.message || t(`${scope.translationKey}.toast.fetchContainersFailed`) });
-      }
-    } finally {
-      if (inFlight.current === session) inFlight.current = null;
-      if (session === request.current) setLoadedQuery(queryKey);
-    }
+    return scope
+      .loadVictims(buildVictimListParams(filters, currentPage, showDeleted, pageSize))
+      .then((response) => {
+        if (session !== request.current || response.code !== 200) return;
+        setContainers(response.data.victims || []);
+        setTotalCount(response.data.count || 0);
+        setRunningCount(response.data.running || 0);
+      })
+      .catch((error) => {
+        if (session === request.current) {
+          toast.danger({ description: error.message || t(`${scope.translationKey}.toast.fetchContainersFailed`) });
+        }
+      })
+      .finally(() => {
+        if (inFlight.current === session) inFlight.current = null;
+        if (session === request.current) setLoadedQuery(queryKey);
+      });
   };
   const refreshLatest = useEffectEvent(refresh);
 

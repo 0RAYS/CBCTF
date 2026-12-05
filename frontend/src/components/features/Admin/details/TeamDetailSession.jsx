@@ -20,18 +20,24 @@ export default function TeamDetailSession({ team, contestId, onClose }) {
   const canViewTraffic = routes.includes('GET /admin/contests/:contestID/teams/:teamID/victims');
   const [activeTab, setActiveTab] = useState('info');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState({ items: [], count: 0 });
-  const [loading, setLoading] = useState(true);
   const [graph, setGraph] = useState(null);
-  useEffect(() => {
+  // Losing the traffic permission drops the containers tab and its graph before the render commits.
+  const [seenCanViewTraffic, setSeenCanViewTraffic] = useState(canViewTraffic);
+  if (seenCanViewTraffic !== canViewTraffic) {
+    setSeenCanViewTraffic(canViewTraffic);
     if (activeTab === 'containers' && !canViewTraffic) {
       setActiveTab('info');
       setGraph(null);
-      return;
     }
+  }
+  // The rows carry the request they belong to, so a newer request reads as loading and shows no rows.
+  const request = JSON.stringify([contestId, team.id, activeTab, page]);
+  const [result, setResult] = useState({ request: null, items: [], count: 0 });
+  const loading = result.request !== request;
+  const data = loading ? { items: [], count: 0 } : result;
+  useEffect(() => {
+    if (activeTab === 'containers' && !canViewTraffic) return;
     let cancelled = false;
-    setLoading(true);
-    setData({ items: [], count: 0 });
     const params = { limit: TEAM_DETAIL_PAGE_SIZE, offset: (page - 1) * TEAM_DETAIL_PAGE_SIZE };
     const requests = {
       info: () => getTeamMembers(contestId, team.id),
@@ -42,32 +48,37 @@ export default function TeamDetailSession({ team, contestId, onClose }) {
     };
     requests[activeTab]()
       .then((response) => {
-        if (cancelled || response.code !== 200) return;
+        if (cancelled) return;
+        if (response.code !== 200) {
+          setResult({ request, items: [], count: 0 });
+          return;
+        }
         const key = { submissions: 'submissions', writeups: 'writeups', containers: 'victims' }[activeTab];
-        setData({ items: key ? response.data?.[key] || [] : response.data || [], count: response.data?.count || 0 });
+        setResult({
+          request,
+          items: key ? response.data?.[key] || [] : response.data || [],
+          count: response.data?.count || 0,
+        });
       })
       .catch((error) => {
-        if (!cancelled) toast.danger({ description: error.message });
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setResult({ request, items: [], count: 0 });
+          toast.danger({ description: error.message });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [contestId, team.id, activeTab, page, canViewTraffic]);
+  }, [contestId, team.id, activeTab, page, canViewTraffic, request]);
   const changeTab = (tab) => {
     if (tab === activeTab) return;
     if (tab === 'containers' && !canViewTraffic) return;
-    setData({ items: [], count: 0 });
-    setLoading(true);
     setPage(1);
     setActiveTab(tab);
   };
   const changePage = (type, nextPage) => {
     if (nextPage === page) return;
     if (type !== activeTab || (type === 'containers' && !canViewTraffic)) return;
-    setLoading(true);
     setPage(nextPage);
   };
   const downloadTraffic = async (container) => {

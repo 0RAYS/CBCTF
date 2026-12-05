@@ -5,16 +5,19 @@ import { getCaptcha } from '@/api/auth';
 export default function useCaptcha(active = true) {
   const [captcha, setCaptcha] = useState(null);
 
-  const loadCaptcha = useCallback(async () => {
-    try {
-      const response = await getCaptcha();
-      if (response.code === 200) {
-        setCaptcha(response.data);
-      }
-    } catch {
-      setCaptcha(null);
-    }
-  }, []);
+  const loadCaptcha = useCallback(
+    () =>
+      getCaptcha()
+        .then((response) => {
+          if (response.code === 200) {
+            setCaptcha(response.data);
+          }
+        })
+        .catch(() => {
+          setCaptcha(null);
+        }),
+    []
+  );
 
   useEffect(() => {
     if (!active) return;

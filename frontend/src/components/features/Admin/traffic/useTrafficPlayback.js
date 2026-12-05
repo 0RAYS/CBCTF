@@ -18,35 +18,46 @@ export default function useTrafficPlayback({ isOpen, containerId, scopeKey, topo
   const maxShift = Math.max(0, (Math.ceil(totalDuration / Math.max(slice, 1)) - 1) * slice);
   const playbackFrames = Math.max(1, Math.floor(maxShift / Math.max(slice, 1)) + 1);
   const playbackIndex = Math.min(playbackFrames, Math.floor(Math.max(shift, 0) / Math.max(slice, 1)) + 1);
+  const ended = maxShift <= 0 || shift >= maxShift;
 
-  useEffect(() => {
+  // The playback position belongs to the scope it was made for, so a new scope starts over before the render is committed.
+  const playbackScope = `${isOpen}:${scopeKey}`;
+  const [seenScope, setSeenScope] = useState(playbackScope);
+  if (seenScope !== playbackScope) {
+    setSeenScope(playbackScope);
     setIsPlaying(false);
-    if (!isOpen) return;
-    setShift(0);
-    setSlice(DEFAULT_SLICE_MS);
-    setSliceInput(String(DEFAULT_SLICE_MS));
-  }, [isOpen, scopeKey]);
-
-  useEffect(() => {
-    if (topology) setShift((current) => Math.min(current, maxShift));
-  }, [maxShift, topology]);
-
-  useEffect(() => {
-    setSliceInput(String(slice));
-  }, [slice]);
-
-  useEffect(() => {
-    if (!isPlaying || !isOpen || !containerId) return;
-    if (maxShift <= 0 || shift >= maxShift) {
-      setIsPlaying(false);
-      return;
+    if (isOpen) {
+      setShift(0);
+      setSlice(DEFAULT_SLICE_MS);
+      setSliceInput(String(DEFAULT_SLICE_MS));
     }
-    if (isFetching) return;
+  }
+  // A shorter capture pulls the position back to the last reachable frame.
+  const [seenWindow, setSeenWindow] = useState({ topology, maxShift });
+  if (seenWindow.topology !== topology || seenWindow.maxShift !== maxShift) {
+    setSeenWindow({ topology, maxShift });
+    if (topology) setShift((current) => Math.min(current, maxShift));
+  }
+  // The typed duration belongs to the duration it was typed for.
+  const [seenSlice, setSeenSlice] = useState(slice);
+  if (seenSlice !== slice) {
+    setSeenSlice(slice);
+    setSliceInput(String(slice));
+  }
+  // Playback stops itself once the last frame is reached.
+  const [seenPlaying, setSeenPlaying] = useState({ isPlaying, ended });
+  if (seenPlaying.isPlaying !== isPlaying || seenPlaying.ended !== ended) {
+    setSeenPlaying({ isPlaying, ended });
+    if (isPlaying && isOpen && containerId && ended) setIsPlaying(false);
+  }
+
+  useEffect(() => {
+    if (!isPlaying || !isOpen || !containerId || ended || isFetching) return;
     const timer = window.setTimeout(() => {
       setShift((current) => Math.min(current + slice, maxShift));
     }, PLAYBACK_INTERVAL_MS);
     return () => window.clearTimeout(timer);
-  }, [containerId, isFetching, isOpen, isPlaying, maxShift, shift, slice]);
+  }, [containerId, ended, isFetching, isOpen, isPlaying, maxShift, shift, slice]);
 
   const stepPlayback = (direction) => {
     setIsPlaying(false);

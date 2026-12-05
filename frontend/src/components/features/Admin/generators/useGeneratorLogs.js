@@ -4,8 +4,10 @@ import { getGeneratorResponseData } from '@/components/features/Admin/generators
 
 export default function useGeneratorLogs(api, generatorId, text) {
   const [query, setQuery] = useState({ lines: 1000, delay: 0 });
-  const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(true);
+  // The logs carry the request they belong to, so a newer request reads as loading and shows no text.
+  const [result, setResult] = useState({ generatorId: null, query: null, content: '' });
+  const loading = result.generatorId !== generatorId || result.query !== query;
+  const content = loading ? '' : result.content;
   const queryLogs = useEffectEvent((lines) => api.logs(generatorId, lines));
   const reportError = useEffectEvent(() => toast.danger({ description: text('toast.logFailed') }));
 
@@ -14,15 +16,14 @@ export default function useGeneratorLogs(api, generatorId, text) {
     const fetchLogs = async () => {
       try {
         const response = await queryLogs(query.lines);
-        if (active) setContent(getGeneratorResponseData(response).logs ?? '');
+        if (active) setResult({ generatorId, query, content: getGeneratorResponseData(response).logs ?? '' });
       } catch {
-        if (active) reportError();
-      } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setResult({ generatorId, query, content: '' });
+          reportError();
+        }
       }
     };
-    setContent('');
-    setLoading(true);
     const timer = query.delay ? setTimeout(fetchLogs, query.delay) : null;
     if (!query.delay) fetchLogs();
     return () => {
