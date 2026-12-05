@@ -16,7 +16,7 @@ spec:
     metadata:
       annotations:
         # Restart pod when config changes
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -139,8 +139,8 @@ spec:
 
       volumes:
         - name: config
-          configMap:
-            name: {{ include "cbctf.fullname" . }}
+          secret:
+            secretName: {{ include "cbctf.fullname" . }}
         - name: data
           {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:

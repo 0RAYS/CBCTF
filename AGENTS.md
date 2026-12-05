@@ -178,6 +178,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The victim and generator filter dropdowns share `Admin/useFilterSearch.js`, which owns the debounce timer, the per-list request generation and the outside-click clearing.
 - `frontend/tests/pure-modules.test.js` covers the pure modules that had none: compose network validation, compose YAML helpers, cheat formatting, victim mode and run status.
 - The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
+- The rendered `/app/config.yaml` is a Secret (`chart/templates/secret.yaml`), because it carries the database and Valkey passwords; `TestApplicationConfigurationIsASecret` pins the kind and the mount.
 
 ### Known Issues
 
@@ -192,7 +193,6 @@ Engineering:
 
 - `chart/values.yaml`: `cbctf.victim.timeout` is rendered by no template and contradicts `cbctf.k8s.victim.timeout`; removing a values key is a `MINOR` bump.
 - `chart/values.yaml`: `postgres.image.tag` is `latest`, so a chart upgrade can change the PostgreSQL major under an existing PVC; this file, `docs/docs/admin/monitoring.md` and the README badges name three different PostgreSQL versions.
-- `chart/templates/configmap.yaml`: the database and Valkey passwords are rendered into a ConfigMap.
 - `.github/workflows/release.yaml`: a manual run publishes from any ref, the build cache scope includes the version so it is never reused, the wait for the docs deployment swallows `gh` errors, and no job has `timeout-minutes`.
 - `go.mod`: `github.com/shirou/gopsutil` is imported without the `/v3` module path, and `gopkg.in/gomail.v2` is a 2016 pseudo-version of an unmaintained library.
 - `frontend/package.json`: `motion` resolves to `15.0.0-alpha.0`, `axios` and `dompurify` are pinned exactly.

@@ -72,10 +72,11 @@ func documentByKind(t *testing.T, documents []map[string]any, kind, name string)
 func appConfig(t *testing.T, documents []map[string]any) map[string]any {
 	t.Helper()
 	for _, document := range documents {
-		if document["kind"] != "ConfigMap" {
+		if document["kind"] != "Secret" {
 			continue
 		}
-		if raw, ok := document["data"].(map[string]any)["config.yaml"].(string); ok {
+		data, _ := document["stringData"].(map[string]any)
+		if raw, ok := data["config.yaml"].(string); ok {
 			var config map[string]any
 			if err := yaml.Unmarshal([]byte(raw), &config); err != nil {
 				t.Fatal(err)
@@ -316,6 +317,48 @@ func TestVictimTimeoutsReachTheConfig(t *testing.T) {
 	}
 }
 
+// The rendered configuration carries the database and the cache passwords, so
+// the chart keeps it in a Secret, and the application mounts that Secret.
+func TestApplicationConfigurationIsASecret(t *testing.T) {
+	const password = "bundled-secret"
+	documents := render(t, "postgres.auth.password="+password, "valkey.auth.aclUsers.default.password="+password)
+	secret := documentByKind(t, documents, "Secret", "ctf-cbctf")
+	if secret["type"] != "Opaque" {
+		t.Fatalf("the configuration Secret has type %v", secret["type"])
+	}
+	raw := secret["stringData"].(map[string]any)["config.yaml"].(string)
+	if !strings.Contains(raw, password) {
+		t.Fatal("the configuration Secret lost the dependency password")
+	}
+	for _, document := range documents {
+		if document["kind"] != "ConfigMap" {
+			continue
+		}
+		metadata := document["metadata"].(map[string]any)
+		if !strings.HasPrefix(metadata["name"].(string), "ctf-cbctf") {
+			continue
+		}
+		for key, value := range document["data"].(map[string]any) {
+			if text, _ := value.(string); strings.Contains(text, password) {
+				t.Fatalf("ConfigMap %v key %s holds a password", metadata["name"], key)
+			}
+		}
+	}
+	pod := appDeployment(t, documents)["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+	for _, entry := range pod["volumes"].([]any) {
+		volume := entry.(map[string]any)
+		if volume["name"] != "config" {
+			continue
+		}
+		source, ok := volume["secret"].(map[string]any)
+		if !ok || source["secretName"] != "ctf-cbctf" {
+			t.Fatalf("the application mounts the configuration from %v", volume)
+		}
+		return
+	}
+	t.Fatal("the application does not mount the configuration Secret")
+}
+
 func TestEmptyPolicyListsRemainLists(t *testing.T) {
 	config := appConfig(t, render(t, "cbctf.gin.allowed_origins=[]", "cbctf.gin.trusted_proxies=[]"))
 	gin := config["gin"].(map[string]any)
@@ -334,7 +377,11 @@ func TestOperatorPullSecretReachesTheConfigTheRoleAndTheRuntimeWorkloads(t *test
 			continue
 		}
 		name := document["metadata"].(map[string]any)["name"].(string)
-		if strings.HasPrefix(name, "ctf-cbctf") {
+		if !strings.HasPrefix(name, "ctf-cbctf") {
+			continue
+		}
+		data, _ := document["stringData"].(map[string]any)
+		if _, ok := data["config.yaml"]; !ok {
 			t.Fatalf("the chart created a Secret: %v", document["metadata"])
 		}
 	}

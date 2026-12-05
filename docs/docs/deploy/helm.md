@@ -31,7 +31,7 @@ helm repo update
 
 **须使用自定义 values**
 
-Helm values 会渲染为容器内 `/app/config.yaml`。应用 Deployment 固定为单副本、`Recreate` 策略；ConfigMap 变化触发 Pod 替换，会有短暂中断，并非滚动更新。
+Helm values 会渲染为容器内 `/app/config.yaml`。应用 Deployment 固定为单副本、`Recreate` 策略；配置 Secret 变化触发 Pod 替换，会有短暂中断，并非滚动更新。
 
 ```bash
 helm show values cbctf/cbctf > values.yaml

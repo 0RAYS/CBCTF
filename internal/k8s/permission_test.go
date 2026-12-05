@@ -86,7 +86,7 @@ func TestHelmRuntimeRBAC(t *testing.T) {
 			var binding rbacv1.RoleBinding
 			var clusterBinding rbacv1.ClusterRoleBinding
 			var deployment appsv1.Deployment
-			var settings corev1.ConfigMap
+			var settings corev1.Secret
 			for {
 				var raw json.RawMessage
 				if err := decoder.Decode(&raw); err == io.EOF {
@@ -102,7 +102,7 @@ func TestHelmRuntimeRBAC(t *testing.T) {
 				}
 				var target any
 				switch meta.Kind {
-				case "ConfigMap":
+				case "Secret":
 					target = &settings
 				case "Role":
 					target = &role
@@ -128,7 +128,7 @@ func TestHelmRuntimeRBAC(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			data, err := yaml.ToJSON([]byte(settings.Data["config.yaml"]))
+			data, err := yaml.ToJSON([]byte(settings.StringData["config.yaml"]))
 			if err != nil {
 				t.Fatal(err)
 			}

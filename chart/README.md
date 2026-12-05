@@ -2,7 +2,7 @@
 
 Helm Charts
 
-The chart renders `.Values.cbctf` into `/app/config.yaml`; sensitive settings are stored in the ConfigMap. Change default passwords before production use.
+The chart renders `.Values.cbctf` into `/app/config.yaml`, kept in a Secret because it carries the database and cache passwords. Change default passwords before production use.
 
 These fields are deployment-only:
 
@@ -110,7 +110,7 @@ through the kubelet, which uses the proxy configuration of the node.
 - Disabling the bundled PostgreSQL's persistence uses `emptyDir`; so does `valkey.persistence.enabled: false` together with an empty `valkey.persistence.size`. Their data is lost on Pod replacement.
 - The shared PVC is always named `{namespace}-shared-volume` and the runtime ServiceAccount `{namespace}-runtime`. The backend resolves both by name, so they are not configurable.
 - `imagePullSecrets` applies to the chart-managed application Pod. The bundled Valkey and PostgreSQL are rendered by their upstream charts and read `valkey.imagePullSecrets` (plus `valkey.global.*`) and `postgres.global.imagePullSecrets` instead. The runtime workloads the backend creates — victims, generators, FRPC pods and the image jobs — run under the ServiceAccount `cbctf.runtimeServiceAccountName` (`{namespace}-runtime`), which carries the same pull secrets and mounts no token.
-- `cbctf.k8s.image_pull_secret` names a Secret of the release namespace that the operator provides. The backend reads it to resolve the digests the registries serve, and the Role grants access to that Secret alone. The chart creates no Secret of its own; the named Secret also joins the pull secrets of the application Pod and of the runtime ServiceAccount.
+- `cbctf.k8s.image_pull_secret` names a Secret of the release namespace that the operator provides. The backend reads it to resolve the digests the registries serve, and the Role grants access to that Secret alone. The only Secret the chart creates holds the application configuration; the named Secret also joins the pull secrets of the application Pod and of the runtime ServiceAccount.
 - The `cbctf.log.level` / `cbctf.log.save` values are gone; the application always records at `DEBUG` and the admin log page filters by level. Collect container output for persistent application logs.
 - Changing `postgres.auth.password` does not change the password inside an already initialized PostgreSQL data directory.
 

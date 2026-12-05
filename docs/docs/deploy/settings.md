@@ -114,7 +114,7 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 
 ## Helm 与配置文件的关系
 
-Helm 会把以下值渲染进 ConfigMap：
+Helm 会把以下值渲染进应用配置 Secret：
 
 | Values                       | 说明       |
 |------------------------------|----------|
@@ -123,7 +123,7 @@ Helm 会把以下值渲染进 ConfigMap：
 | `valkey.password`           | 外部 Valkey 或使用 `usersExistingSecret` 时的密码 |
 | `cbctf.k8s.service_account`  | 运行时工作负载使用的 ServiceAccount |
 
-上述值保存在应用配置 ConfigMap 中，请妥善限制其访问权限。镜像仓库拉取凭据另由 Secret 管理。
+上述值保存在应用配置 Secret 中，请妥善限制其访问权限。镜像仓库拉取凭据另由 Secret 管理。
 
 ## 首次启动行为
 

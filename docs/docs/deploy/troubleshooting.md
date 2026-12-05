@@ -21,7 +21,7 @@ description: 排查 CBCTF 部署、集群组件、容器靶机、动态附件和
 
 1. 查看应用日志：`kubectl logs -n cbctf deployment/cbctf`
 2. 检查 PostgreSQL 和 Valkey Pod 是否 Ready
-3. 检查 ConfigMap 中的数据库、Valkey、JWT 配置是否正确
+3. 检查应用配置 Secret 中的数据库、Valkey、JWT 配置是否正确
 4. 检查应用 ServiceAccount 是否同时绑定 Chart 的 Role 和 ClusterRole
 5. 如果使用 VPC 网络，检查 Kube-OVN 和 Multus
 6. 如果使用 VM 靶机，检查 KubeVirt 组件、CRD 和节点虚拟化能力
@@ -33,7 +33,7 @@ description: 排查 CBCTF 部署、集群组件、容器靶机、动态附件和
 常见原因：
 
 - PostgreSQL Pod 未启动或 Service 名称不可解析
-- `postgres.auth.password` 与 ConfigMap 中的密码不一致
+- `postgres.auth.password` 与应用配置 Secret 中的密码不一致
 - 数据库 PVC 损坏、容量不足或权限异常
 - 修改了 values 密码，但已有 PostgreSQL 数据目录中的角色密码未变更
 - 外部数据库要求 SSL，但 `database.postgres.sslmode` 未设置为 `true`
@@ -47,7 +47,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 排查方向：
 
 - Valkey Pod、Service 是否正常，内置实例名为 `{release}-valkey`
-- `valkey.auth.aclUsers.default.password` 是否与 ConfigMap 中的密码一致；使用外部服务或 `valkey.auth.usersExistingSecret` 时改为检查 `valkey.password`
+- `valkey.auth.aclUsers.default.password` 是否与应用配置 Secret 中的密码一致；使用外部服务或 `valkey.auth.usersExistingSecret` 时改为检查 `valkey.password`
 - 网络策略或命名空间 DNS 是否阻断访问
 - Valkey PVC 是否容量不足
 
