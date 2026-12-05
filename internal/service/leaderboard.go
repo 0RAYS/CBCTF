@@ -239,11 +239,8 @@ func GetLeaderboardMatrixViews(tx *gorm.DB, contest model.Contest, limit, offset
 	if !ret.OK {
 		return nil, 0, ret
 	}
-	challengeMap := make(map[string]model.Challenge)
+	challengeMap := make(map[string]model.Challenge, len(challenges))
 	for _, challenge := range challenges {
-		if challenge.Hidden {
-			continue
-		}
 		challengeMap[challenge.RandID] = challenge
 	}
 	globalMap := make(map[string]int)
@@ -331,9 +328,8 @@ func GetLeaderboardExportView(tx *gorm.DB, contest model.Contest, showHidden boo
 		return strings.Compare(a.Name, b.Name)
 	})
 
-	visibleTeams := teams
-	teamIDs := make([]uint, 0, len(visibleTeams))
-	for _, team := range visibleTeams {
+	teamIDs := make([]uint, 0, len(teams))
+	for _, team := range teams {
 		teamIDs = append(teamIDs, team.ID)
 	}
 	memberCounts, ret := db.InitTeamRepo(tx).CountUsersMap(teamIDs...)
@@ -362,7 +358,7 @@ func GetLeaderboardExportView(tx *gorm.DB, contest model.Contest, showHidden boo
 	exportView := view.LeaderboardExportView{
 		ContestName: contest.Name,
 		Challenges:  make([]view.LeaderboardChallengeView, 0, len(challenges)),
-		Teams:       make([]view.LeaderboardTeamView, 0, len(visibleTeams)),
+		Teams:       make([]view.LeaderboardTeamView, 0, len(teams)),
 	}
 	for _, challenge := range challenges {
 		exportView.Challenges = append(exportView.Challenges, view.LeaderboardChallengeView{
@@ -371,7 +367,7 @@ func GetLeaderboardExportView(tx *gorm.DB, contest model.Contest, showHidden boo
 			Category: challenge.Category,
 		})
 	}
-	for _, team := range visibleTeams {
+	for _, team := range teams {
 		teamScore := scores[team.ID]
 		exportView.Teams = append(exportView.Teams, view.LeaderboardTeamView{
 			Rank:        team.Rank,

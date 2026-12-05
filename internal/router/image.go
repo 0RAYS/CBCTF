@@ -1,7 +1,8 @@
 package router
 
 import (
-	"sort"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -44,7 +45,7 @@ func formatNodeImages(nodes []string, detection *model.ImageDetection, targetIma
 			"states": states,
 		})
 	}
-	sort.Slice(data, func(i, j int) bool { return data[i]["node"].(string) < data[j]["node"].(string) })
+	slices.SortFunc(data, func(a, b gin.H) int { return strings.Compare(a["node"].(string), b["node"].(string)) })
 	return data
 }
 
