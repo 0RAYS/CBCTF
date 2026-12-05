@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
-	"slices"
 	"sync"
 	"time"
 
@@ -27,8 +26,15 @@ var (
 	lock    sync.RWMutex
 )
 
+// dial 建立到 SMTP 服务器的连接。
+var dial = func(smtp model.Smtp) (gomail.SendCloser, error) {
+	return gomail.NewDialer(smtp.Host, smtp.Port, smtp.Address, smtp.Pwd).Dial()
+}
+
 func Init() {
+	lock.Lock()
 	Senders = make([]*Sender, 0)
+	lock.Unlock()
 	smtpL, _, ret := db.InitSmtpRepo(db.DB).List(-1, -1, db.GetOptions{Conditions: map[string]any{"on": true}})
 	if !ret.OK {
 		log.Logger.Info("No enabled SMTP sender configured")
@@ -40,8 +46,7 @@ func Init() {
 }
 
 func AddSenders(smtp model.Smtp) {
-	dialer := gomail.NewDialer(smtp.Host, smtp.Port, smtp.Address, smtp.Pwd)
-	auth, err := dialer.Dial()
+	auth, err := dial(smtp)
 	if err != nil {
 		log.Logger.Warningf("Failed to connect to email server %s:%d: %s", smtp.Host, smtp.Port, err)
 		return
@@ -57,18 +62,41 @@ func AddSenders(smtp model.Smtp) {
 
 func DelSenders(smtp model.Smtp) {
 	lock.Lock()
-	Senders = slices.DeleteFunc(Senders, func(s *Sender) bool {
-		return s != nil && s.Smtp.ID == smtp.ID
-	})
+	removed := make([]*Sender, 0)
+	kept := make([]*Sender, 0, len(Senders))
+	for _, sender := range Senders {
+		if sender != nil && sender.Smtp.ID == smtp.ID {
+			removed = append(removed, sender)
+			continue
+		}
+		kept = append(kept, sender)
+	}
+	Senders = kept
 	lock.Unlock()
+	for _, sender := range removed {
+		closeSender(sender)
+	}
 }
 
+// closeSender 等在途的发送结束后关闭连接。
+func closeSender(sender *Sender) {
+	sender.UpdateLock.Lock()
+	defer sender.UpdateLock.Unlock()
+	if sender.Auth != nil {
+		_ = (*sender.Auth).Close()
+		sender.Auth = nil
+	}
+}
+
+// Redial 重新建立连接并关闭旧连接，调用方必须持有 old.UpdateLock。
 func Redial(old *Sender) error {
-	dialer := gomail.NewDialer(old.Smtp.Host, old.Smtp.Port, old.Smtp.Address, old.Smtp.Pwd)
-	auth, err := dialer.Dial()
+	auth, err := dial(old.Smtp)
 	if err != nil {
 		log.Logger.Warningf("Failed to connect to email server %s:%d: %s", old.Smtp.Host, old.Smtp.Port, err)
 		return err
+	}
+	if old.Auth != nil {
+		_ = (*old.Auth).Close()
 	}
 	old.Auth = &auth
 	old.CreatedAt = time.Now()
@@ -115,33 +143,35 @@ func SendTestEmailViaSMTP(smtp model.Smtp, to string) error {
 	return SendEmailWithSender(sender, to, "SMTP Test Email", html)
 }
 
+// pickSender 随机取一个发送器，池为空时返回 nil。
+func pickSender() *Sender {
+	lock.RLock()
+	defer lock.RUnlock()
+	if len(Senders) == 0 {
+		return nil
+	}
+	index, _ := rand.Int(rand.Reader, big.NewInt(int64(len(Senders))))
+	return Senders[index.Int64()]
+}
+
 // SendEmail sends an HTML email via a randomly selected Sender from the pool.
 func SendEmail(to, subject, htmlContent string) error {
 	log.Logger.Debugf("Sending email to %s", to)
-	if len(Senders) == 0 {
-		return fmt.Errorf("no email sender configured")
-	}
-	var sender *Sender
-	var count = 0
-	for {
-		count++
-		lock.RLock()
-		index, _ := rand.Int(rand.Reader, big.NewInt(int64(len(Senders))))
-		sender = Senders[index.Int64()]
-		lock.RUnlock()
-		sender.UpdateLock.Lock()
-		if sender.CreatedAt.Add(time.Minute).After(time.Now()) {
-			sender.UpdateLock.Unlock()
-			break
+	for count := 1; ; count++ {
+		sender := pickSender()
+		if sender == nil {
+			return fmt.Errorf("no email sender configured")
 		}
-		if Redial(sender) == nil {
+		// 连接在发送期间不能被重拨或关闭，所以锁持有到发送结束。
+		sender.UpdateLock.Lock()
+		if sender.CreatedAt.Add(time.Minute).After(time.Now()) || Redial(sender) == nil {
+			err := SendEmailWithSender(sender, to, subject, htmlContent)
 			sender.UpdateLock.Unlock()
-			break
+			return err
 		}
 		sender.UpdateLock.Unlock()
 		if count > 5 {
 			return fmt.Errorf("failed too many times to connect smtp servers")
 		}
 	}
-	return SendEmailWithSender(sender, to, subject, htmlContent)
 }
