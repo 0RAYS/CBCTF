@@ -1,28 +1,11 @@
-import { useEffect, useState } from 'react';
 import { Button, Card } from '@/components/common';
 import { useTranslation } from 'react-i18next';
 import { IconBook, IconSettings, IconUsers } from '@tabler/icons-react';
+import useCountdownUnits from '@/components/features/CTFGame/Challenges/hooks/useCountdownUnits';
 
 function ContestCountdown({ startTime, joined, onJoin }) {
   const { t } = useTranslation();
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const difference = new Date(startTime) - new Date();
-      if (difference > 0) {
-        setTimeLeft({
-          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((difference / 1000 / 60) % 60),
-          seconds: Math.floor((difference / 1000) % 60),
-        });
-      }
-    };
-    calculateTimeLeft();
-    const timer = setInterval(calculateTimeLeft, 1000);
-    return () => clearInterval(timer);
-  }, [startTime]);
+  const timeLeft = useCountdownUnits(startTime);
 
   const units = [
     { label: t('game.countdown.days'), value: timeLeft.days },

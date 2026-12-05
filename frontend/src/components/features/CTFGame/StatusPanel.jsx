@@ -1,45 +1,18 @@
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
 import InfoCard from '@/components/features/CTFGame/InfoCard';
 import NotificationCard from '@/components/features/CTFGame/NotificationCard';
+import useContestRemaining from '@/components/features/CTFGame/useContestRemaining';
 import { useTranslation } from 'react-i18next';
 
 function StatusPanel({ contestStatus, notifications, onStatusExpired }) {
   const { t, i18n } = useTranslation();
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
-
-  useEffect(() => {
-    let intervalId;
-
-    const updateRemainingTime = () => {
-      const targetTime = Date.parse(contestStatus.endTime);
-      const now = Date.now();
-      const diff = targetTime - now;
-
-      if (diff <= 0) {
-        setRemainingSeconds(0);
-        if (contestStatus.status === 'upcoming') {
-          onStatusExpired?.('active');
-        } else if (contestStatus.status === 'active') {
-          onStatusExpired?.('ended');
-        }
-        return false;
-      }
-
-      setRemainingSeconds(Math.floor(diff / 1000));
-      return true;
-    };
-
-    updateRemainingTime();
-
-    intervalId = setInterval(() => {
-      updateRemainingTime();
-    }, 1000);
-
-    return () => {
-      clearInterval(intervalId);
-    };
-  }, [contestStatus.status, contestStatus.startTime, contestStatus.endTime]);
+  const remainingSeconds = useContestRemaining(contestStatus.endTime, () => {
+    if (contestStatus.status === 'upcoming') {
+      onStatusExpired?.('active');
+    } else if (contestStatus.status === 'active') {
+      onStatusExpired?.('ended');
+    }
+  });
 
   const formatTime = (seconds) => {
     const h = Math.floor(seconds / 3600);

@@ -108,3 +108,31 @@ export function mountHook(render) {
   host.render();
   return host;
 }
+
+// mountWithClock 用受控时钟挂载 hook，并记录创建与清除的定时器。
+// setup 收到冻结的当前时刻，返回渲染函数。
+export function mountWithClock(t, setup) {
+  const realSetInterval = globalThis.setInterval;
+  const realClearInterval = globalThis.clearInterval;
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.now() });
+  const created = [];
+  const cleared = [];
+  const mockSetInterval = globalThis.setInterval;
+  const mockClearInterval = globalThis.clearInterval;
+  globalThis.setInterval = (...args) => {
+    const timer = mockSetInterval(...args);
+    created.push(timer);
+    return timer;
+  };
+  globalThis.clearInterval = (timer) => {
+    cleared.push(timer);
+    return mockClearInterval(timer);
+  };
+  t.after(() => {
+    globalThis.setInterval = realSetInterval;
+    globalThis.clearInterval = realClearInterval;
+  });
+  const host = mountHook(setup(Date.now()));
+  t.after(() => host.unmount());
+  return { host, created, cleared };
+}
