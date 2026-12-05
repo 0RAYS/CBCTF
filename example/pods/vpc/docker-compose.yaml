@@ -134,8 +134,6 @@ services:
           Welcome to CBCTF web3.
           The flag is hidden somewhere on this machine.
     x-isvm: false
-    x-boot:
-      bootloader: bios
     networks:
       network3:
         ipv4_address: 192.168.2.4
