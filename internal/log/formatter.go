@@ -125,7 +125,7 @@ func extraFields(entry *logrus.Entry) []string {
 	return fields
 }
 
-// shortFile keeps the last two path segments, e.g. "internal/db/base.go:119".
+// shortFile keeps the last two path segments, e.g. "db/base.go:119".
 func shortFile(fileWithLine string) string {
 	path := fileWithLine
 	line := ""
