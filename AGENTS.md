@@ -184,7 +184,6 @@ Backend:
 - `internal/service/test_challenge.go`: the test attachment is generated from every flag while the served path uses the active ones.
 - `internal/service/leaderboard.go`: the matrix response orders challenges by map iteration.
 - `internal/db/base.go`: `Create` looks up every unique field, including the embedded `id` whose value is always nil, so each insert spends one query on `WHERE id IS NULL`; `utils.GetFieldByJSONTag` does not descend into `BaseModel`.
-- `internal/generator/generator.go`: `Install` truncates the destination in place instead of writing a temporary file and renaming it.
 - `internal/model/batch.go`: `BatchDependencyFailed` classifies failures by i18n key strings.
 - `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.
 - `internal/service/cheat.go`, `internal/service/oauth.go`: `CheckWebReqIP`/`CheckVictimReqIP` and the four OAuth option literals are structural copies that already differ in details.

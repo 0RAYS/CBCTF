@@ -54,16 +54,31 @@ func Install(destination string) error {
 	defer func(in *os.File) {
 		_ = in.Close()
 	}(in)
-	out, err := os.OpenFile(destination, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0755)
+	return install(destination, in)
+}
+
+// install 先写临时文件再改名，复制中断时目标处的旧文件保持完整。
+func install(destination string, source io.Reader) error {
+	out, err := os.CreateTemp(filepath.Dir(destination), filepath.Base(destination)+".*")
 	if err != nil {
 		return err
 	}
-	_, copyErr := io.Copy(out, in)
-	closeErr := out.Close()
-	if copyErr != nil {
-		return copyErr
+	temp := out.Name()
+	defer func() {
+		_ = os.Remove(temp)
+	}()
+	if err = out.Chmod(0755); err != nil {
+		_ = out.Close()
+		return err
 	}
-	return closeErr
+	if _, err = io.Copy(out, source); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err = out.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temp, destination)
 }
 
 func Serve(token string) error {
