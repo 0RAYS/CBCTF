@@ -16,10 +16,10 @@ func TestNodeImagesReportTheLastDetectionPerNode(t *testing.T) {
 		Nodes: []model.NodeImageDetection{
 			{Node: "worker-b", States: map[string]string{"unrelated:v1": model.ImageStateLatest}},
 			{Node: "worker-a", States: map[string]string{
-				"nginx:latest":  model.ImageStateLatest,
-				"unrelated:v1":  model.ImageStateOutdated,
-				"app:v1":        model.ImageStatePresent,
-				"db:v1":         model.ImageStateMissing,
+				"nginx:latest": model.ImageStateLatest,
+				"unrelated:v1": model.ImageStateOutdated,
+				"app:v1":       model.ImageStatePresent,
+				"db:v1":        model.ImageStateMissing,
 			}},
 		},
 	}

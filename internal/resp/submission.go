@@ -8,15 +8,15 @@ import (
 
 func GetSubmissionResp(submission model.Submission) gin.H {
 	return gin.H{
-		"id":                   submission.ID,
-		"contest_id":           submission.ContestID,
-		"challenge_id":         submission.ChallengeID,
-		"team_id":              submission.TeamID,
-		"user_id":              submission.UserID,
-		"solved":               submission.Solved,
-		"value":                submission.Value,
-		"score":                submission.Score,
-		"ip":                   submission.IP,
-		"created_at":           submission.CreatedAt,
+		"id":           submission.ID,
+		"contest_id":   submission.ContestID,
+		"challenge_id": submission.ChallengeID,
+		"team_id":      submission.TeamID,
+		"user_id":      submission.UserID,
+		"solved":       submission.Solved,
+		"value":        submission.Value,
+		"score":        submission.Score,
+		"ip":           submission.IP,
+		"created_at":   submission.CreatedAt,
 	}
 }

@@ -57,12 +57,12 @@ func StartGenerators(tx *gorm.DB, contestID uint, form dto.StartGeneratorsForm) 
 		}
 		generator, ret := generatorRepo.Create(model.Generator{
 			GeneratorToken: utils.RandHexStr(64),
-			Image:         source.SourceImage(),
-			ChallengeID:   source.ChallengeID,
-			ChallengeName: source.SourceName(),
-			ContestID:     sql.Null[uint]{V: source.SourceContestID(), Valid: source.SourceContestID() > 0},
-			Name:          fmt.Sprintf("gen-%d-%d-%s", source.SourceContestID(), source.SourceID(), utils.RandHexStr(6)),
-			Status:        model.WaitingGeneratorStatus,
+			Image:          source.SourceImage(),
+			ChallengeID:    source.ChallengeID,
+			ChallengeName:  source.SourceName(),
+			ContestID:      sql.Null[uint]{V: source.SourceContestID(), Valid: source.SourceContestID() > 0},
+			Name:           fmt.Sprintf("gen-%d-%d-%s", source.SourceContestID(), source.SourceID(), utils.RandHexStr(6)),
+			Status:         model.WaitingGeneratorStatus,
 		})
 		if !ret.OK {
 			batch.Fail(key, "create", ret)

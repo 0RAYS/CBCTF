@@ -1,7 +1,7 @@
 package i18n
 
 var Cron = struct {
-	NotRegistered        string
+	NotRegistered       string
 	InvalidSchedule     string
 	AlreadyRunning      string
 	PostgresPoolError   string
@@ -12,14 +12,14 @@ var Cron = struct {
 	PostgresCloseError  string
 	PostgresRebuildFail string
 }{
-	NotRegistered:        "cron.notRegistered",
-	InvalidSchedule:      "cron.invalidSchedule",
-	AlreadyRunning:       "cron.alreadyRunning",
-	PostgresPoolError:    "cron.postgresPoolError",
-	PostgresConnError:    "cron.postgresConnError",
-	PostgresLockError:    "cron.postgresLockError",
-	PostgresListError:    "cron.postgresListError",
-	PostgresIndexError:   "cron.postgresIndexError",
-	PostgresCloseError:   "cron.postgresCloseError",
-	PostgresRebuildFail:  "cron.postgresRebuildFail",
+	NotRegistered:       "cron.notRegistered",
+	InvalidSchedule:     "cron.invalidSchedule",
+	AlreadyRunning:      "cron.alreadyRunning",
+	PostgresPoolError:   "cron.postgresPoolError",
+	PostgresConnError:   "cron.postgresConnError",
+	PostgresLockError:   "cron.postgresLockError",
+	PostgresListError:   "cron.postgresListError",
+	PostgresIndexError:  "cron.postgresIndexError",
+	PostgresCloseError:  "cron.postgresCloseError",
+	PostgresRebuildFail: "cron.postgresRebuildFail",
 }
