@@ -1,33 +1,14 @@
 import HeroSection from '@/components/features/Home/HeroSection';
 import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
-import { getStats } from '@/api/stats.js';
-import { toast } from '@/utils/toast.js';
-import { useTranslation } from 'react-i18next';
+import useHomeStats from '@/components/features/Home/useHomeStats';
 
 const StatsSection = lazy(() => import('@/components/features/Home/StatsSection'));
 const ChallengeTypes = lazy(() => import('@/components/features/Home/ChallengeTypes'));
 const UpcomingContests = lazy(() => import('@/components/features/Home/UpcomingContests'));
 const LeaderboardPreview = lazy(() => import('@/components/features/Home/LeaderboardPreview'));
 
-const transformUpcomingData = (contests) => {
-  return contests.map((contest) => {
-    return {
-      title: contest.name,
-      date: new Date(contest.start).toLocaleDateString(),
-      duration: `${contest.duration / 3600}h`,
-      registrations: contest.users,
-      teams: contest.teams,
-      image: contest.picture,
-    };
-  });
-};
-
 function Home() {
-  const { t } = useTranslation();
-  const [stats, setStats] = useState([]);
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [upcomingContests, setUpcomingContests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { stats, leaderboard, upcomingContests, loading } = useHomeStats();
   const [showDeferredSections, setShowDeferredSections] = useState(false);
 
   useEffect(() => {
@@ -42,27 +23,6 @@ function Home() {
 
     const timeoutId = window.setTimeout(showSections, 300);
     return () => window.clearTimeout(timeoutId);
-  }, []);
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await getStats();
-        if (res.code === 200) {
-          setStats(res.data.stats);
-          setLeaderboard(res.data.leaderboard);
-          setUpcomingContests(transformUpcomingData(res.data.upcoming));
-        }
-      } catch (error) {
-        toast.danger({ title: t('toast.home.fetchFailed'), description: error.message });
-        setStats([]);
-        setLeaderboard([]);
-        setUpcomingContests([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchStats();
   }, []);
 
   return (

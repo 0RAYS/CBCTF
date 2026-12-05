@@ -7,6 +7,7 @@ import Loading from '@/components/common/Loading';
 import { getAdminBranding, updateAdminBranding, uploadBrandingLogo } from '@/api/admin/branding';
 import { toast } from '@/utils/toast';
 import { useImmerState } from '@/hooks/useImmerState';
+import { useRequestScope } from '@/hooks';
 import { mergeBranding } from '@/config/branding';
 import { fetchBranding, setBranding } from '@/store/branding';
 import { useTranslation } from 'react-i18next';
@@ -42,25 +43,30 @@ function BrandingSettings() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
+  const loadScope = useRequestScope();
+  const saveScope = useRequestScope();
+  const uploadScope = useRequestScope();
 
-  const fetchCurrentBranding = async () => {
+  const fetchCurrentBranding = async (request) => {
     setLoading(true);
     try {
       const response = await getAdminBranding();
+      if (!loadScope.isCurrent(request)) return;
       if (response.code === 200) {
         const normalized = mergeBranding(response.data);
         updateBrandingState(() => normalized);
         dispatch(setBranding(normalized));
       }
     } catch (error) {
+      if (!loadScope.isCurrent(request)) return;
       toast.danger({ description: error.message || t('admin.branding.toast.fetchFailed') });
     } finally {
-      setLoading(false);
+      if (loadScope.isCurrent(request)) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchCurrentBranding();
+    fetchCurrentBranding(loadScope.begin());
   }, []);
 
   const updateLocalizedField = (path, language, nextValue) => {
@@ -73,6 +79,7 @@ function BrandingSettings() {
 
   const handleSave = async () => {
     if (!branding) return;
+    const request = saveScope.begin();
     setSaving(true);
     try {
       const payload = {
@@ -89,6 +96,7 @@ function BrandingSettings() {
         home: branding.home,
       };
       const response = await updateAdminBranding(payload);
+      if (!saveScope.isCurrent(request)) return;
       if (response.code === 200) {
         const normalized = mergeBranding(response.data);
         updateBrandingState(() => normalized);
@@ -96,9 +104,10 @@ function BrandingSettings() {
         toast.success({ description: t('admin.branding.toast.updateSuccess') });
       }
     } catch (error) {
+      if (!saveScope.isCurrent(request)) return;
       toast.danger({ description: error.message || t('admin.branding.toast.updateFailed') });
     } finally {
-      setSaving(false);
+      if (saveScope.isCurrent(request)) setSaving(false);
     }
   };
 
@@ -107,18 +116,22 @@ function BrandingSettings() {
     event.target.value = '';
     if (!file) return;
 
+    const request = uploadScope.begin();
     setUploading(true);
     try {
       const response = await uploadBrandingLogo(file);
+      if (!uploadScope.isCurrent(request)) return;
       if (response.code === 200) {
         toast.success({ description: t('admin.branding.toast.logoUpdated') });
-        await fetchCurrentBranding();
+        await fetchCurrentBranding(loadScope.begin());
+        if (!uploadScope.isCurrent(request)) return;
         dispatch(fetchBranding());
       }
     } catch (error) {
+      if (!uploadScope.isCurrent(request)) return;
       toast.danger({ description: error.message || t('admin.branding.toast.logoUpdateFailed') });
     } finally {
-      setUploading(false);
+      if (uploadScope.isCurrent(request)) setUploading(false);
     }
   };
 

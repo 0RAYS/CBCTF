@@ -5,6 +5,7 @@ import Checkbox from '@/components/common/Checkbox';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { getCronJobList, runCronJob, updateCronJob } from '@/api/admin/cronjob';
 import { toast } from '@/utils/toast';
+import { useRequestScope } from '@/hooks';
 import { useTranslation } from 'react-i18next';
 import { startVisiblePolling } from '@/utils/visiblePolling.js';
 
@@ -72,13 +73,15 @@ function CronJobs() {
   const [selectedCronJob, setSelectedCronJob] = useState(null);
   const [runTarget, setRunTarget] = useState(null);
   const [form, setForm] = useState(DEFAULT_FORM);
-  const generation = useRef(0);
   const pending = useRef(false);
+  const listScope = useRequestScope();
+  const submitScope = useRequestScope();
+  const runScope = useRequestScope();
 
   const fetchCronJobs = async (page = currentPage, { silent = false } = {}) => {
     // 轮询不抢占同一页正在进行的请求,翻页请求则取代更早的响应。
     if (silent && pending.current) return;
-    const id = ++generation.current;
+    const id = listScope.begin();
     pending.current = true;
     if (!silent) setLoading(true);
     try {
@@ -86,18 +89,18 @@ function CronJobs() {
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       });
-      if (id !== generation.current) return;
+      if (!listScope.isCurrent(id)) return;
       if (response.code === 200) {
         setCronJobs(response.data.cronjobs || []);
         setTotalCount(response.data.count || 0);
       }
     } catch (error) {
-      if (id !== generation.current) return;
+      if (!listScope.isCurrent(id)) return;
       toast.danger({
         description: error.message || t('admin.cronjobs.toast.fetchListFailed'),
       });
     } finally {
-      if (id === generation.current) {
+      if (listScope.isCurrent(id)) {
         pending.current = false;
         if (!silent) setLoading(false);
       }
@@ -125,6 +128,7 @@ function CronJobs() {
   };
 
   const handleSubmit = async () => {
+    const request = submitScope.begin();
     try {
       if (selectedCronJob) {
         const durationSeconds = buildDurationSeconds(form);
@@ -137,6 +141,7 @@ function CronJobs() {
           return;
         }
         const response = await updateCronJob(selectedCronJob.id, payload);
+        if (!submitScope.isCurrent(request)) return;
         if (response.code === 200) {
           toast.success({
             description: t('admin.cronjobs.toast.updateSuccess'),
@@ -146,6 +151,7 @@ function CronJobs() {
       setIsModalOpen(false);
       fetchCronJobs(currentPage);
     } catch (error) {
+      if (!submitScope.isCurrent(request)) return;
       toast.danger({
         description: error.message || t('admin.cronjobs.toast.updateFailed'),
       });
@@ -156,8 +162,10 @@ function CronJobs() {
     if (!runTarget) return;
     const target = runTarget;
     setRunTarget(null);
+    const request = runScope.begin();
     try {
       const response = await runCronJob(target.id);
+      if (!runScope.isCurrent(request)) return;
       if (response.code === 200) {
         toast.success({
           description: t('admin.cronjobs.toast.runSuccess'),
@@ -165,6 +173,7 @@ function CronJobs() {
         fetchCronJobs(currentPage, { silent: true });
       }
     } catch (error) {
+      if (!runScope.isCurrent(request)) return;
       toast.danger({
         description: error.message || t('admin.cronjobs.toast.runFailed'),
       });

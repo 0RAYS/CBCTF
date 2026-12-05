@@ -35,3 +35,12 @@ test('a scope keeps its generation across renders', () => {
   assert.equal(host.value.isCurrent(request), true);
   assert.equal(host.value.begin(), request + 1);
 });
+
+test('an unmounted scope rejects its in-flight requests', () => {
+  const host = mountHook(() => useRequestScope());
+  const scope = host.value;
+  const request = scope.begin();
+
+  host.unmount();
+  assert.equal(scope.isCurrent(request), false);
+});

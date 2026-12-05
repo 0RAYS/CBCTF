@@ -171,6 +171,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - Every declared message key is classified as a dependency failure or a domain error in `internal/i18n/dependency.go`; a new key without an entry fails `TestEveryMessageKeyIsClassified`.
 - `FlagBindingType` is enumerated once, by `FlagBindingType.Site` in `internal/model/spec.go`; the victim spec and the compose YAML restore switch on the site, and neither drops an unregistered type silently.
 - The two OAuth protocols share `dto.OauthProviderForm`/`dto.OauthProviderUpdate`, and the shared-IP cheat scans share `scanSharedIPs` and `sharedIPCheat`; a protocol-specific field stays in its own function.
+- `useRequestScope` invalidates every in-flight request of its scope on unmount, so a scope guard also drops a response that arrives after the component is gone; a page whose flows overlap gives each flow its own scope.
 
 ### Known Issues
 
@@ -181,7 +182,6 @@ Backend:
 
 Frontend:
 
-- `pages/Home.jsx`, `pages/admin/Branding.jsx`, `pages/admin/CronJobs.jsx`: `setState` after `await` without a scope guard.
 - `CTFGame/Team/useTeamSettings.js`: a rejected clipboard write still reports success.
 - `components/common/Pagination.jsx`: `onKeyPress` is deprecated.
 - `eslint.config.js`: `exhaustive-deps` and `set-state-in-effect` stay off, which is what lets the dependency defects above through; `settings.react.version` is `18.3`.
