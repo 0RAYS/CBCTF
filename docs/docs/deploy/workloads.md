@@ -150,7 +150,7 @@ cbctf:
       image: ghcr.io/0rays/cbctf-generator:your-tag
       pool_size: 4
   asynq:
-    queues:
+    concurrency:
       victim: 8
       generator: 3
       attachment: 32
