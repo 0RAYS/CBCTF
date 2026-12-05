@@ -135,8 +135,12 @@ jobs:
         with:
           version: v4.3.2
 
+      # Helm's downloader only knows the repositories registered in the local
+      # config, so the valkey repository has to be added before the build.
       - name: Build chart dependencies
-        run: helm dependency build chart/
+        run: |
+          helm repo add valkey https://valkey.io/valkey-helm/
+          helm dependency build chart/
 
       - name: Lint
         run: helm lint chart/
