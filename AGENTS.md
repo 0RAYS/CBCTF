@@ -176,13 +176,11 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The Redux store carries only what a selector reads: the `app` slice is gone, the user slice has no `token` or `error`, and the branding and public-config slices keep only `data`; `tests/store.test.js` pins the shape.
 - `formatBytes` and `formatTimeLeft` have one definition in `frontend/src/utils/format.js`; the traffic labels pass their own precision instead of keeping a copy.
 - The victim and generator filter dropdowns share `Admin/useFilterSearch.js`, which owns the debounce timer, the per-list request generation and the outside-click clearing.
+- `frontend/tests/pure-modules.test.js` covers the pure modules that had none: compose network validation, compose YAML helpers, cheat formatting, victim mode and run status.
 
 ### Known Issues
 
 Each one changes behavior or needs a decision, so none of them is part of a behavior-preserving cleanup. A fix ships as its own commit with a test.
-
-Backend:
-
 
 Frontend:
 
@@ -202,7 +200,6 @@ Engineering:
 - `static/img` and `docs/docs/public/img` hold the same fifteen screenshots.
 - `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.
 - `internal/middleware`, `internal/email`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
-- The frontend pure modules `editor/composeNetworkValidation.js`, `editor/composeYamlHelpers.js`, `cheats/cheatFormat.js`, `victims/victimMode.js` and `workloads/runStatus.js` have no unit tests.
 
 ### Follow-up Constraints
 
