@@ -182,7 +182,6 @@ Backend:
 
 Frontend:
 
-- `CTFGame/Team/useTeamSettings.js`: a rejected clipboard write still reports success.
 - `components/common/Pagination.jsx`: `onKeyPress` is deprecated.
 - `eslint.config.js`: `exhaustive-deps` and `set-state-in-effect` stay off, which is what lets the dependency defects above through; `settings.react.version` is `18.3`.
 - `store/app.js`, `store/user.js`, `store/branding.js`, `store/settings.js`: state and actions that no selector reads.

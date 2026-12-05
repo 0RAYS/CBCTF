@@ -3143,6 +3143,7 @@
       "toast": {
         "fetchFailed": "获取队伍信息失败",
         "inviteCopied": "邀请码已复制",
+        "inviteCopyFailed": "邀请码复制失败",
         "inviteRefreshed": "邀请码已刷新",
         "inviteRefreshFailed": "刷新邀请码失败",
         "updateSuccess": "队伍信息已更新",

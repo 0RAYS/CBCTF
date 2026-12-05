@@ -3143,6 +3143,7 @@
       "toast": {
         "fetchFailed": "Failed to load team info",
         "inviteCopied": "Invite code copied",
+        "inviteCopyFailed": "Failed to copy the invite code",
         "inviteRefreshed": "Invite code refreshed",
         "inviteRefreshFailed": "Failed to refresh invite code",
         "updateSuccess": "Team info updated",

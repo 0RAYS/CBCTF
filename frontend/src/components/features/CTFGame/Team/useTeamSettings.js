@@ -60,9 +60,17 @@ export default function useTeamSettings(contestId, navigate) {
   return {
     team,
     loading,
-    onCopyCode: () => {
-      navigator.clipboard.writeText(team.inviteCode);
-      toast.success({ title: t('game.team.toast.inviteCopied') });
+    onCopyCode: async () => {
+      const scope = scopeRef.current;
+      try {
+        await navigator.clipboard.writeText(team.inviteCode);
+      } catch (error) {
+        if (scope?.active) {
+          toast.danger({ title: t('game.team.toast.inviteCopyFailed'), description: error.message });
+        }
+        return;
+      }
+      if (scope?.active) toast.success({ title: t('game.team.toast.inviteCopied') });
     },
     onRefreshCode: () =>
       mutate(
