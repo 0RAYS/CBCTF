@@ -103,53 +103,39 @@ func UpdateChallenge(tx *gorm.DB, challenge model.Challenge, form dto.UpdateChal
 				}
 			}
 		}()
+		options := db.UpdateChallengeOptions{
+			Name:           form.Name,
+			Description:    form.Description,
+			Category:       form.Category,
+			GeneratorImage: form.GeneratorImage,
+			Hidden:         form.Hidden,
+			Attempt:        form.Attempt,
+			Hints:          form.Hints,
+			Tags:           form.Tags,
+		}
+		repo := db.InitChallengeRepo(tx)
 		switch challenge.Type {
 		case model.StaticChallengeType, model.DynamicChallengeType:
 			if ret := syncChallengeFlags(tx, contest, challenge, form.Flags); !ret.OK {
 				return ret
 			}
-			return db.InitChallengeRepo(tx).Update(challenge.ID, db.UpdateChallengeOptions{
-				Name:           form.Name,
-				Description:    form.Description,
-				Category:       form.Category,
-				GeneratorImage: form.GeneratorImage,
-				Hidden:         form.Hidden,
-				Attempt:        form.Attempt,
-				Hints:          form.Hints,
-				Tags:           form.Tags,
-			})
+			return repo.Update(challenge.ID, options)
 		case model.PodsChallengeType:
-			if form.DockerCompose != nil {
-				template, flags, rangeConfig, ret := buildChallengeTemplate(*form.DockerCompose)
-				if !ret.OK {
-					return ret
-				}
-				if ret = db.InitChallengeRepo(tx).Update(challenge.ID, db.UpdateChallengeOptions{
-					Name:            form.Name,
-					Description:     form.Description,
-					Category:        form.Category,
-					NetworkPolicies: form.NetworkPolicies,
-					Template:        &template,
-					RangeConfig:     &rangeConfig,
-					Hidden:          form.Hidden,
-					Attempt:         form.Attempt,
-					Hints:           form.Hints,
-					Tags:            form.Tags,
-				}); !ret.OK {
-					return ret
-				}
-				return ReconcileChallengeFlags(tx, challenge, flags)
+			options.NetworkPolicies = form.NetworkPolicies
+			// 容器题的附件由 Compose 决定，不走生成器镜像。
+			options.GeneratorImage = nil
+			if form.DockerCompose == nil {
+				return repo.Update(challenge.ID, options)
 			}
-			return db.InitChallengeRepo(tx).Update(challenge.ID, db.UpdateChallengeOptions{
-				Name:            form.Name,
-				Description:     form.Description,
-				Category:        form.Category,
-				NetworkPolicies: form.NetworkPolicies,
-				Hidden:          form.Hidden,
-				Attempt:         form.Attempt,
-				Hints:           form.Hints,
-				Tags:            form.Tags,
-			})
+			template, flags, rangeConfig, ret := buildChallengeTemplate(*form.DockerCompose)
+			if !ret.OK {
+				return ret
+			}
+			options.Template, options.RangeConfig = &template, &rangeConfig
+			if ret = repo.Update(challenge.ID, options); !ret.OK {
+				return ret
+			}
+			return ReconcileChallengeFlags(tx, challenge, flags)
 		default:
 			return model.FailRetVal(i18n.Model.Challenge.InvalidType, "Challenge", fmt.Sprintf("challenge_id=%d,type=%s", challenge.ID, challenge.Type), nil)
 		}

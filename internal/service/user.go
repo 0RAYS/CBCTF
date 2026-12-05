@@ -108,6 +108,13 @@ func ChangeUserPwd(tx *gorm.DB, user model.User, form dto.ChangePasswordForm) mo
 	return repo.Update(user.ID, db.UpdateUserOptions{Password: new(utils.HashPassword(form.NewPassword))})
 }
 
+// unverifyOnEmailChange 邮箱变更后账号回到未验证，管理员显式给出的验证状态随之失效。
+func unverifyOnEmailChange(options *db.UpdateUserOptions, user model.User, email *string) {
+	if email != nil && *email != user.Email {
+		options.Verified = new(false)
+	}
+}
+
 func UpdateSelf(tx *gorm.DB, user model.User, form dto.UpdateSelfForm) model.RetVal {
 	repo := db.InitUserRepo(tx)
 	options := db.UpdateUserOptions{
@@ -115,9 +122,7 @@ func UpdateSelf(tx *gorm.DB, user model.User, form dto.UpdateSelfForm) model.Ret
 		Email:       form.Email,
 		Description: form.Description,
 	}
-	if form.Email != nil && *form.Email != user.Email {
-		options.Verified = new(false)
-	}
+	unverifyOnEmailChange(&options, user, form.Email)
 	return repo.Update(user.ID, options)
 }
 
@@ -131,9 +136,7 @@ func UpdateUser(tx *gorm.DB, user model.User, form dto.UpdateUserForm) model.Ret
 		Banned:      form.Banned,
 		Verified:    form.Verified,
 	}
-	if form.Email != nil && *form.Email != user.Email {
-		options.Verified = new(false)
-	}
+	unverifyOnEmailChange(&options, user, form.Email)
 	if form.Password != nil {
 		options.Password = new(utils.HashPassword(*form.Password))
 	}

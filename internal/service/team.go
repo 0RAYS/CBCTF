@@ -16,12 +16,21 @@ import (
 	"CBCTF/internal/view"
 )
 
+// checkCaptain 校验新队长是本队成员；队长不变时无需查询。
+func checkCaptain(repo *db.TeamRepo, team model.Team, captainID *uint) model.RetVal {
+	if captainID == nil || *captainID == team.CaptainID {
+		return model.SuccessRetVal()
+	}
+	if !repo.IsInTeam(team.ID, *captainID) {
+		return model.FailRetVal(i18n.Model.Team.NotHasMember, "Team", fmt.Sprintf("team_id=%d,user_id=%d", team.ID, *captainID), nil)
+	}
+	return model.SuccessRetVal()
+}
+
 func UpdateTeam(tx *gorm.DB, team model.Team, form dto.UpdateTeamForm) model.RetVal {
 	repo := db.InitTeamRepo(tx)
-	if form.CaptainID != nil && *form.CaptainID != team.CaptainID {
-		if !repo.IsInTeam(team.ID, *form.CaptainID) {
-			return model.FailRetVal(i18n.Model.Team.NotHasMember, "Team", fmt.Sprintf("team_id=%d,user_id=%d", team.ID, *form.CaptainID), nil)
-		}
+	if ret := checkCaptain(repo, team, form.CaptainID); !ret.OK {
+		return ret
 	}
 	return repo.Update(team.ID, db.UpdateTeamOptions{
 		Description: form.Description,
@@ -46,10 +55,8 @@ func BuildTeamView(tx *gorm.DB, team model.Team) view.TeamView {
 
 func AdminUpdateTeam(tx *gorm.DB, team model.Team, form dto.AdminUpdateTeamForm) model.RetVal {
 	repo := db.InitTeamRepo(tx)
-	if form.CaptainID != nil && *form.CaptainID != team.CaptainID {
-		if !repo.IsInTeam(team.ID, *form.CaptainID) {
-			return model.FailRetVal(i18n.Model.Team.NotHasMember, "Team", fmt.Sprintf("team_id=%d,user_id=%d", team.ID, *form.CaptainID), nil)
-		}
+	if ret := checkCaptain(repo, team, form.CaptainID); !ret.OK {
+		return ret
 	}
 	return repo.Update(team.ID, db.UpdateTeamOptions{
 		Name:        form.Name,
