@@ -169,12 +169,12 @@ func PrepullImages(ctx context.Context, images, selectedNodes []string, pullPoli
 			}
 		}
 		progress.Info("Node %s: %d images present, %d to pull", node.Name, len(images)-len(missing), len(missing))
-		for i := 0; i < len(missing); i += 5 {
+		for i := 0; i < len(missing); i += imageJobChunkSize {
 			if ctx.Err() != nil {
 				failures = append(failures, ctx.Err())
 				return finish()
 			}
-			chunk := missing[i:min(i+5, len(missing))]
+			chunk := missing[i:min(i+imageJobChunkSize, len(missing))]
 			_, ret = CreateJob(ctx, CreateJobOptions{
 				Name:               "prepull-" + utils.RandHexStr(20),
 				Labels:             selector,

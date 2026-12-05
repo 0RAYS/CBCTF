@@ -18,8 +18,8 @@ import (
 const (
 	// detectLabel marks the probe Jobs of one detection run.
 	detectLabel = "cbctf.io/detect"
-	// detectionChunkSize keeps one probe Job within the cluster container limit.
-	detectionChunkSize = 5
+	// imageJobChunkSize keeps one image Job within the cluster container limit.
+	imageJobChunkSize = 5
 	// nodeImageReportLimit is the number of images the kubelet reports in
 	// node.status.images. A node below the limit reports every image it holds,
 	// a node at the limit only reports its largest images.
@@ -147,8 +147,8 @@ func DetectNodeImages(ctx context.Context, images []string, nodes []*corev1.Node
 	submitted := 0
 	for _, node := range nodes {
 		unresolved := probesByNode[node.Name]
-		for i := 0; i < len(unresolved); i += detectionChunkSize {
-			chunk := unresolved[i:min(i+detectionChunkSize, len(unresolved))]
+		for i := 0; i < len(unresolved); i += imageJobChunkSize {
+			chunk := unresolved[i:min(i+imageJobChunkSize, len(unresolved))]
 			_, ret := CreateJob(ctx, CreateJobOptions{
 				Name:                  "detect-" + utils.RandHexStr(20),
 				Labels:                map[string]string{detectLabel: batch},

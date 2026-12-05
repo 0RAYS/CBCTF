@@ -1,6 +1,7 @@
 package task
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -33,13 +34,7 @@ type GenAttachmentPayload struct {
 func EnqueueGenAttachmentTask(userID uint, source model.GeneratorSourceSnapshot, teamID uint, teamFlags []model.TeamFlag) error {
 	teamFlags = slices.Clone(teamFlags)
 	slices.SortFunc(teamFlags, func(a, b model.TeamFlag) int {
-		if a.ChallengeFlagID < b.ChallengeFlagID {
-			return -1
-		}
-		if a.ChallengeFlagID > b.ChallengeFlagID {
-			return 1
-		}
-		return 0
+		return cmp.Compare(a.ChallengeFlagID, b.ChallengeFlagID)
 	})
 	var flags []string
 	for _, flag := range teamFlags {

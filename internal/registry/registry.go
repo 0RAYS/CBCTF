@@ -106,9 +106,9 @@ func digestsOnce(ctx context.Context, image string, credentials Credentials) ([]
 	if !ok {
 		return nil, fmt.Errorf("image %s has no tag", image)
 	}
-	host := reference.Domain(named)
-	if host == "docker.io" {
-		host = "registry-1.docker.io"
+	host, err := Host(image)
+	if err != nil {
+		return nil, err
 	}
 	manifestURL := fmt.Sprintf("https://%s/v2/%s/manifests/%s", host, reference.Path(named), tagged.Tag())
 	body, header, err := fetchManifest(ctx, manifestURL, credentials)
