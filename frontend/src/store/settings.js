@@ -7,9 +7,6 @@ const initialState = {
     version: '',
     commit: '',
   },
-  loading: false,
-  loaded: false,
-  error: null,
 };
 
 const publicConfigSlice = createSlice({
@@ -21,34 +18,20 @@ const publicConfigSlice = createSlice({
         ...state.data,
         ...action.payload,
       };
-      state.loaded = true;
-      state.error = null;
-    },
-    setPublicConfigLoading: (state, action) => {
-      state.loading = action.payload;
-    },
-    setPublicConfigError: (state, action) => {
-      state.error = action.payload;
-      state.loaded = true;
     },
   },
 });
 
-const { setPublicConfig, setPublicConfigLoading, setPublicConfigError } = publicConfigSlice.actions;
+const { setPublicConfig } = publicConfigSlice.actions;
 
 export const fetchPublicConfig = () => async (dispatch) => {
-  dispatch(setPublicConfigLoading(true));
   try {
     const response = await getPublicConfig();
     if (response.code === 200) {
       dispatch(setPublicConfig(response.data ?? {}));
-    } else {
-      dispatch(setPublicConfigError(response.msg || 'Failed to fetch public config'));
     }
-  } catch (error) {
-    dispatch(setPublicConfigError(error.message));
-  } finally {
-    dispatch(setPublicConfigLoading(false));
+  } catch {
+    // 公共配置加载失败时沿用默认值。
   }
 };
 

@@ -2893,8 +2893,7 @@
     "user": {
       "passwordUpdated": "Password updated",
       "passwordUpdateFailed": "Password update failed",
-      "avatarUpdated": "Avatar updated",
-      "fetchFailed": "Failed to fetch user info"
+      "avatarUpdated": "Avatar updated"
     },
     "common": {
       "updateFailed": "Update failed.",

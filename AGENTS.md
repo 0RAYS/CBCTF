@@ -173,6 +173,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The two OAuth protocols share `dto.OauthProviderForm`/`dto.OauthProviderUpdate`, and the shared-IP cheat scans share `scanSharedIPs` and `sharedIPCheat`; a protocol-specific field stays in its own function.
 - `useRequestScope` invalidates every in-flight request of its scope on unmount, so a scope guard also drops a response that arrives after the component is gone; a page whose flows overlap gives each flow its own scope.
 - `eslint.config.js` declares `settings.react.version: '19.0'`; `detect` crashes `eslint-plugin-react` 7.37.5 under ESLint 10.
+- The Redux store carries only what a selector reads: the `app` slice is gone, the user slice has no `token` or `error`, and the branding and public-config slices keep only `data`; `tests/store.test.js` pins the shape.
 
 ### Known Issues
 
@@ -184,7 +185,6 @@ Backend:
 Frontend:
 
 - `eslint.config.js`: `exhaustive-deps` (46 findings in 35 files) and `set-state-in-effect` (79 findings in 61 files) stay off, which is what lets the dependency defects above through; enabling either one means fixing every finding, mostly by moving the fetch functions the effects call into `useEffectEvent`/`useCallback` and deriving the state those effects set.
-- `store/app.js`, `store/user.js`, `store/branding.js`, `store/settings.js`: state and actions that no selector reads.
 - `Admin/challenges/testing/TestInstancePanel.jsx`, `Admin/AdminDashboard.jsx`, `Admin/Contests/teams/teamDetailData.js`: local copies of `formatTimeLeft` and the byte formatter; the debounced-search list exists in three shapes with three stale-response mechanisms.
 
 Engineering:

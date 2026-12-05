@@ -24,30 +24,16 @@ const request = axios.create({
   },
 });
 
-let requestCount = 0;
-
-const updateGlobalLoading = (count) => {
-  requestCount = Math.max(0, count);
-  // 使用动态导入避免循环依赖
-  import('@/store').then(({ store }) => {
-    import('@/store/app').then(({ setGlobalLoading }) => {
-      store.dispatch(setGlobalLoading(requestCount > 0));
-    });
-  });
-};
-
 request.interceptors.request.use(
   async (config) => {
     if (!config.noLoading) {
       loadNProgress().then(({ startLoading }) => startLoading());
-      updateGlobalLoading(requestCount + 1);
     }
     config.headers['Accept-Language'] = i18n.language;
     return config;
   },
   (error) => {
     finishRequestLoading();
-    updateGlobalLoading(requestCount - 1);
     return Promise.reject(error);
   }
 );
@@ -57,7 +43,6 @@ request.interceptors.response.use(
     const { config } = response;
     if (!config.noLoading) {
       finishRequestLoading();
-      updateGlobalLoading(requestCount - 1);
     }
     if (response.data instanceof Blob && response.headers?.['file'] === 'true') {
       return response;
@@ -96,7 +81,6 @@ request.interceptors.response.use(
   async (error) => {
     if (!error.config?.noLoading) {
       finishRequestLoading();
-      updateGlobalLoading(requestCount - 1);
     }
 
     let errorMessage;

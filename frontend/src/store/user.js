@@ -1,14 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { getAccessibleRoutes, getUserInfo } from '@/api/user';
-import i18n from '@/i18n';
 
 const initialState = {
   user: null,
-  token: null,
   isAuthenticated: false,
   loading: true,
   initialized: false, // true once userInfo and routes have both been fetched
-  error: null,
   routes: [],
   hasAdminAccess: false,
   hasUserAccess: false,
@@ -30,20 +27,13 @@ const userSlice = createSlice({
     setLoading: (state, action) => {
       state.loading = action.payload;
     },
-    setError: (state, action) => {
-      state.error = action.payload;
-    },
     logout: (state) => {
       state.user = null;
-      state.token = null;
       state.isAuthenticated = false;
       state.hasAdminAccess = false;
       state.hasUserAccess = false;
       state.routes = [];
       localStorage.removeItem('userType');
-    },
-    clearError: (state) => {
-      state.error = null;
     },
     setInitialized: (state) => {
       state.initialized = true;
@@ -51,7 +41,9 @@ const userSlice = createSlice({
   },
 });
 
-export const { setUser, setRoutes, setLoading, setError, logout, clearError, setInitialized } = userSlice.actions;
+const { setUser, setRoutes, setLoading, logout } = userSlice.actions;
+
+export const { setInitialized } = userSlice.actions;
 
 export const fetchUserInfo = () => async (dispatch) => {
   dispatch(setLoading(true));
@@ -62,12 +54,9 @@ export const fetchUserInfo = () => async (dispatch) => {
     if (response.code === 200) {
       dispatch(setUser(response.data));
     } else {
-      const errorMsg = response.msg || i18n.t('toast.user.fetchFailed');
-      dispatch(setError(errorMsg));
       dispatch(logout());
     }
-  } catch (error) {
-    dispatch(setError(error.message));
+  } catch {
     dispatch(logout());
   } finally {
     dispatch(setLoading(false));

@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { store } from '@/store/index';
 import { login, register } from '@/api/auth';
 import { fetchAccessibleRoutes, fetchUserInfo } from '@/store/user';
-import { setEffectLoading } from '@/store/app';
 import AuthPanel from '@/components/features/Auth/AuthPanel';
 import { toast } from '@/utils/toast.js';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +21,6 @@ function Login() {
     const msg = type === 'login' ? t('toast.auth.loginFailed') : t('toast.auth.registerFailed');
     try {
       let response;
-      dispatch(setEffectLoading({ effect: type, loading: true }));
       if (type === 'login') {
         response = await login({
           name: data.username,
@@ -49,8 +47,6 @@ function Login() {
     } catch (error) {
       toast.danger({ title: msg, description: error.message });
       throw error;
-    } finally {
-      dispatch(setEffectLoading({ effect: type, loading: false }));
     }
   };
 
