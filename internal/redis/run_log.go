@@ -149,31 +149,11 @@ func LoadRunLog(ctx context.Context, target, operation string) (*model.RunLog, e
 	if len(values) == 0 {
 		return nil, nil
 	}
-	log := &model.RunLog{
-		ID:        values["id"],
-		Target:    values["target"],
-		Kind:      model.RunLogKind(values["target"]),
-		Operation: values["operation"],
-		Source:    values["source"],
-	}
-	log.StartedAt, _ = time.Parse(time.RFC3339Nano, values["started_at"])
-	updatedAt, _ := time.Parse(time.RFC3339Nano, values["updated_at"])
-	lines, err := RDB.LRange(ctx, runLogEntriesKey(log.ID), 0, -1).Result()
-	if err != nil {
+	log := &model.RunLog{}
+	updatedAt := fillRunLogFromHash(log, values, values["target"], values["operation"])
+	if err := loadRunLogDetails(ctx, log, updatedAt, 0); err != nil {
 		return nil, err
 	}
-	for _, line := range lines {
-		var entry model.RunLogEntry
-		if err := json.Unmarshal([]byte(line), &entry); err != nil {
-			continue
-		}
-		log.Entries = append(log.Entries, entry)
-	}
-	active, err := RDB.SCard(ctx, runLogTasksKey(log.ID)).Result()
-	if err != nil {
-		return nil, err
-	}
-	log.Running = runLogRunning(active, updatedAt, time.Now())
 	return log, nil
 }
 
@@ -220,34 +200,48 @@ func ListRunLogs(ctx context.Context, kinds []string, limit int) ([]model.RunLog
 		if len(values) == 0 {
 			continue
 		}
-		log := model.RunLog{
-			ID:        values["id"],
-			Target:    run.target,
-			Kind:      model.RunLogKind(run.target),
-			Operation: run.operation,
-			Source:    values["source"],
-		}
-		log.StartedAt, _ = time.Parse(time.RFC3339Nano, values["started_at"])
-		updatedAt, _ := time.Parse(time.RFC3339Nano, values["updated_at"])
-		lines, err := RDB.LRange(ctx, runLogEntriesKey(log.ID), -runLogListEntryLimit, -1).Result()
-		if err != nil {
+		var log model.RunLog
+		updatedAt := fillRunLogFromHash(&log, values, run.target, run.operation)
+		if err := loadRunLogDetails(ctx, &log, updatedAt, -runLogListEntryLimit); err != nil {
 			return nil, err
 		}
-		for _, line := range lines {
-			var entry model.RunLogEntry
-			if err := json.Unmarshal([]byte(line), &entry); err != nil {
-				continue
-			}
-			log.Entries = append(log.Entries, entry)
-		}
-		active, err := RDB.SCard(ctx, runLogTasksKey(log.ID)).Result()
-		if err != nil {
-			return nil, err
-		}
-		log.Running = runLogRunning(active, updatedAt, time.Now())
 		logs = append(logs, log)
 	}
 	return logs, nil
+}
+
+// fillRunLogFromHash fills the stored fields of one run and returns the time
+// its last update was recorded.
+func fillRunLogFromHash(log *model.RunLog, values map[string]string, target, operation string) time.Time {
+	log.ID = values["id"]
+	log.Target = target
+	log.Kind = model.RunLogKind(target)
+	log.Operation = operation
+	log.Source = values["source"]
+	log.StartedAt, _ = time.Parse(time.RFC3339Nano, values["started_at"])
+	updatedAt, _ := time.Parse(time.RFC3339Nano, values["updated_at"])
+	return updatedAt
+}
+
+// loadRunLogDetails fills the entries from start on and the running state of a stored run.
+func loadRunLogDetails(ctx context.Context, log *model.RunLog, updatedAt time.Time, start int64) error {
+	lines, err := RDB.LRange(ctx, runLogEntriesKey(log.ID), start, -1).Result()
+	if err != nil {
+		return err
+	}
+	for _, line := range lines {
+		var entry model.RunLogEntry
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			continue
+		}
+		log.Entries = append(log.Entries, entry)
+	}
+	active, err := RDB.SCard(ctx, runLogTasksKey(log.ID)).Result()
+	if err != nil {
+		return err
+	}
+	log.Running = runLogRunning(active, updatedAt, time.Now())
+	return nil
 }
 
 // runLogRunning tells whether the tasks of one log are still working on it.
@@ -260,9 +254,5 @@ func runLogRunning(active int64, updatedAt, now time.Time) bool {
 // kinds are filtered after the read, so the window has to hold more entries
 // than the list returns.
 func runLogIndexWindow(limit int) int {
-	window := limit * 10
-	if window > 500 {
-		return 500
-	}
-	return window
+	return min(limit*10, 500)
 }
