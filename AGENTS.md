@@ -184,6 +184,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - `internal/email` sends through `github.com/wneessen/go-mail`: opportunistic STARTTLS, implicit TLS on port 465, PLAIN auth only when an address is configured. `TestSendTestEmailViaSMTPDeliversTheMessage` pins the envelope, the credentials and the headers against a stub SMTP server.
 - `motion` follows the stable `^15.0.1` line; the frontend lockfile pins no prerelease.
 - The screenshots live once, in `docs/docs/public/img`; both READMEs link them there.
+- Dead files are gone: `qodana.yaml`, `example/frp/`, `frontend/.npmrc`, the `.gitignore` negations that match no pattern. `grafana/` stays, the monitoring page promises the dashboard file.
 
 ### Known Issues
 
@@ -198,7 +199,6 @@ Engineering:
 
 - `chart/values.yaml`: `cbctf.victim.timeout` is rendered by no template and contradicts `cbctf.k8s.victim.timeout`; removing a values key is a `MINOR` bump.
 - `chart/values.yaml`: `postgres.image.tag` is `latest`, so a chart upgrade can change the PostgreSQL major under an existing PVC; this file, `docs/docs/admin/monitoring.md` and the README badges name three different PostgreSQL versions.
-- `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.
 - `internal/middleware`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
 
 ### Follow-up Constraints

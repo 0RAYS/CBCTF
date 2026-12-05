@@ -14,8 +14,6 @@ CBCTF
 volumes
 *.conf
 *.db
-!docs/AGENTS.md
-!frontend/AGENTS.md
 .gocache
 /.claude
 /admin.yaml
