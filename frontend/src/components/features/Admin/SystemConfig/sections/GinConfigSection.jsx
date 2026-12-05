@@ -31,32 +31,32 @@ export function GinConfigSection({ config, updateConfig }) {
       />
       <ConfigField label={t('admin.system.labels.ginPort')} type="number" value={config.gin.port} disabled />
       <ConfigField
-        label={t('admin.system.labels.ginUploadPicture')}
+        label={t('admin.system.labels.ginUploadPictureMiB')}
         type="number"
-        value={config.gin.upload.picture}
+        value={config.gin.upload.picture_mib}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.gin.upload.picture = sanitizeNumber(value, config.gin.upload.picture);
+            draft.gin.upload.picture_mib = sanitizeNumber(value, config.gin.upload.picture_mib);
           })
         }
       />
       <ConfigField
-        label={t('admin.system.labels.ginUploadChallenge')}
+        label={t('admin.system.labels.ginUploadChallengeMiB')}
         type="number"
-        value={config.gin.upload.challenge}
+        value={config.gin.upload.challenge_mib}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.gin.upload.challenge = sanitizeNumber(value, config.gin.upload.challenge);
+            draft.gin.upload.challenge_mib = sanitizeNumber(value, config.gin.upload.challenge_mib);
           })
         }
       />
       <ConfigField
-        label={t('admin.system.labels.ginUploadWriteup')}
+        label={t('admin.system.labels.ginUploadWriteupMiB')}
         type="number"
-        value={config.gin.upload.writeup}
+        value={config.gin.upload.writeup_mib}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.gin.upload.writeup = sanitizeNumber(value, config.gin.upload.writeup);
+            draft.gin.upload.writeup_mib = sanitizeNumber(value, config.gin.upload.writeup_mib);
           })
         }
       />

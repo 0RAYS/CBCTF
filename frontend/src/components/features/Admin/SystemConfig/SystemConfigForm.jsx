@@ -4,7 +4,7 @@ import { Button, Tabs } from '@/components/common';
 import { BasicConfigSection } from '@/components/features/Admin/SystemConfig/sections/BasicConfigSection';
 import { GinConfigSection } from '@/components/features/Admin/SystemConfig/sections/GinConfigSection';
 import { DatabaseConfigSection } from '@/components/features/Admin/SystemConfig/sections/DatabaseConfigSection';
-import { RedisConfigSection } from '@/components/features/Admin/SystemConfig/sections/RedisConfigSection';
+import { ValkeyConfigSection } from '@/components/features/Admin/SystemConfig/sections/ValkeyConfigSection';
 import { K8sConfigSection } from '@/components/features/Admin/SystemConfig/sections/K8sConfigSection';
 import { CheatConfigSection } from '@/components/features/Admin/SystemConfig/sections/CheatConfigSection';
 import { WebhookConfigSection } from '@/components/features/Admin/SystemConfig/sections/WebhookConfigSection.jsx';
@@ -14,7 +14,7 @@ const tabs = [
   { key: 'basic', i18nKey: 'admin.system.sections.basic', Component: BasicConfigSection },
   { key: 'gin', i18nKey: 'admin.system.sections.gin', Component: GinConfigSection },
   { key: 'database', i18nKey: 'admin.system.sections.database', Component: DatabaseConfigSection },
-  { key: 'redis', i18nKey: 'admin.system.sections.redis', Component: RedisConfigSection },
+  { key: 'valkey', i18nKey: 'admin.system.sections.valkey', Component: ValkeyConfigSection },
   { key: 'k8s', i18nKey: 'admin.system.sections.k8s', Component: K8sConfigSection },
   { key: 'webhook', i18nKey: 'admin.system.sections.webhook', Component: WebhookConfigSection },
   { key: 'cheat', i18nKey: 'admin.system.sections.cheat', Component: CheatConfigSection },

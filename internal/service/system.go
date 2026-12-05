@@ -177,9 +177,9 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		model.AsynqImageConcurrencyKey:      form.AsynqImageConcurrency,
 
 		model.GinModeSettingKey:                  form.GinMode,
-		model.GinUploadPictureSettingKey:         form.GinUploadPicture,
-		model.GinUploadChallengeSettingKey:       form.GinUploadChallenge,
-		model.GinUploadWriteupSettingKey:         form.GinUploadWriteup,
+		model.GinUploadPictureMiBSettingKey:      form.GinUploadPictureMiB,
+		model.GinUploadChallengeMiBSettingKey:    form.GinUploadChallengeMiB,
+		model.GinUploadWriteupMiBSettingKey:      form.GinUploadWriteupMiB,
 		model.GinTrustedProxiesSettingKey:        form.GinTrustedProxies,
 		model.GinAllowedOriginsSettingKey:        form.GinAllowedOrigins,
 		model.GinAccessLogExcludePathsSettingKey: form.GinAccessLogExcludePaths,

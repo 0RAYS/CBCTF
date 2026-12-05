@@ -15,9 +15,9 @@ type UpdateSettingForm struct {
 	AsynqImageConcurrency      *int    `form:"asynq_image_concurrency" json:"asynq_image_concurrency" binding:"omitempty,gte=1"`
 
 	GinMode                  *string   `form:"gin_mode" json:"gin_mode" binding:"omitempty,oneof=DEBUG TEST RELEASE debug test release"`
-	GinUploadPicture         *int      `form:"gin_upload_picture" json:"gin_upload_picture" binding:"omitempty,gte=1"`
-	GinUploadChallenge       *int      `form:"gin_upload_challenge" json:"gin_upload_challenge" binding:"omitempty,gte=1"`
-	GinUploadWriteup         *int      `form:"gin_upload_writeup" json:"gin_upload_writeup" binding:"omitempty,gte=1"`
+	GinUploadPictureMiB      *int      `form:"gin_upload_picture_mib" json:"gin_upload_picture_mib" binding:"omitempty,gte=1"`
+	GinUploadChallengeMiB    *int      `form:"gin_upload_challenge_mib" json:"gin_upload_challenge_mib" binding:"omitempty,gte=1"`
+	GinUploadWriteupMiB      *int      `form:"gin_upload_writeup_mib" json:"gin_upload_writeup_mib" binding:"omitempty,gte=1"`
 	GinTrustedProxies        *[]string `form:"gin_trusted_proxies" json:"gin_trusted_proxies" binding:"omitempty,dive,ip|cidr"`
 	GinAllowedOrigins        *[]string `form:"gin_allowed_origins" json:"gin_allowed_origins" binding:"omitempty,dive,url"`
 	GinAccessLogExcludePaths *[]string `form:"gin_access_log_exclude_paths" json:"gin_access_log_exclude_paths" binding:"omitempty,dive,uri"`

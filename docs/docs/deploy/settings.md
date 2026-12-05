@@ -11,21 +11,21 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 以下项目需通过部署配置修改：
 
-- 数据库连接配置：`gorm.*`
-- 缓存与任务队列连接信息：`redis.*`
+- 数据库连接配置：`database.*`
+- 缓存与任务队列连接信息：`valkey.*`
 - 数据存储目录：`data_dir`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
-配置文件中的 `redis.*` 段保持不变，Chart 只负责把 `valkey.*` 的地址、端口和密码写入其中。
+Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `valkey.*` 段。
 :::
 
 可在线修改的运行设置在首次启动时采用配置文件中的初始值，之后通过「系统管理」维护。升级 Helm values 不会覆盖已经保存的在线设置，在线修改也不会写回配置文件。
 
 设置项保存在数据库中，只保留当前版本认识的键；启动时删除无法识别的设置项，与全新部署保持一致。版本之间的数据变化由[发布与版本](./release)中的迁移处理。
 
-数据库和后台任务日志级别分别使用 `gorm.log.level`、`asynq.log.level`，慢查询阈值使用 `gorm.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](../admin/monitoring)。
+数据库和后台任务日志级别分别使用 `database.log.level`、`asynq.log.level`，慢查询阈值使用 `database.log.slow_threshold`。应用日志固定按 `DEBUG` 级别记录，后台日志页按所选级别过滤。平台日志的查看与长期留存见[监控与日志](../admin/monitoring)。
 
 ## 保存与生效
 
@@ -40,7 +40,7 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 迁移命名空间时，请同时准备目标命名空间的授权、PVC，并安排已有靶机与生成器的清理；Helm 部署通常使用 Release 所在命名空间。
 
-图片、题目附件和题解分别通过 `gin.upload.picture`、`gin.upload.challenge`、`gin.upload.writeup` 设置大小上限。
+图片、题目附件和题解分别通过 `gin.upload.picture_mib`、`gin.upload.challenge_mib`、`gin.upload.writeup_mib` 设置大小上限。
 
 ## 常用配置项
 
@@ -52,24 +52,24 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 | `gin.host`                   | HTTP 监听地址                                  | `0.0.0.0`                   |
 | `gin.port`                   | HTTP 监听端口                                  | `8000`                      |
 | `gin.trusted_proxies`                | 可信代理 IP 或 CIDR                             | `10.244.0.0/16`             |
-| `gin.upload.picture`         | 图片上传大小限制，单位 MiB                            | `8`                         |
-| `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                          | `8`                         |
-| `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                            | `8`                         |
+| `gin.upload.picture_mib`         | 图片上传大小限制，单位 MiB                            | `8`                         |
+| `gin.upload.challenge_mib`       | 题目附件上传大小限制，单位 MiB                          | `8`                         |
+| `gin.upload.writeup_mib`         | 题解上传大小限制，单位 MiB                            | `8`                         |
 | `gin.allowed_origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断         | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成） |
 | `gin.metrics.allow_ips`      | 允许访问 `/metrics` 的 IP 或 CIDR                | `10.0.0.0/8`                |
 | `gin.pprof.allow_ips`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR           | `127.0.0.1`                 |
-| `gorm.log.level`             | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT`        | `silent`                    |
-| `gorm.log.slow_threshold`    | 慢查询阈值，超时的 SQL 按警告输出                      | `500ms`                     |
-| `gorm.postgres.host`         | PostgreSQL 地址                              | `postgres.cbctf.svc`        |
-| `gorm.postgres.port`         | PostgreSQL 端口                              | `5432`                      |
-| `gorm.postgres.user`         | PostgreSQL 用户名                             | `cbctf`                     |
-| `gorm.postgres.pwd`          | PostgreSQL 密码                              | `example-postgres-password` |
-| `gorm.postgres.db`           | PostgreSQL 数据库名                            | `cbctf`                     |
-| `gorm.postgres.sslmode`      | 布尔值，`false` 为 `disable`，`true` 为 `require` | `false`                     |
-| `redis.host`                 | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染            | `cbctf-valkey.cbctf.svc`   |
-| `redis.port`                 | 缓存与任务队列端口                               | `6379`                      |
-| `redis.pwd`                  | 缓存与任务队列密码                               | `example-valkey-password`   |
+| `database.log.level`             | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT`        | `silent`                    |
+| `database.log.slow_threshold`    | 慢查询阈值，超时的 SQL 按警告输出                      | `500ms`                     |
+| `database.postgres.host`         | PostgreSQL 地址                              | `postgres.cbctf.svc`        |
+| `database.postgres.port`         | PostgreSQL 端口                              | `5432`                      |
+| `database.postgres.user`         | PostgreSQL 用户名                             | `cbctf`                     |
+| `database.postgres.pwd`          | PostgreSQL 密码                              | `example-postgres-password` |
+| `database.postgres.db`           | PostgreSQL 数据库名                            | `cbctf`                     |
+| `database.postgres.sslmode`      | 布尔值，`false` 为 `disable`，`true` 为 `require` | `false`                     |
+| `valkey.host`                 | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染            | `cbctf-valkey.cbctf.svc`   |
+| `valkey.port`                 | 缓存与任务队列端口                               | `6379`                      |
+| `valkey.pwd`                  | 缓存与任务队列密码                               | `example-valkey-password`   |
 | `registration.enabled`       | 是否允许公开注册                                   | `true`                      |
 | `registration.default_group` | 新用户默认分组 ID，`0` 表示不指定                       | `0`                         |
 

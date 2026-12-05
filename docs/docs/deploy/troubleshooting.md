@@ -36,7 +36,7 @@ description: 排查 CBCTF 部署、集群组件、容器靶机、动态附件和
 - `postgres.auth.password` 与 ConfigMap 中的密码不一致
 - 数据库 PVC 损坏、容量不足或权限异常
 - 修改了 values 密码，但已有 PostgreSQL 数据目录中的角色密码未变更
-- 外部数据库要求 SSL，但 `gorm.postgres.sslmode` 未设置为 `true`
+- 外部数据库要求 SSL，但 `database.postgres.sslmode` 未设置为 `true`
 
 应用启动时会自动迁移数据库。如果迁移失败，服务会退出，需要先修复数据库连接或权限问题。
 
@@ -91,7 +91,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 排查方向：
 
-- 对应的 `gin.upload.picture` / `gin.upload.challenge` / `gin.upload.writeup` 是否小于上传请求大小（MiB）
+- 对应的 `gin.upload.picture_mib` / `gin.upload.challenge_mib` / `gin.upload.writeup_mib` 是否小于上传请求大小（MiB）
 - Ingress 或反向代理是否有更小的 body size 限制
 - `/app/data` PVC 是否可写、容量是否充足
 - 管理员或用户是否具备对应上传权限

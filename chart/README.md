@@ -6,8 +6,8 @@ The chart renders `.Values.cbctf` into `/app/config.yaml`; sensitive settings ar
 
 These fields are deployment-only:
 
-- PostgreSQL connection: `gorm.postgres.*`
-- Cache and task queue connection: `redis.*` in the generated `/app/config.yaml`,
+- PostgreSQL connection: `database.postgres.*`
+- Cache and task queue connection: `valkey.*` in the generated `/app/config.yaml`,
   populated from `valkey.*` (see below)
 - Data path: `path`
 - Gin listen address and port: `gin.host`, `gin.port`
@@ -116,7 +116,7 @@ through the kubelet, which uses the proxy configuration of the node.
 
 `cbctf.gin.pprof.allow_ips` controls the IP/CIDR sources allowed to access `/debug/pprof/*`. Keep it limited to loopback or trusted operator networks in production.
 
-`cbctf.gorm.postgres.sslmode` is a boolean value.
+`cbctf.database.postgres.sslmode` is a boolean value.
 
 - `false` maps to PostgreSQL DSN `sslmode=disable`
 - `true` maps to PostgreSQL DSN `sslmode=require`

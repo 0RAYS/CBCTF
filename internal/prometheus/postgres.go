@@ -75,7 +75,7 @@ type PostgresCollector struct {
 }
 
 func NewPostgresCollector() *PostgresCollector {
-	labels := prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB}
+	labels := prometheus.Labels{"db_name": config.Env.Database.Postgres.DB}
 	tableLabels := []string{"datname", "schemaname", "relname"}
 	databaseLabels := []string{"datname"}
 	activityLabels := []string{"datname", "state"}

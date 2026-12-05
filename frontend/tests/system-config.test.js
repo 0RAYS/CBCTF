@@ -27,7 +27,7 @@ test('workload settings round-trip false and zero', () => {
     const payload = JSON.parse(JSON.stringify(buildPayload(normalizeConfig(source))));
     for (const [key, value] of Object.entries(source)) assert.equal(payload[key], value, key);
     assert.deepEqual(source, before);
-    for (const key of ['data_dir', 'gorm_postgres_pwd', 'redis_pwd', 'gin_host', 'gin_port']) {
+    for (const key of ['data_dir', 'database_postgres_pwd', 'valkey_pwd', 'gin_host', 'gin_port']) {
       assert.equal(Object.hasOwn(payload, key), false, `deployment field leaked into update: ${key}`);
     }
   }

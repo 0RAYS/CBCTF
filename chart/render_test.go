@@ -132,8 +132,8 @@ func TestExternalHostsAreNotNamespaceQualified(t *testing.T) {
 		t.Run(host, func(t *testing.T) {
 			documents := render(t, "postgres.enabled=false", "valkey.enabled=false", "postgres.externalHost="+host, "valkey.externalHost="+host, "valkey.password=external-secret")
 			config := appConfig(t, documents)
-			postgres := config["gorm"].(map[string]any)["postgres"].(map[string]any)
-			valkey := config["redis"].(map[string]any)
+			postgres := config["database"].(map[string]any)["postgres"].(map[string]any)
+			valkey := config["valkey"].(map[string]any)
 			if postgres["host"] != host || valkey["host"] != host {
 				t.Fatalf("external host changed: postgres=%v valkey=%v", postgres["host"], valkey["host"])
 			}
@@ -156,7 +156,7 @@ func TestExternalHostsAreNotNamespaceQualified(t *testing.T) {
 func TestBundledValkeyAddressMatchesRenderedService(t *testing.T) {
 	documents := render(t, "valkey.auth.aclUsers.default.password=bundled-secret")
 	config := appConfig(t, documents)
-	connection := config["redis"].(map[string]any)
+	connection := config["valkey"].(map[string]any)
 	if connection["pwd"] != "bundled-secret" {
 		t.Fatalf("platform password does not follow the bundled Valkey ACL entry: %v", connection["pwd"])
 	}
@@ -199,7 +199,7 @@ func postgresService(t *testing.T, documents []map[string]any) (string, int) {
 func TestBundledPostgresAddressMatchesRenderedService(t *testing.T) {
 	documents := render(t, "postgres.auth.password=bundled-secret")
 	config := appConfig(t, documents)
-	connection := config["gorm"].(map[string]any)["postgres"].(map[string]any)
+	connection := config["database"].(map[string]any)["postgres"].(map[string]any)
 	if connection["pwd"] != "bundled-secret" {
 		t.Fatalf("platform password does not follow the bundled PostgreSQL auth: %v", connection["pwd"])
 	}
@@ -435,7 +435,7 @@ func appDeployment(t *testing.T, documents []map[string]any) map[string]any {
 func TestApplicationWaitsForDependencies(t *testing.T) {
 	documents := render(t)
 	config := appConfig(t, documents)
-	postgres := config["gorm"].(map[string]any)["postgres"].(map[string]any)
+	postgres := config["database"].(map[string]any)["postgres"].(map[string]any)
 	pod := appDeployment(t, documents)["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
 	initContainers, ok := pod["initContainers"].([]any)
 	if !ok || len(initContainers) == 0 {
@@ -443,7 +443,7 @@ func TestApplicationWaitsForDependencies(t *testing.T) {
 	}
 	command := initContainers[0].(map[string]any)["command"].([]any)
 	script := command[len(command)-1].(string)
-	for _, endpoint := range []string{postgres["host"].(string), config["redis"].(map[string]any)["host"].(string)} {
+	for _, endpoint := range []string{postgres["host"].(string), config["valkey"].(map[string]any)["host"].(string)} {
 		if !strings.Contains(script, endpoint) {
 			t.Fatalf("the dependency wait does not cover %s: %s", endpoint, script)
 		}

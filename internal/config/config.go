@@ -25,7 +25,7 @@ type FrpsConfig struct {
 }
 
 type Config struct {
-	Gorm struct {
+	Database struct {
 		Postgres struct {
 			Host         string `mapstructure:"host" json:"host"`
 			Port         uint   `mapstructure:"port" json:"port"`
@@ -33,19 +33,19 @@ type Config struct {
 			Pwd          string `mapstructure:"pwd" json:"pwd"`
 			DB           string `mapstructure:"db" json:"db"`
 			SSLMode      bool   `mapstructure:"sslmode" json:"sslmode"`
-			MaxOpenConns int    `mapstructure:"mxopen" json:"mxopen"`
-			MaxIdleConns int    `mapstructure:"mxidle" json:"mxidle"`
+			MaxOpenConns int    `mapstructure:"max_open_conns" json:"max_open_conns"`
+			MaxIdleConns int    `mapstructure:"max_idle_conns" json:"max_idle_conns"`
 		} `mapstructure:"postgres" json:"postgres"`
 		Log struct {
 			Level         string `mapstructure:"level" json:"level"`
 			SlowThreshold string `mapstructure:"slow_threshold" json:"slow_threshold"`
 		} `mapstructure:"log" json:"log"`
-	} `mapstructure:"gorm" json:"gorm"`
-	Redis struct {
+	} `mapstructure:"database" json:"database"`
+	Valkey struct {
 		Host string `mapstructure:"host" json:"host"`
 		Port uint   `mapstructure:"port" json:"port"`
 		Pwd  string `mapstructure:"pwd" json:"pwd"`
-	} `mapstructure:"redis" json:"redis"`
+	} `mapstructure:"valkey" json:"valkey"`
 	PublicURL string `mapstructure:"public_url" json:"public_url"`
 	DataDir   string `mapstructure:"data_dir" json:"data_dir"`
 	Gin       struct {
@@ -53,9 +53,9 @@ type Config struct {
 		Host   string `mapstructure:"host" json:"host"`
 		Port   uint   `mapstructure:"port" json:"port"`
 		Upload struct {
-			Picture   int `mapstructure:"picture" json:"picture"`
-			Challenge int `mapstructure:"challenge" json:"challenge"`
-			Writeup   int `mapstructure:"writeup" json:"writeup"`
+			PictureMiB   int `mapstructure:"picture_mib" json:"picture_mib"`
+			ChallengeMiB int `mapstructure:"challenge_mib" json:"challenge_mib"`
+			WriteupMiB   int `mapstructure:"writeup_mib" json:"writeup_mib"`
 		} `mapstructure:"upload" json:"upload"`
 		TrustedProxies []string `mapstructure:"trusted_proxies" json:"trusted_proxies"`
 		AllowedOrigins []string `mapstructure:"allowed_origins" json:"allowed_origins"`

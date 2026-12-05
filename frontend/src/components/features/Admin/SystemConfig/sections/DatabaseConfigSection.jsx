@@ -5,7 +5,7 @@ import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/Con
 
 export function DatabaseConfigSection({ config }) {
   const { t } = useTranslation();
-  const postgres = config.gorm.postgres;
+  const postgres = config.database.postgres;
 
   return (
     <ConfigSection title={t('admin.system.sections.database')} icon={IconDatabase}>
@@ -15,10 +15,14 @@ export function DatabaseConfigSection({ config }) {
       <ConfigField label={t('admin.system.labels.dbUser')} value={postgres.user} disabled />
       <ConfigField label={t('admin.system.labels.dbPassword')} type="password" value={postgres.pwd} disabled />
       <ConfigField label={t('admin.system.labels.dbSSLMode')} value={postgres.sslmode ? 'true' : 'false'} disabled />
-      <ConfigField label={t('admin.system.labels.dbIdle')} type="number" value={postgres.mxidle} disabled />
-      <ConfigField label={t('admin.system.labels.dbOpen')} type="number" value={postgres.mxopen} disabled />
-      <ConfigField label={t('admin.system.labels.dbLogLevel')} value={config.gorm.log.level} disabled />
-      <ConfigField label={t('admin.system.labels.dbSlowThreshold')} value={config.gorm.log.slow_threshold} disabled />
+      <ConfigField label={t('admin.system.labels.dbIdle')} type="number" value={postgres.max_idle_conns} disabled />
+      <ConfigField label={t('admin.system.labels.dbOpen')} type="number" value={postgres.max_open_conns} disabled />
+      <ConfigField label={t('admin.system.labels.dbLogLevel')} value={config.database.log.level} disabled />
+      <ConfigField
+        label={t('admin.system.labels.dbSlowThreshold')}
+        value={config.database.log.slow_threshold}
+        disabled
+      />
     </ConfigSection>
   );
 }

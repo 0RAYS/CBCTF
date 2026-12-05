@@ -20,9 +20,9 @@ const (
 	AsynqImageConcurrencyKey      = "asynq.concurrency.image"
 
 	GinModeSettingKey                  = "gin.mode"
-	GinUploadPictureSettingKey         = "gin.upload.picture"
-	GinUploadChallengeSettingKey       = "gin.upload.challenge"
-	GinUploadWriteupSettingKey         = "gin.upload.writeup"
+	GinUploadPictureMiBSettingKey      = "gin.upload.picture_mib"
+	GinUploadChallengeMiBSettingKey    = "gin.upload.challenge_mib"
+	GinUploadWriteupMiBSettingKey      = "gin.upload.writeup_mib"
 	GinTrustedProxiesSettingKey        = "gin.trusted_proxies"
 	GinAllowedOriginsSettingKey        = "gin.allowed_origins"
 	GinAccessLogExcludePathsSettingKey = "gin.access_log.exclude_paths"

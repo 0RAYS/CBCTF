@@ -17,9 +17,9 @@ import (
 )
 
 func Init() *gin.Engine {
-	pictureMaxBytes := int64(config.Env.Gin.Upload.Picture) << 20
-	challengeMaxBytes := int64(config.Env.Gin.Upload.Challenge) << 20
-	writeupMaxBytes := int64(config.Env.Gin.Upload.Writeup) << 20
+	pictureMaxBytes := int64(config.Env.Gin.Upload.PictureMiB) << 20
+	challengeMaxBytes := int64(config.Env.Gin.Upload.ChallengeMiB) << 20
+	writeupMaxBytes := int64(config.Env.Gin.Upload.WriteupMiB) << 20
 
 	gin.SetMode(strings.ToLower(config.Env.Gin.Mode))
 	router := gin.New()

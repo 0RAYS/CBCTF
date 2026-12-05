@@ -25,47 +25,47 @@ func NewGormCollector() *GormCollector {
 		maxOpenConnectionsDesc: prometheus.NewDesc(
 			"gorm_dbstats_max_open_connections",
 			"Maximum number of open connections to the database.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		openConnectionsDesc: prometheus.NewDesc(
 			"gorm_dbstats_open_connections",
 			"The number of established connections both in use and idle.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		inUseConnectionsDesc: prometheus.NewDesc(
 			"gorm_dbstats_in_use",
 			"The number of connections currently in use.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		idleConnectionsDesc: prometheus.NewDesc(
 			"gorm_dbstats_idle",
 			"The number of idle connections.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		waitCountDesc: prometheus.NewDesc(
 			"gorm_dbstats_wait_count_total",
 			"The total number of connections waited for.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		waitDurationDesc: prometheus.NewDesc(
 			"gorm_dbstats_wait_duration_seconds_total",
 			"The total time in seconds blocked waiting for a new connection.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		maxIdleClosedDesc: prometheus.NewDesc(
 			"gorm_dbstats_max_idle_closed_total",
 			"The total number of connections closed due to SetMaxIdleConns.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		maxIdleTimeClosedDesc: prometheus.NewDesc(
 			"gorm_dbstats_max_idletime_closed_total",
 			"The total number of connections closed due to SetConnMaxIdleTime.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 		maxLifetimeClosedDesc: prometheus.NewDesc(
 			"gorm_dbstats_max_lifetime_closed_total",
 			"The total number of connections closed due to SetConnMaxLifetime.",
-			nil, prometheus.Labels{"db_name": config.Env.Gorm.Postgres.DB},
+			nil, prometheus.Labels{"db_name": config.Env.Database.Postgres.DB},
 		),
 	}
 }

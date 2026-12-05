@@ -31,9 +31,9 @@ export function normalizeConfig(source) {
       mode: fallback(source?.gin_mode, ''),
       port: fallback(source?.gin_port, 0),
       upload: {
-        picture: fallback(source?.gin_upload_picture, 0),
-        challenge: fallback(source?.gin_upload_challenge, 0),
-        writeup: fallback(source?.gin_upload_writeup, 0),
+        picture_mib: fallback(source?.gin_upload_picture_mib, 0),
+        challenge_mib: fallback(source?.gin_upload_challenge_mib, 0),
+        writeup_mib: fallback(source?.gin_upload_writeup_mib, 0),
       },
       trusted_proxies: fallback(source?.gin_trusted_proxies, []),
       access_log: {
@@ -50,26 +50,26 @@ export function normalizeConfig(source) {
         allow_ips: fallback(source?.gin_pprof_allow_ips, []),
       },
     },
-    gorm: {
+    database: {
       log: {
-        level: fallback(source?.gorm_log_level, ''),
-        slow_threshold: fallback(source?.gorm_slow_threshold, ''),
+        level: fallback(source?.database_log_level, ''),
+        slow_threshold: fallback(source?.database_slow_threshold, ''),
       },
       postgres: {
-        host: fallback(source?.gorm_postgres_host, ''),
-        port: fallback(source?.gorm_postgres_port, 0),
-        db: fallback(source?.gorm_postgres_db, ''),
-        user: fallback(source?.gorm_postgres_user, ''),
-        pwd: fallback(source?.gorm_postgres_pwd, ''),
-        sslmode: fallback(source?.gorm_postgres_sslmode, false),
-        mxopen: fallback(source?.gorm_postgres_mxopen, 0),
-        mxidle: fallback(source?.gorm_postgres_mxidle, 0),
+        host: fallback(source?.database_postgres_host, ''),
+        port: fallback(source?.database_postgres_port, 0),
+        db: fallback(source?.database_postgres_db, ''),
+        user: fallback(source?.database_postgres_user, ''),
+        pwd: fallback(source?.database_postgres_pwd, ''),
+        sslmode: fallback(source?.database_postgres_sslmode, false),
+        max_open_conns: fallback(source?.database_postgres_max_open_conns, 0),
+        max_idle_conns: fallback(source?.database_postgres_max_idle_conns, 0),
       },
     },
-    redis: {
-      host: fallback(source?.redis_host, ''),
-      port: fallback(source?.redis_port, 0),
-      pwd: fallback(source?.redis_pwd, ''),
+    valkey: {
+      host: fallback(source?.valkey_host, ''),
+      port: fallback(source?.valkey_port, 0),
+      pwd: fallback(source?.valkey_pwd, ''),
     },
     k8s: {
       namespace: fallback(source?.k8s_namespace, ''),

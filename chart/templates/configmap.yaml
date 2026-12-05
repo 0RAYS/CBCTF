@@ -27,9 +27,9 @@ data:
       host: {{ .Values.cbctf.gin.host | quote }}
       port: {{ .Values.cbctf.gin.port }}
       upload:
-        picture: {{ .Values.cbctf.gin.upload.picture }}
-        challenge: {{ .Values.cbctf.gin.upload.challenge }}
-        writeup: {{ .Values.cbctf.gin.upload.writeup }}
+        picture_mib: {{ .Values.cbctf.gin.upload.picture_mib }}
+        challenge_mib: {{ .Values.cbctf.gin.upload.challenge_mib }}
+        writeup_mib: {{ .Values.cbctf.gin.upload.writeup_mib }}
       trusted_proxies: {{ toYaml .Values.cbctf.gin.trusted_proxies | nindent 8 }}
       allowed_origins: {{ toYaml .Values.cbctf.gin.allowed_origins | nindent 8 }}
       access_log:
@@ -39,23 +39,23 @@ data:
       pprof:
         allow_ips: {{ toYaml .Values.cbctf.gin.pprof.allow_ips | nindent 10 }}
 
-    gorm:
+    database:
       postgres:
         host: {{ include "cbctf.postgres.host" . | quote }}
         port: {{ .Values.postgres.service.ports.postgresql }}
         user: {{ .Values.postgres.auth.username | quote }}
         pwd: {{ .Values.postgres.auth.password | quote }}
         db: {{ .Values.postgres.auth.database | quote }}
-        sslmode: {{ .Values.cbctf.gorm.postgres.sslmode }}
-        mxopen: {{ .Values.cbctf.gorm.postgres.mxopen }}
-        mxidle: {{ .Values.cbctf.gorm.postgres.mxidle }}
+        sslmode: {{ .Values.cbctf.database.postgres.sslmode }}
+        max_open_conns: {{ .Values.cbctf.database.postgres.max_open_conns }}
+        max_idle_conns: {{ .Values.cbctf.database.postgres.max_idle_conns }}
       log:
-        level: {{ .Values.cbctf.gorm.log.level | quote }}
-        slow_threshold: {{ .Values.cbctf.gorm.log.slow_threshold | quote }}
+        level: {{ .Values.cbctf.database.log.level | quote }}
+        slow_threshold: {{ .Values.cbctf.database.log.slow_threshold | quote }}
 
-    # The backend still names this section `redis`; the chart only supplies the
-    # connection details, from the bundled Valkey or from valkey.externalHost.
-    redis:
+    # The chart only supplies the connection details, from the bundled Valkey
+    # or from valkey.externalHost.
+    valkey:
       host: {{ include "cbctf.valkey.host" . | quote }}
       port: {{ .Values.valkey.service.port }}
       pwd: {{ include "cbctf.valkey.password" . | quote }}

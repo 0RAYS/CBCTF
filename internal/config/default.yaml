@@ -22,9 +22,9 @@ gin:
     - 127.0.0.1
   upload:
     # Upload size limits in MiB
-    picture: 8
-    challenge: 8
-    writeup: 8
+    picture_mib: 8
+    challenge_mib: 8
+    writeup_mib: 8
   allowed_origins:
     - http://127.0.0.1:8000
   access_log:
@@ -42,7 +42,7 @@ gin:
     allow_ips:
       - 127.0.0.1
       - ::1
-gorm:
+database:
   postgres:
     host: 127.0.0.1
     port: 5432
@@ -50,14 +50,14 @@ gorm:
     pwd: password
     db: cbctf
     sslmode: false
-    mxopen: 100
-    mxidle: 10
+    max_open_conns: 100
+    max_idle_conns: 10
   log:
     # INFO WARNING ERROR SILENT
     level: silent
     # Slow query threshold
     slow_threshold: 500ms
-redis:
+valkey:
   host: 127.0.0.1
   port: 6379
   pwd: password

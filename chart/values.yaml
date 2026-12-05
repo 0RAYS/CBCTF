@@ -107,9 +107,9 @@ cbctf:
     host: "0.0.0.0"
     port: 8000
     upload:
-      picture: 8     # MiB
-      challenge: 8   # MiB
-      writeup: 8     # MiB
+      picture_mib: 8     # MiB
+      challenge_mib: 8   # MiB
+      writeup_mib: 8     # MiB
     # Trusted reverse proxy IPs (add your ingress controller pod CIDR)
     trusted_proxies:
       - "127.0.0.1"
@@ -146,12 +146,12 @@ cbctf:
       webhook: 15
       image: 10
 
-  gorm:
+  database:
     postgres:
       # false -> sslmode=disable, true -> sslmode=require
       sslmode: false
-      mxopen: 100
-      mxidle: 10
+      max_open_conns: 100
+      max_idle_conns: 10
     log:
       level: warning   # INFO / WARNING / ERROR / SILENT
       # Slow query threshold

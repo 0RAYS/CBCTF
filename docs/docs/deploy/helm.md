@@ -86,18 +86,18 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 ## 应用配置
 
-图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture`、`cbctf.gin.upload.challenge`、`cbctf.gin.upload.writeup`。
+图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture_mib`、`cbctf.gin.upload.challenge_mib`、`cbctf.gin.upload.writeup_mib`。
 
 | 配置项                                | 说明                          | 示例                        |
 |------------------------------------|-----------------------------|---------------------------|
 | `cbctf.public_url`                       | 平台公开访问地址，不带尾部 `/`              | `https://ctf.example.com` |
-| `cbctf.gorm.log.slow_threshold`    | 慢查询阈值                      | `500ms`                   |
+| `cbctf.database.log.slow_threshold`    | 慢查询阈值                      | `500ms`                   |
 | `cbctf.gin.mode`                   | Gin 运行模式                    | `release`                 |
 | `cbctf.gin.host`                   | 容器内监听地址                     | `0.0.0.0`                 |
 | `cbctf.gin.port`                   | 容器内监听端口                     | `8000`                    |
-| `cbctf.gin.upload.picture`         | 图片上传大小限制，单位 MiB             | `8`                       |
-| `cbctf.gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB           | `8`                       |
-| `cbctf.gin.upload.writeup`         | 题解上传大小限制，单位 MiB             | `8`                       |
+| `cbctf.gin.upload.picture_mib`         | 图片上传大小限制，单位 MiB             | `8`                       |
+| `cbctf.gin.upload.challenge_mib`       | 题目附件上传大小限制，单位 MiB           | `8`                       |
+| `cbctf.gin.upload.writeup_mib`         | 题解上传大小限制，单位 MiB             | `8`                       |
 | `cbctf.gin.trusted_proxies`                | 可信代理 IP 或 CIDR              | `10.244.0.0/16`           |
 | `cbctf.gin.allowed_origins`                | 允许的浏览器请求 Origin            | `https://ctf.example.com` |
 | `cbctf.gin.metrics.allow_ips`      | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8`              |

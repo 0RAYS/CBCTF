@@ -67,7 +67,7 @@ uuid{}           →  {prefix}{uuid}
 
 ## Writeup 管理
 
-比赛开始后，已验证且已加入队伍的选手可上传 Writeup（PDF、DOC 或 DOCX），大小受 `gin.upload.writeup` 限制。管理员可按队下载，或导出整场题解 ZIP。比赛时间线中的题解截止提示不是上传截止配置。
+比赛开始后，已验证且已加入队伍的选手可上传 Writeup（PDF、DOC 或 DOCX），大小受 `gin.upload.writeup_mib` 限制。管理员可按队下载，或导出整场题解 ZIP。比赛时间线中的题解截止提示不是上传截止配置。
 
 ## 题目管理
 

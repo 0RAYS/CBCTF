@@ -116,9 +116,9 @@ func defaultSettings() []model.Setting {
 		{Key: model.AsynqImageConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Image}},
 
 		{Key: model.GinModeSettingKey, Value: model.SettingValue{V: config.Env.Gin.Mode}},
-		{Key: model.GinUploadPictureSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Picture}},
-		{Key: model.GinUploadChallengeSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Challenge}},
-		{Key: model.GinUploadWriteupSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Writeup}},
+		{Key: model.GinUploadPictureMiBSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.PictureMiB}},
+		{Key: model.GinUploadChallengeMiBSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.ChallengeMiB}},
+		{Key: model.GinUploadWriteupMiBSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.WriteupMiB}},
 		{Key: model.GinTrustedProxiesSettingKey, Value: model.SettingValue{V: config.Env.Gin.TrustedProxies}},
 		{Key: model.GinAllowedOriginsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AllowedOrigins}},
 		{Key: model.GinAccessLogExcludePathsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AccessLog.ExcludePaths}},
@@ -223,13 +223,13 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 	if next.Gin.Mode, ret = GetValue[string](s, model.GinModeSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Upload.Picture, ret = GetValue[int](s, model.GinUploadPictureSettingKey); !ret.OK {
+	if next.Gin.Upload.PictureMiB, ret = GetValue[int](s, model.GinUploadPictureMiBSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Upload.Challenge, ret = GetValue[int](s, model.GinUploadChallengeSettingKey); !ret.OK {
+	if next.Gin.Upload.ChallengeMiB, ret = GetValue[int](s, model.GinUploadChallengeMiBSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Upload.Writeup, ret = GetValue[int](s, model.GinUploadWriteupSettingKey); !ret.OK {
+	if next.Gin.Upload.WriteupMiB, ret = GetValue[int](s, model.GinUploadWriteupMiBSettingKey); !ret.OK {
 		return ret
 	}
 	if next.Gin.TrustedProxies, ret = GetValue[[]string](s, model.GinTrustedProxiesSettingKey); !ret.OK {
