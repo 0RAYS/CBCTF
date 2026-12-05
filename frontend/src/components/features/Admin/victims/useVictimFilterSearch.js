@@ -1,76 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/utils/toast';
+import useFilterSearch from '@/components/features/Admin/useFilterSearch';
 
+const SEARCH_KEYS = ['users', 'teams', 'challenges'];
+const KEY_BY_MODEL = { User: 'users', Team: 'teams', Challenge: 'challenges' };
+
+// 容器题的三类筛选项各自搜索,比赛内只保留名称命中关键字的前十条题目。
 export default function useVictimFilterSearch(scope) {
   const { t } = useTranslation();
-  const [searchResults, setSearchResults] = useState({ users: [], teams: [], challenges: [] });
-  const [searchLoading, setSearchLoading] = useState({ users: false, teams: false, challenges: false });
-  const usersSearchRef = useRef(null);
-  const teamsSearchRef = useRef(null);
-  const challengesSearchRef = useRef(null);
-  const timers = useRef({});
-  const requests = useRef({});
-
-  const clearResults = (key) => {
-    requests.current[key] = (requests.current[key] || 0) + 1;
-    clearTimeout(timers.current[key]);
-    setSearchResults((previous) => ({ ...previous, [key]: [] }));
-    setSearchLoading((previous) => ({ ...previous, [key]: false }));
-  };
-
-  useEffect(() => {
-    const refs = { users: usersSearchRef, teams: teamsSearchRef, challenges: challengesSearchRef };
-    const closeOutside = (event) => {
-      Object.entries(refs).forEach(([key, ref]) => {
-        if (ref.current && !ref.current.contains(event.target)) clearResults(key);
-      });
-    };
-    document.addEventListener('mousedown', closeOutside);
-    return () => {
-      document.removeEventListener('mousedown', closeOutside);
-      Object.values(timers.current).forEach(clearTimeout);
-      Object.keys(requests.current).forEach((key) => {
-        requests.current[key] += 1;
-      });
-    };
-  }, []);
-
-  const onSearch = (model, name) => {
-    const key = { User: 'users', Team: 'teams', Challenge: 'challenges' }[model];
-    clearResults(key);
-    const keyword = name.trim();
-    if (!keyword) return;
-    const session = requests.current[key];
-    timers.current[key] = setTimeout(async () => {
-      setSearchLoading((previous) => ({ ...previous, [key]: true }));
-      try {
-        const response = await scope.search[key](keyword);
-        if (requests.current[key] !== session) return;
-        let results = response.code === 200 ? response.data[key] || [] : [];
-        if (key === 'challenges' && scope.contestId) {
-          results = results
-            .filter((challenge) => challenge.name?.toLowerCase().includes(keyword.toLowerCase()))
-            .slice(0, 10);
-        }
-        setSearchResults((previous) => ({ ...previous, [key]: results }));
-      } catch (error) {
-        if (requests.current[key] === session)
-          toast.danger({ description: error.message || t(`${scope.translationKey}.toast.searchFailed`) });
-      } finally {
-        if (requests.current[key] === session) setSearchLoading((previous) => ({ ...previous, [key]: false }));
-      }
-    }, 300);
-  };
+  const { results, loading, containers, onSearch, clearResults } = useFilterSearch({
+    keys: SEARCH_KEYS,
+    search: async (keyword, key) => {
+      const response = await scope.search[key](keyword);
+      const list = response.code === 200 ? response.data[key] || [] : [];
+      if (key !== 'challenges' || !scope.contestId) return list;
+      return list.filter((challenge) => challenge.name?.toLowerCase().includes(keyword.toLowerCase())).slice(0, 10);
+    },
+    onError: (error) => toast.danger({ description: error.message || t(`${scope.translationKey}.toast.searchFailed`) }),
+  });
 
   return {
-    searchResults,
-    searchLoading,
-    usersSearchRef,
-    teamsSearchRef,
-    challengesSearchRef,
-    onSearch,
+    searchResults: results,
+    searchLoading: loading,
+    usersSearchRef: containers.users,
+    teamsSearchRef: containers.teams,
+    challengesSearchRef: containers.challenges,
+    onSearch: (model, name) => onSearch(KEY_BY_MODEL[model], name),
     clearResults,
-    resetSearch: () => ['users', 'teams', 'challenges'].forEach(clearResults),
+    resetSearch: () => SEARCH_KEYS.forEach(clearResults),
   };
 }

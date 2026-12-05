@@ -1,50 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/utils/toast';
+import useFilterSearch from '@/components/features/Admin/useFilterSearch';
 
+// 生成器的筛选项按名称搜索动态题目。
 export default function useGeneratorFilterSearch(api, text) {
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const containerRef = useRef(null);
-  const timer = useRef(null);
-  const request = useRef(0);
+  const { results, loading, containers, onSearch, clearResults } = useFilterSearch({
+    keys: ['challenges'],
+    search: async (keyword) => {
+      const response = await api.challenges({ name: keyword, type: 'dynamic', limit: 10, offset: 0 });
+      return response.code === 200 ? (response.data?.challenges ?? []) : [];
+    },
+    onError: (error) => toast.danger({ description: error.message || text('toast.searchFailed') }),
+  });
 
-  const clearResults = () => {
-    request.current += 1;
-    clearTimeout(timer.current);
-    setResults([]);
-    setLoading(false);
+  return {
+    results: results.challenges,
+    loading: loading.challenges,
+    containerRef: containers.challenges,
+    onSearch: (name) => onSearch('challenges', name),
+    clearResults: () => clearResults('challenges'),
   };
-
-  useEffect(() => {
-    const closeOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) clearResults();
-    };
-    document.addEventListener('mousedown', closeOutside);
-    return () => {
-      document.removeEventListener('mousedown', closeOutside);
-      clearTimeout(timer.current);
-      request.current += 1;
-    };
-  }, []);
-
-  const onSearch = (name) => {
-    clearResults();
-    const keyword = name.trim();
-    if (!keyword) return;
-    const session = request.current;
-    timer.current = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const response = await api.challenges({ name: keyword, type: 'dynamic', limit: 10, offset: 0 });
-        if (request.current !== session) return;
-        setResults(response.code === 200 ? (response.data?.challenges ?? []) : []);
-      } catch (error) {
-        if (request.current === session) toast.danger({ description: error.message || text('toast.searchFailed') });
-      } finally {
-        if (request.current === session) setLoading(false);
-      }
-    }, 300);
-  };
-
-  return { results, loading, containerRef, onSearch, clearResults };
 }
