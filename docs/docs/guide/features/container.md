@@ -167,7 +167,7 @@ VM 必须接入至少一个 VPC 网络
 
 ## FRP 配置
 
-平台不会部署 FRPS。先自行运行 FRPS，再在「系统管理 → Kubernetes」设置启用、服务器地址、控制端口、token 和允许分配的外部端口范围：
+平台不会部署 FRPS。先自行运行 FRPS，再在「系统管理 → Kubernetes」设置启用、服务器地址、控制端口、token 和允许分配的外部端口范围。仓库里的 [example/frp/frps.toml](https://github.com/0RAYS/CBCTF/blob/main/example/frp/frps.toml) 是一份最小的 FRPS 服务端配置，部署时把其中的 token 和端口范围换成与平台设置一致的值：
 
 ```yaml
 k8s:

@@ -214,6 +214,8 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 | `cbctf.k8s.victim.timeout.pod` | Pod 形态靶机的就绪时限，秒 | `240` |
 | `cbctf.k8s.victim.timeout.vpc` | VPC 与靶场形态靶机的就绪时限，秒 | `600` |
 
+FRPS 服务端的最小配置见 [example/frp/frps.toml](https://github.com/0RAYS/CBCTF/blob/main/example/frp/frps.toml)。
+
 Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、ConfigMap、Multus NAD 和 VM，使用 ClusterRole 管理节点读取及 Kube-OVN 集群级资源。Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
 | API group                | Resources                        | Verbs                                                        | 用途                    |

@@ -190,7 +190,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - `internal/email` sends through `github.com/wneessen/go-mail`: opportunistic STARTTLS, implicit TLS on port 465, PLAIN auth only when an address is configured. `TestSendTestEmailViaSMTPDeliversTheMessage` pins the envelope, the credentials and the headers against a stub SMTP server.
 - `motion` follows the stable `^15.0.1` line; the frontend lockfile pins no prerelease.
 - The screenshots live once, in `docs/docs/public/img`; both READMEs link them there.
-- Dead files are gone: `qodana.yaml`, `example/frp/`, `frontend/.npmrc`, the `.gitignore` negations that match no pattern. `grafana/` stays, the monitoring page promises the dashboard file.
+- Dead files are gone: `qodana.yaml`, `frontend/.npmrc`, the `.gitignore` negations that match no pattern. `grafana/` and `example/frp/frps.toml` stay, the monitoring page and the FRP pages promise the files.
 
 ### Known Issues
 
