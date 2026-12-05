@@ -4,7 +4,7 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 
 ## Commands
 
-- Use pnpm 12.23.0: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`, `pnpm preview`.
+- Use pnpm 12.26.0: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`, `pnpm preview`.
 - `pnpm lint` runs `eslint . --fix`; expect it to rewrite files.
 - `pnpm build` outputs `dist/`, which is embedded by `dist.go` into the Go binary.
 - `pnpm test` runs the committed Node test suite (models, payloads, sessions, polling, and architecture). No extra test dependency is required.
@@ -20,7 +20,7 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 
 ## Code Rules
 
-- Current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 14.
+- Current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 15.
 - ESLint disables hook rules (`rules-of-hooks`, `exhaustive-deps`, `set-state-in-effect`); do not rely on lint to catch invalid hook usage.
 - Prettier is enforced as ESLint warnings: single quotes, semicolons, trailing commas, width 120, `endOfLine: auto`.
 - Keep UI bilingual for `en` and `zh-CN`; check CJK text length and wrapping.

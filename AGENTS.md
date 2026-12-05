@@ -7,7 +7,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Frontend build must run before local Go release builds: `cd frontend && pnpm install && pnpm build` creates `frontend/dist/`, which `frontend/dist.go` embeds.
 - Backend release build requires Go 1.27.x plus CGO/libpcap: `CGO_ENABLED=1 go build -ldflags="-s -w" -trimpath -o CBCTF .`.
 - Docker performs both build stages with Node 24, Go 1.27, `build-base`, and `libpcap-dev`: `docker build -t cbctf .`.
-- Frontend uses pnpm 12.23.0: `cd frontend && pnpm dev`, `pnpm lint` (`eslint . --fix`), `pnpm build`.
+- Frontend uses pnpm 12.26.0: `cd frontend && pnpm dev`, `pnpm lint` (`eslint . --fix`), `pnpm build`.
 - Docs use pnpm, not npm: `cd docs && pnpm install && pnpm build`; use `DOCS_BASE=/CBCTF/ pnpm build` for GitHub Project Pages-style subpaths.
 - The Helm chart depends on the upstream `valkey` chart (`https://valkey.io/valkey-helm/`). `chart/Chart.lock` is committed but `chart/charts/` is not, so run `helm dependency build chart/` before `helm template`, `helm install`, or `go test ./chart/...`; those tests skip with that instruction when the dependency is absent. The chart release workflow runs `helm dependency build` itself.
 - Go tests are committed next to the code they cover (`chart/render_test.go`, `internal/**/*_test.go`); the frontend suite runs with `cd frontend && pnpm test`. Use focused `go test ./...`, `pnpm lint`, and builds only when relevant.
@@ -55,7 +55,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 
 ## Frontend
 
-- Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 14.
+- Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 15.
 - Vite serves the platform under `base: '/platform/'`; the Go router redirects `/` to `/platform` and serves embedded static files at `/platform`.
 - App routing uses `HashRouter`; route definitions are in `frontend/src/routes`, with Redux stores in `frontend/src/store` and API wrappers in `frontend/src/api`.
 - Frontend imports use the `@` alias for `frontend/src` (e.g. `@/components/common`); relative import paths are not used.
