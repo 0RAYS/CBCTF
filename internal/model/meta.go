@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"fmt"
 	"reflect"
 	"slices"
@@ -105,6 +106,11 @@ var metadataRegistry = map[reflect.Type]Metadata{
 		UniqueFields:  []string{"id"},
 		UniqueIndexes: [][]string{{"method", "path"}},
 	},
+	reflect.TypeFor[ScoreAdjustment](): {
+		Name:         "ScoreAdjustment",
+		Table:        "score_adjustments",
+		UniqueFields: []string{"id"},
+	},
 	reflect.TypeFor[Setting](): {
 		Name:         "Setting",
 		Table:        "settings",
@@ -163,6 +169,21 @@ var metadataRegistry = map[reflect.Type]Metadata{
 		Table:        "webhook_histories",
 		UniqueFields: []string{"id"},
 	},
+}
+
+func RegisteredModels() []any {
+	types := make([]reflect.Type, 0, len(metadataRegistry))
+	for t := range metadataRegistry {
+		types = append(types, t)
+	}
+	slices.SortFunc(types, func(a, b reflect.Type) int {
+		return cmp.Compare(a.Name(), b.Name())
+	})
+	models := make([]any, 0, len(types))
+	for _, t := range types {
+		models = append(models, reflect.New(t).Interface())
+	}
+	return models
 }
 
 func MetadataOf(m any) Metadata {
