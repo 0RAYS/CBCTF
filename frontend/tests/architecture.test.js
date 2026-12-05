@@ -218,7 +218,6 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
     'components/features/Admin/challenges/editor/composeNetworkValidation.js',
     'components/features/Admin/challenges/editor/composeValidation.js',
     'components/features/Admin/challenges/editor/composeYamlHelpers.js',
-    'components/features/Admin/challenges/editor/containerFields.js',
     'components/features/Admin/challenges/editor/guideModel.js',
     'components/features/Admin/challenges/editor/macAddress.js',
     'components/features/Admin/challenges/editor/networkPeers.js',
@@ -244,6 +243,7 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
     'components/features/Admin/workloads/runStatus.js',
     'components/features/Admin/webhook/payload.js',
     'utils/address.js',
+    'utils/instanceStatus.js',
   ].map((file) => `src/${file}`));
   const violations = [];
   for (const file of pureModules) {
