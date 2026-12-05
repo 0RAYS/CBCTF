@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '@/components/common';
 import MarkdownContent from '@/components/common/MarkdownContent';
 import { IconPaperclip } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { copyableAddress } from '@/utils/address';
 import { normalizeInstanceStatus } from '@/utils/instanceStatus';
+import useCountdown from '@/components/features/CTFGame/Challenges/hooks/useCountdown';
 import FlagForm from '@/components/features/CTFGame/Challenges/display/FlagForm';
 import Hints from '@/components/features/CTFGame/Challenges/display/Hints';
 import InstancePanel from '@/components/features/CTFGame/Challenges/display/InstancePanel';
@@ -29,12 +30,11 @@ function ChallengeModal({
   const [flag, setFlag] = useState('');
   const [isCopied, setIsCopied] = useState({});
   const serverTimeLeft = Math.max(0, Number(challenge?.instanceTimeLeft) || 0);
-  const [timeLeft, setTimeLeft] = useState(serverTimeLeft);
-  const timerRef = useRef(null);
+  const isRunning = normalizeInstanceStatus(challenge?.instanceStatus) === 'running';
+  const timeLeft = useCountdown(serverTimeLeft, Boolean(challenge) && isOpen && isRunning);
   const sessionRef = useRef(null);
   const pendingRef = useRef(new Set());
   const copyTimeoutsRef = useRef(new Map());
-  const isRunning = normalizeInstanceStatus(challenge?.instanceStatus) === 'running';
   const attemptsExhausted =
     Number(challenge?.maxAttempts) > 0 && Number(challenge?.attempts) >= Number(challenge.maxAttempts);
   const flagDisabled =
@@ -50,22 +50,6 @@ function ChallengeModal({
       timeouts.clear();
     };
   }, [challenge?.id, isOpen]);
-
-  // A post-paint sync would show the bar at the previous countdown for one frame.
-  useLayoutEffect(() => {
-    setTimeLeft(serverTimeLeft);
-  }, [serverTimeLeft]);
-
-  useEffect(() => {
-    if (!challenge || !isOpen || !isRunning || timeLeft <= 0) return;
-    timerRef.current = setInterval(() => {
-      setTimeLeft((previous) => Math.max(0, previous - 1));
-    }, 1000);
-    return () => {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    };
-  }, [challenge, isOpen, isRunning, timeLeft]);
 
   // One pending set guards every action, so reset and submit exclude each other.
   const handleAsyncAction = async (actionType, action) => {

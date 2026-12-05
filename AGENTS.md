@@ -181,7 +181,6 @@ Backend:
 
 Frontend:
 
-- `CTFGame/Challenges/ChallengeModal.jsx`: the countdown effect depends on `timeLeft`, so the interval is rebuilt on every tick.
 - `Admin/workloads/useRunLogs.js`: `load` has no generation guard and the polling effect does not depend on `enabled`.
 - `CTFGame/Challenges/ContestCountdown.jsx`: the display freezes at the last non-zero value; `CTFGame/StatusPanel.jsx` never clears its interval.
 - `pages/OAuthCallback.jsx`: the code is exchanged twice under StrictMode and the navigation timer is not cleaned up.

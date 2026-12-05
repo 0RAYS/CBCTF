@@ -69,6 +69,8 @@ export function useEffect(setup, deps) {
   }
 }
 
+export const useLayoutEffect = useEffect;
+
 export function mountHook(render) {
   const host = {
     slots: [],
