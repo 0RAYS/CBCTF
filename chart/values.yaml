@@ -192,13 +192,6 @@ cbctf:
 
         - "100.64.0.0/10"
 
-  victim:
-    timeout:
-      # Seconds a Pod mode instance may take to become ready.
-      pod: 240
-      # Seconds a VPC mode instance may take to become ready.
-      vpc: 240
-
   registration:
     enabled: true
     default_group: 0

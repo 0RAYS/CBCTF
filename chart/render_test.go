@@ -317,6 +317,50 @@ func TestVictimTimeoutsReachTheConfig(t *testing.T) {
 	}
 }
 
+// Every key under `cbctf` in values.yaml has to reach the rendered
+// configuration under the same path, or the value silently does nothing for the
+// operator who sets it.
+func TestEveryPlatformValueReachesTheConfig(t *testing.T) {
+	raw, err := os.ReadFile("values.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var values struct {
+		CBCTF map[string]any `yaml:"cbctf"`
+	}
+	if err := yaml.Unmarshal(raw, &values); err != nil {
+		t.Fatal(err)
+	}
+	config := appConfig(t, render(t))
+	var walk func(node map[string]any, path []string)
+	walk = func(node map[string]any, path []string) {
+		for key, value := range node {
+			current := append(slices.Clone(path), key)
+			child, ok := value.(map[string]any)
+			if !ok {
+				if !hasConfigPath(config, current) {
+					t.Errorf("cbctf.%s reaches no configuration key", strings.Join(current, "."))
+				}
+				continue
+			}
+			walk(child, current)
+		}
+	}
+	walk(values.CBCTF, nil)
+}
+
+func hasConfigPath(config map[string]any, path []string) bool {
+	for _, key := range path[:len(path)-1] {
+		child, ok := config[key].(map[string]any)
+		if !ok {
+			return false
+		}
+		config = child
+	}
+	_, ok := config[path[len(path)-1]]
+	return ok
+}
+
 // The rendered configuration carries the database and the cache passwords, so
 // the chart keeps it in a Secret, and the application mounts that Secret.
 func TestApplicationConfigurationIsASecret(t *testing.T) {

@@ -179,6 +179,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - `frontend/tests/pure-modules.test.js` covers the pure modules that had none: compose network validation, compose YAML helpers, cheat formatting, victim mode and run status.
 - The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
 - The rendered `/app/config.yaml` is a Secret (`chart/templates/secret.yaml`), because it carries the database and Valkey passwords; `TestApplicationConfigurationIsASecret` pins the kind and the mount.
+- `chart/values.yaml` carries no `cbctf` key that the configuration does not render; `TestEveryPlatformValueReachesTheConfig` fails on one. The removed `cbctf.victim.timeout` makes the release that carries it a `MINOR` bump.
 - The release workflow runs from `main` only, shares one build cache scope per image, fails instead of publishing when the docs deployment cannot be read, and bounds every job with `timeout-minutes`.
 - `gopsutil` is imported through `github.com/shirou/gopsutil/v4`; `deps_test.go` fails on a requirement that carries a `+incompatible` version of major 2 or higher.
 - `internal/email` sends through `github.com/wneessen/go-mail`: opportunistic STARTTLS, implicit TLS on port 465, PLAIN auth only when an address is configured. `TestSendTestEmailViaSMTPDeliversTheMessage` pins the envelope, the credentials and the headers against a stub SMTP server.
@@ -197,7 +198,6 @@ Frontend:
 
 Engineering:
 
-- `chart/values.yaml`: `cbctf.victim.timeout` is rendered by no template and contradicts `cbctf.k8s.victim.timeout`; removing a values key is a `MINOR` bump.
 - `chart/values.yaml`: `postgres.image.tag` is `latest`, so a chart upgrade can change the PostgreSQL major under an existing PVC; this file, `docs/docs/admin/monitoring.md` and the README badges name three different PostgreSQL versions.
 - `internal/middleware`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
 
