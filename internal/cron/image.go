@@ -1,6 +1,7 @@
 package cron
 
 import (
+	"context"
 	"time"
 
 	"CBCTF/internal/db"
@@ -12,9 +13,12 @@ import (
 // unfinished contests. The run merges into the common detection cache, so the
 // system-wide view and the contest views share the results.
 func detectImagesTask() model.RetVal {
-	images, ret := service.DetectionImages(db.CronDB, time.Now())
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	root := db.CronDB.WithContext(ctx)
+	images, ret := service.DetectionImages(root, time.Now())
 	if !ret.OK {
 		return ret
 	}
-	return service.DetectImages(db.CronDB.Statement.Context, images, model.ImageScopeGlobal, model.RunSourceScheduled)
+	return service.DetectImages(ctx, images, model.ImageScopeGlobal, model.RunSourceScheduled)
 }

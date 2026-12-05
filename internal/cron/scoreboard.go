@@ -50,7 +50,10 @@ func updateTeamRankingTask() model.RetVal {
 
 // updateUserRankingTask 全量更新 model.User 的分数和排名
 func updateUserRankingTask() model.RetVal {
-	userRepo := db.InitUserRepo(db.CronDB)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	root := db.CronDB.WithContext(ctx)
+	userRepo := db.InitUserRepo(root)
 	users, _, ret := userRepo.List(-1, -1, db.GetOptions{
 		Conditions: map[string]any{"banned": false},
 	})
@@ -62,7 +65,7 @@ func updateUserRankingTask() model.RetVal {
 		userIDs[i] = user.ID
 	}
 
-	solvedFlags, ret := db.InitChallengeFlagRepo(db.CronDB).GetUserSolvedChallengeFlags(userIDs...)
+	solvedFlags, ret := db.InitChallengeFlagRepo(root).GetUserSolvedChallengeFlags(userIDs...)
 	if !ret.OK {
 		return ret
 	}
@@ -77,7 +80,7 @@ func updateUserRankingTask() model.RetVal {
 		challengeFlagIDL = append(challengeFlagIDL, challengeFlagID)
 	}
 
-	bloodRankMap, ret := db.InitSubmissionRepo(db.CronDB).GetBloodRankMap(challengeFlagIDL...)
+	bloodRankMap, ret := db.InitSubmissionRepo(root).GetBloodRankMap(challengeFlagIDL...)
 	if !ret.OK {
 		return ret
 	}
@@ -102,7 +105,7 @@ func updateUserRankingTask() model.RetVal {
 		userScore[flag.UserID] += score
 	}
 
-	ret = db.WithTransactionDB(db.CronDB, func(tx *db.Tx) model.RetVal {
+	ret = db.WithTransactionDB(root, func(tx *db.Tx) model.RetVal {
 		for _, user := range users {
 			if ret := db.InitUserRepo(tx).Update(user.ID, db.UpdateUserOptions{Score: new(math.Trunc(userScore[user.ID]*100) / 100), Solved: new(userSolvedCount[user.ID])}); !ret.OK {
 				return ret
@@ -113,6 +116,6 @@ func updateUserRankingTask() model.RetVal {
 	if !ret.OK {
 		return ret
 	}
-	_, _, ret = service.UpdateUserRanking(db.CronDB, -1, -1)
+	_, _, ret = service.UpdateUserRanking(root, -1, -1)
 	return ret
 }

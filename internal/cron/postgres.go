@@ -3,6 +3,7 @@ package cron
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"CBCTF/internal/db"
 	"CBCTF/internal/i18n"
@@ -10,7 +11,10 @@ import (
 	"CBCTF/internal/model"
 )
 
-const reindexPostgresLockKey = "cbctf:reindex_postgres"
+const (
+	reindexPostgresLockKey = "cbctf:reindex_postgres"
+	reindexIndexTimeout    = time.Hour
+)
 
 // reindexPostgresTask rebuilds indexes concurrently to reduce table lock impact.
 func reindexPostgresTask() model.RetVal {
@@ -37,7 +41,10 @@ func reindexPostgresTask() model.RetVal {
 		return model.SuccessRetVal()
 	}
 	defer func() {
-		if _, unlockErr := conn.ExecContext(ctx, `SELECT pg_advisory_unlock(hashtext($1))`, reindexPostgresLockKey); unlockErr != nil {
+		// 重建被超时打断后原上下文已取消，释放锁必须用新的上下文。
+		unlockCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, unlockErr := conn.ExecContext(unlockCtx, `SELECT pg_advisory_unlock(hashtext($1))`, reindexPostgresLockKey); unlockErr != nil {
 			log.Logger.Warningf("Failed to release PostgreSQL index rebuild lock: %s", unlockErr)
 		}
 	}()
@@ -80,7 +87,11 @@ func reindexPostgresTask() model.RetVal {
 	var rebuilt int
 	failedIndexes := make(map[string]string)
 	for _, indexName := range indexes {
-		if _, err = conn.ExecContext(ctx, `REINDEX INDEX CONCURRENTLY `+indexName); err != nil {
+		// 单个索引卡住时不能一直占着咨询锁，超时后记为失败并继续下一个。
+		indexCtx, cancel := context.WithTimeout(ctx, reindexIndexTimeout)
+		_, err = conn.ExecContext(indexCtx, `REINDEX INDEX CONCURRENTLY `+indexName)
+		cancel()
+		if err != nil {
 			failedIndexes[indexName] = err.Error()
 			log.Logger.Warningf("Failed to rebuild PostgreSQL index %s: %s", indexName, err)
 			continue
