@@ -24,8 +24,12 @@ const (
 func SetUserRBAC(ctx context.Context, userID uint, permissions []string) model.RetVal {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	data, _ := msgpack.Marshal(permissions)
 	key := fmt.Sprintf(userRBACKeyTmpl, userID)
+	data, err := msgpack.Marshal(permissions)
+	if err != nil {
+		log.Logger.Warningf("Failed to encode user RBAC permissions: %s", err)
+		return model.FailRetVal(i18n.Redis.SetError, "Cache", key, err)
+	}
 	if err := RDB.Set(ctx, key, data, userRBACTTL).Err(); err != nil {
 		log.Logger.Warningf("Failed to set user RBAC permissions: %s", err)
 		return model.FailRetVal(i18n.Redis.SetError, "Cache", key, err)
@@ -46,7 +50,11 @@ func CheckUserRBAC(ctx context.Context, userID uint, permission string) (bool, m
 		return false, model.FailRetVal(i18n.Redis.GetError, "Cache", key, err)
 	}
 	var permissions []string
-	_ = msgpack.Unmarshal([]byte(data), &permissions)
+	if err := msgpack.Unmarshal([]byte(data), &permissions); err != nil {
+		// 缓存项解不开时按未命中返回，中间件回源重建，否则用户会被自己持有的权限拒绝。
+		log.Logger.Warningf("Failed to decode user RBAC permissions: %s", err)
+		return false, model.FailRetVal(i18n.Redis.NotFound, "Cache", key, err)
+	}
 	return slices.Contains(permissions, permission), model.SuccessRetVal()
 }
 

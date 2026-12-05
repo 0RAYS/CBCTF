@@ -176,7 +176,6 @@ Backend:
 
 - `internal/service/challenge_template.go`: `applyServiceExtensions` never stores `x-cloudinit`, so the template `UserData` stays empty, the cloud-init flag bindings are registered but never injected, and `Template2Yaml` drops the block; `model.CloudInitConfig.DeepCopy` drops `SSHAuthorizedKeys`.
 - `internal/service/challenge_template.go`: `environment` entries without a value are nil pointers, and the two loops dereference them.
-- `internal/redis/rbac.go`: both msgpack errors are discarded, so a corrupt cache entry denies a permission the user holds.
 - `internal/email/email.go`: `Senders` is read without the lock, `Redial` drops the previous `SendCloser` unclosed, and `DelSenders` leaks connections.
 - `internal/cron`: `cheat`, `prepull`, `team`, `image` and `scoreboard` have no deadline and check `db.CronDB.Statement.Context`, which is `context.Background()` and never cancels; `postgres.go` runs REINDEX unbounded while holding the advisory lock.
 - `internal/redis/frps.go`, `internal/k8s/frpc.go`: the port reservation ignores the caller's context.
