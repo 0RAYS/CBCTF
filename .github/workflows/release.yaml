@@ -31,6 +31,7 @@ jobs:
   # ends here without building an image or touching the chart repository.
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
       previous: ${{ steps.version.outputs.previous }}
@@ -44,6 +45,15 @@ jobs:
       - uses: actions/checkout@v7.0.0
         with:
           fetch-depth: 0
+
+      # A manual run can start from any branch and publishes images, the chart
+      # and a GitHub release.
+      - name: Check the release branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::a release runs from main only, not $GITHUB_REF"
+            exit 1
+          fi
 
       - name: Check the release version
         id: version
@@ -130,6 +140,7 @@ jobs:
     needs: verify
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       # A version that fails to build must not keep the other ones from being
       # restored.
@@ -198,8 +209,8 @@ jobs:
           build-args: |
             VERSION=${{ matrix.version }}
             COMMIT=${{ steps.source.outputs.ref }}
-          cache-from: type=gha,scope=${{ matrix.version }}
-          cache-to: type=gha,scope=${{ matrix.version }},mode=max
+          cache-from: type=gha,scope=cbctf
+          cache-to: type=gha,scope=cbctf,mode=max
 
       # The generator image is published with the version of the release as
       # well, its latest tag points at the manifest of this release.
@@ -214,8 +225,8 @@ jobs:
           build-args: |
             VERSION=${{ matrix.version }}
             COMMIT=${{ steps.source.outputs.ref }}
-          cache-from: type=gha,scope=generator-${{ matrix.version }}
-          cache-to: type=gha,scope=generator-${{ matrix.version }},mode=max
+          cache-from: type=gha,scope=cbctf-generator
+          cache-to: type=gha,scope=cbctf-generator,mode=max
 
       # The published images are not cleaned up here. On the registry the
       # platform manifest inside a release index is an untagged version of the
@@ -229,6 +240,7 @@ jobs:
     needs: [verify, images]
     if: ${{ always() && needs.verify.outputs.publish == 'true' && needs.verify.outputs.latest != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: docker/setup-buildx-action@v4.2.0
 
@@ -257,6 +269,7 @@ jobs:
     # its notes without an image, so the skipped image build does not stop it.
     if: ${{ always() && needs.verify.outputs.notes == 'true' && (needs.verify.outputs.publish != 'true' || (needs.images.result == 'success' && needs.latest.result == 'success')) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.0
         with:
@@ -290,8 +303,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for _ in $(seq 1 30); do
-            running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Deploy Docs" --branch "$GITHUB_REF_NAME" --limit 10 --json status --jq '[.[] | select(.status == "in_progress" or .status == "queued")] | length' 2>/dev/null || true)
-            if [ -z "${running:-0}" ] || [ "${running:-0}" -eq 0 ]; then
+            # A failed query must not read as "nothing is running": the chart
+            # index would then be published over a half deployed site.
+            if ! running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Deploy Docs" --branch "$GITHUB_REF_NAME" --limit 10 --json status --jq '[.[] | select(.status == "in_progress" or .status == "queued")] | length'); then
+              echo "::error::could not read the documentation deployment runs"
+              exit 1
+            fi
+            if [ "$running" -eq 0 ]; then
               exit 0
             fi
             echo "waiting for the documentation deployment ($running running)"
