@@ -228,7 +228,7 @@ func (c *ChallengeRepo) ListUnsolvedID(teamID, contestID uint, category string, 
 
 // DeleteByContestID 删除比赛下的全部题目。
 func (c *ChallengeRepo) DeleteByContestID(contestIDL ...uint) model.RetVal {
-	return c.DeleteByFieldID("contest_id", contestIDL...)
+	return c.cascadeDeleteByField(c.DeleteByID, "contest_id", contestIDL...)
 }
 
 // Delete 删除题目及其解题记录。
@@ -242,24 +242,7 @@ func (c *ChallengeRepo) Delete(randIDL ...string) model.RetVal {
 		log.Logger.Warningf("Failed to get Challenges: %s (target=%s)", res.Error, target)
 		return model.FailRetVal(i18n.Model.Challenge.GetError, "Challenge", target, res.Error)
 	}
-	var ret model.RetVal
-	if ret = InitChallengeFlagRepo(c.DB).DeleteByChallengeID(challengeIDL...); !ret.OK {
-		return ret
-	}
-	if ret = InitSubmissionRepo(c.DB).DeleteByChallengeID(challengeIDL...); !ret.OK {
-		return ret
-	}
-	if ret = InitGeneratorRepo(c.DB).DeleteByChallengeID(challengeIDL...); !ret.OK {
-		return ret
-	}
-	if ret = InitVictimRepo(c.DB).DeleteByChallengeID(challengeIDL...); !ret.OK {
-		return ret
-	}
-	if res := c.DB.Model(&model.Challenge{}).Where("rand_id IN ?", randIDL).Delete(&model.Challenge{}); res.Error != nil {
-		log.Logger.Warningf("Failed to delete Challenge: %s (target=%s)", res.Error, target)
-		return model.FailRetVal(i18n.Model.Challenge.DeleteError, "Challenge", target, res.Error)
-	}
-	return model.SuccessRetVal()
+	return c.DeleteByID(challengeIDL...)
 }
 
 // DeleteByID 删除题目及其解题记录。

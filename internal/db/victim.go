@@ -138,9 +138,9 @@ func (v *VictimRepo) Delete(idL ...uint) model.RetVal {
 }
 
 func (v *VictimRepo) DeleteByChallengeID(challengeIDL ...uint) model.RetVal {
-	return v.DeleteByFieldID("challenge_id", challengeIDL...)
+	return v.cascadeDeleteByField(v.Delete, "challenge_id", challengeIDL...)
 }
 
 func (v *VictimRepo) DeleteByContestID(contestIDL ...uint) model.RetVal {
-	return v.DeleteByFieldID("contest_id", contestIDL...)
+	return v.cascadeDeleteByField(v.Delete, "contest_id", contestIDL...)
 }

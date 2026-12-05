@@ -74,7 +74,7 @@ func InitChallengeFlagRepo(tx *gorm.DB) *ChallengeFlagRepo {
 }
 
 func (c *ChallengeFlagRepo) DeleteByChallengeID(challengeIDL ...uint) model.RetVal {
-	return c.DeleteByFieldID("challenge_id", challengeIDL...)
+	return c.cascadeDeleteByField(c.Delete, "challenge_id", challengeIDL...)
 }
 
 // ListForContest 返回比赛下所有题目的 flag，题目通过 challenges 关联过滤。

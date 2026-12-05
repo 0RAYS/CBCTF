@@ -104,9 +104,9 @@ func (g *GeneratorRepo) Delete(idL ...uint) model.RetVal {
 }
 
 func (g *GeneratorRepo) DeleteByChallengeID(challengeIDL ...uint) model.RetVal {
-	return g.DeleteByFieldID("challenge_id", challengeIDL...)
+	return g.cascadeDeleteByField(g.Delete, "challenge_id", challengeIDL...)
 }
 
 func (g *GeneratorRepo) DeleteByContestID(contestIDL ...uint) model.RetVal {
-	return g.DeleteByFieldID("contest_id", contestIDL...)
+	return g.cascadeDeleteByField(g.Delete, "contest_id", contestIDL...)
 }

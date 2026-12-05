@@ -50,11 +50,11 @@ func InitTeamFlagRepo(tx *gorm.DB) *TeamFlagRepo {
 }
 
 func (t *TeamFlagRepo) DeleteByTeamID(teamIDL ...uint) model.RetVal {
-	return t.DeleteByFieldID("team_id", teamIDL...)
+	return t.deleteByField("team_id", teamIDL...)
 }
 
 func (t *TeamFlagRepo) DeleteByChallengeFlagID(challengeFlagIDL ...uint) model.RetVal {
-	return t.DeleteByFieldID("challenge_flag_id", challengeFlagIDL...)
+	return t.deleteByField("challenge_flag_id", challengeFlagIDL...)
 }
 
 // TeamFlagWithChallenge 是队伍解题记录与关联 flag 的查询结果。

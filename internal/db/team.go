@@ -194,7 +194,7 @@ func (t *TeamRepo) CountUsersMap(teamIDL ...uint) (map[uint]int64, model.RetVal)
 }
 
 func (t *TeamRepo) DeleteByContestID(contestIDL ...uint) model.RetVal {
-	return t.DeleteByFieldID("contest_id", contestIDL...)
+	return t.cascadeDeleteByField(t.Delete, "contest_id", contestIDL...)
 }
 
 func (t *TeamRepo) Delete(idL ...uint) model.RetVal {
@@ -211,6 +211,9 @@ func (t *TeamRepo) Delete(idL ...uint) model.RetVal {
 		return ret
 	}
 	if ret := InitTeamFlagRepo(t.DB).DeleteByTeamID(idL...); !ret.OK {
+		return ret
+	}
+	if ret := InitScoreAdjustmentRepo(t.DB).DeleteByTeamID(idL...); !ret.OK {
 		return ret
 	}
 	if res := t.DB.Model(&model.Team{}).Where("id IN ?", idL).Delete(&model.Team{}); res.Error != nil {
