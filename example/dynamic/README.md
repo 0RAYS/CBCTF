@@ -57,7 +57,7 @@ cp /host/path/generator.zip /root/generator.zip
 unzip /root/generator.zip -d /root
 
 # 3. 生成附件
-./run.sh 1 ZmxhZ3R7dGVzdH0=
+./run.sh 1 Wm14aFozdDBaWE4wZlE9PQ==
 
 # 4. 拷贝回主机
 cp /root/mnt/attachments/1.zip /host/path/1.zip
@@ -129,7 +129,7 @@ python3 generator.py $1 $2
 | 参数 | 说明 | 示例 |
 |------|------|------|
 | `$1` | 队伍 ID, 用作唯一标识 | `1` |
-| `$2` | 格式为 `base64(base64(flag1),base64(flag2),...)` | `ZmxhZ3R7dGVzdH0=` |
+| `$2` | 格式为 `base64(base64(flag1),base64(flag2),...)` | `Wm14aFozdDBaWE4wZlE9PQ==` |
 
 ### 📁 附件生成输出要求
 

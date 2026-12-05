@@ -177,6 +177,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - `formatBytes` and `formatTimeLeft` have one definition in `frontend/src/utils/format.js`; the traffic labels pass their own precision instead of keeping a copy.
 - The victim and generator filter dropdowns share `Admin/useFilterSearch.js`, which owns the debounce timer, the per-list request generation and the outside-click clearing.
 - `frontend/tests/pure-modules.test.js` covers the pure modules that had none: compose network validation, compose YAML helpers, cheat formatting, victim mode and run status.
+- The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
 
 ### Known Issues
 
@@ -195,8 +196,6 @@ Engineering:
 - `.github/workflows/release.yaml`: a manual run publishes from any ref, the build cache scope includes the version so it is never reused, the wait for the docs deployment swallows `gh` errors, and no job has `timeout-minutes`.
 - `go.mod`: `github.com/shirou/gopsutil` is imported without the `/v3` module path, and `gopkg.in/gomail.v2` is a 2016 pseudo-version of an unmaintained library.
 - `frontend/package.json`: `motion` resolves to `15.0.0-alpha.0`, `axios` and `dompurify` are pinned exactly.
-- `example/dynamic/files/generator.py`: decodes one base64 layer and uses the result as the flag, while the platform sends `base64(join(base64(flag), ","))`; the README snippets show the same single layer.
-- `example/pods/pod/docker-compose.yaml`: declares `x-boot` and `x-cloudinit` on services with `x-isvm: false`.
 - `static/img` and `docs/docs/public/img` hold the same fifteen screenshots.
 - `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.
 - `internal/middleware`, `internal/email`, `internal/log`, `internal/sys` and `internal/ratelimit` have no tests; the database-backed tests skip unless `CBCTF_TEST_POSTGRES_DSN` is set and no environment provides it.
