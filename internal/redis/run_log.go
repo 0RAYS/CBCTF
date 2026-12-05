@@ -163,7 +163,12 @@ func ListRunLogs(ctx context.Context, kinds []string, limit int) ([]model.RunLog
 	if limit <= 0 {
 		limit = 30
 	}
-	members, err := RDB.ZRevRange(ctx, runLogIndexKey, 0, int64(runLogIndexWindow(limit))).Result()
+	members, err := RDB.ZRangeArgs(ctx, redis.ZRangeArgs{
+		Key:   runLogIndexKey,
+		Start: 0,
+		Stop:  int64(runLogIndexWindow(limit)),
+		Rev:   true,
+	}).Result()
 	if err != nil {
 		return nil, err
 	}
