@@ -180,6 +180,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
 - The rendered `/app/config.yaml` is a Secret (`chart/templates/secret.yaml`), because it carries the database and Valkey passwords; `TestApplicationConfigurationIsASecret` pins the kind and the mount.
 - The release workflow runs from `main` only, shares one build cache scope per image, fails instead of publishing when the docs deployment cannot be read, and bounds every job with `timeout-minutes`.
+- `gopsutil` is imported through `github.com/shirou/gopsutil/v4`; `deps_test.go` fails on a requirement that carries a `+incompatible` version of major 2 or higher.
 
 ### Known Issues
 
@@ -194,7 +195,7 @@ Engineering:
 
 - `chart/values.yaml`: `cbctf.victim.timeout` is rendered by no template and contradicts `cbctf.k8s.victim.timeout`; removing a values key is a `MINOR` bump.
 - `chart/values.yaml`: `postgres.image.tag` is `latest`, so a chart upgrade can change the PostgreSQL major under an existing PVC; this file, `docs/docs/admin/monitoring.md` and the README badges name three different PostgreSQL versions.
-- `go.mod`: `github.com/shirou/gopsutil` is imported without the `/v3` module path, and `gopkg.in/gomail.v2` is a 2016 pseudo-version of an unmaintained library.
+- `go.mod`: `gopkg.in/gomail.v2` is a 2016 pseudo-version of an unmaintained library.
 - `frontend/package.json`: `motion` resolves to `15.0.0-alpha.0`, `axios` and `dompurify` are pinned exactly.
 - `static/img` and `docs/docs/public/img` hold the same fifteen screenshots.
 - `qodana.yaml`, `grafana/`, `example/frp/*.toml` are referenced nowhere; `frontend/.npmrc` is empty; the `!docs/AGENTS.md` and `!frontend/AGENTS.md` negations in `.gitignore` match no pattern.

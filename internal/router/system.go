@@ -8,7 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/oschwald/geoip2-golang/v2"
-	"github.com/shirou/gopsutil/net"
+	"github.com/shirou/gopsutil/v4/net"
 
 	"CBCTF/internal/config"
 	"CBCTF/internal/db"
