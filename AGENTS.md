@@ -167,6 +167,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - Dead code removed: `frontend/.../editor/containerFields.js`, `cron.orphanVictimIDs`, the captcha background fields, the repeated hidden-challenge test in the leaderboard matrix.
 - `ci.yml` verifies what this file calls the check; `docs.yml` runs `pnpm check`; the Helm RBAC self-check skips like the chart suite when the dependencies are not vendored.
 - Docs name the keys the chart renders (`cbctf.database.postgres.sslmode`, `cbctf.asynq.concurrency.*`, `{namespace}-runtime`).
+- `asynq` turns a panic in a task handler into a task error, so a worker handler needs no `recover`; `pcapgo` under `WantMixedLinkType` always exposes the link type as `ci.AncillaryData[0]`.
 
 ### Known Issues
 
@@ -183,7 +184,6 @@ Backend:
 - `internal/service/test_challenge.go`: the test attachment is generated from every flag while the served path uses the active ones.
 - `internal/service/leaderboard.go`: the matrix response orders challenges by map iteration.
 - `internal/db/base.go`: `Create` looks up every unique field, including the embedded `id` whose value is always nil, so each insert spends one query on `WHERE id IS NULL`; `utils.GetFieldByJSONTag` does not descend into `BaseModel`.
-- `internal/traffic/reader.go`: `AncillaryData[0].(layers.LinkType)` on a pcapng from a challenge container, with no `asynq.Recover` in the workers.
 - `internal/generator/generator.go`: `Install` truncates the destination in place instead of writing a temporary file and renaming it.
 - `internal/model/batch.go`: `BatchDependencyFailed` classifies failures by i18n key strings.
 - `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.
