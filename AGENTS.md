@@ -180,7 +180,6 @@ Backend:
 - `internal/cron`: `cheat`, `prepull`, `team`, `image` and `scoreboard` have no deadline and check `db.CronDB.Statement.Context`, which is `context.Background()` and never cancels; `postgres.go` runs REINDEX unbounded while holding the advisory lock.
 - `internal/redis/frps.go`, `internal/k8s/frpc.go`: the port reservation ignores the caller's context.
 - `internal/router/file.go`, `internal/service/file.go`: the `files` row is created before the upload is written and the previous row is deleted first, so a failed upload leaves a dangling row or no row.
-- `internal/db/base.go`: `Create` looks up every unique field, including the embedded `id` whose value is always nil, so each insert spends one query on `WHERE id IS NULL`; `utils.GetFieldByJSONTag` does not descend into `BaseModel`.
 - `internal/model/batch.go`: `BatchDependencyFailed` classifies failures by i18n key strings.
 - `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.
 - `internal/service/cheat.go`, `internal/service/oauth.go`: `CheckWebReqIP`/`CheckVictimReqIP` and the four OAuth option literals are structural copies that already differ in details.
@@ -218,4 +217,5 @@ Engineering:
 - A fix for a known issue is its own commit with a test that fails before it, and the entry above is deleted in the same commit.
 - A renamed config key, settings key, values key or documented key is changed in the struct tag, `default.yaml`, the chart template, the docs and the migration together.
 - New behavior-preserving cleanups keep the public surface: no API field, route, settings key, database column or chart value changes; anything else is a release-level decision.
+- `utils.GetFieldByJSONTag` reads top-level fields only: a unique field declared inside an embedded struct resolves to nil, so `Create` skips its pre-check and the database index is the only guard.
 - A pure frontend module joins the reviewed set in `frontend/tests/architecture.test.js`, and a module deleted from it is removed from the set in the same commit.

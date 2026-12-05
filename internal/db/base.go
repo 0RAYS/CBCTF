@@ -80,6 +80,10 @@ func conditionTarget(conditions map[string]any) string {
 func (b *BaseRepo[M]) Create(m M) (M, model.RetVal) {
 	for _, key := range model.UniqueFields(m) {
 		value := utils.GetFieldByJSONTag(m, key)
+		if value == nil {
+			// 解析不出值的字段落库是 NULL，而 NULL 在唯一索引里互不冲突，主键就属于这种情况。
+			continue
+		}
 		unique, ret := b.IsUniqueKeyValue(0, key, value)
 		if !ret.OK {
 			return *new(M), ret
