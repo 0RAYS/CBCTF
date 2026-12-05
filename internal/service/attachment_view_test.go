@@ -5,10 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
-
 	"CBCTF/internal/config"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
@@ -20,17 +16,7 @@ func TestChallengeListAndStatusUseDownloadNameInsteadOfServerPath(t *testing.T) 
 	log.Init()
 	t.Cleanup(func() { config.Env, log.Logger = previous, previousLog })
 	// Only file presentation is exercised; database queries run without a connection.
-	tx, err := gorm.Open(postgres.Open("host=127.0.0.1 user=test dbname=test"), &gorm.Config{
-		DryRun: true, DisableAutomaticPing: true, Logger: logger.Default.LogMode(logger.Silent),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	pool, err := tx.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = pool.Close() })
+	tx := dryRunDB(t)
 	challenge := model.Challenge{ID: 3, Type: model.StaticChallengeType}
 	if err := os.MkdirAll(filepath.Dir(challenge.StaticPath()), 0700); err != nil {
 		t.Fatal(err)

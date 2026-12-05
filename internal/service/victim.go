@@ -509,7 +509,7 @@ func GetVictims(tx *gorm.DB, contest model.Contest, form dto.GetVictimsForm) ([]
 		return nil, 0, 0, ret
 	}
 	options.Conditions["status"] = model.RunningVictimStatus
-	running, ret := db.InitVictimRepo(tx).Count(db.CountOptions{Conditions: options.Conditions})
+	running, ret := db.InitVictimRepo(tx).Count(db.CountOptions{Conditions: options.Conditions, Deleted: form.Deleted})
 	if !ret.OK {
 		return nil, 0, 0, ret
 	}
