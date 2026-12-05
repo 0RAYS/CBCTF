@@ -101,18 +101,15 @@ func ListOauthProviders(tx *gorm.DB, form dto.ListModelsForm) ([]model.Oauth, in
 	return db.InitOauthRepo(tx).List(form.Limit, form.Offset)
 }
 
-func CreateOauthProvider(tx *gorm.DB, form dto.CreateOauthProviderForm) (model.Oauth, model.RetVal) {
-	return db.InitOauthRepo(tx).Create(model.Oauth{
-		Protocol:         model.OauthProtocolOAuth2,
+// newOauth 组装一个默认未启用的提供方，协议专有的字段由调用方补上。
+func newOauth(protocol string, form dto.OauthProviderForm) model.Oauth {
+	return model.Oauth{
+		Protocol:         protocol,
 		AuthURL:          form.AuthURL,
-		TokenURL:         form.TokenURL,
 		UserInfoURL:      form.UserInfoURL,
 		CallbackURL:      form.CallbackURL,
-		ClientID:         form.ClientID,
-		ClientSecret:     form.ClientSecret,
 		Provider:         form.Provider,
 		Uri:              form.Uri,
-		Scopes:           form.Scopes,
 		IDClaim:          form.IDClaim,
 		NameClaim:        form.NameClaim,
 		EmailClaim:       form.EmailClaim,
@@ -121,41 +118,30 @@ func CreateOauthProvider(tx *gorm.DB, form dto.CreateOauthProviderForm) (model.O
 		GroupsClaim:      form.GroupsClaim,
 		AdminGroup:       form.AdminGroup,
 		DefaultGroup:     form.DefaultGroup,
-		On:               false,
-	})
+	}
+}
+
+func CreateOauthProvider(tx *gorm.DB, form dto.CreateOauthProviderForm) (model.Oauth, model.RetVal) {
+	oauth := newOauth(model.OauthProtocolOAuth2, form.OauthProviderForm)
+	oauth.TokenURL = form.TokenURL
+	oauth.ClientID = form.ClientID
+	oauth.ClientSecret = form.ClientSecret
+	oauth.Scopes = form.Scopes
+	return db.InitOauthRepo(tx).Create(oauth)
 }
 
 func CreateCASProvider(tx *gorm.DB, form dto.CreateCASProviderForm) (model.Oauth, model.RetVal) {
-	return db.InitOauthRepo(tx).Create(model.Oauth{
-		Protocol:         model.OauthProtocolCAS,
-		AuthURL:          form.AuthURL,
-		UserInfoURL:      form.UserInfoURL,
-		CallbackURL:      form.CallbackURL,
-		Provider:         form.Provider,
-		Uri:              form.Uri,
-		IDClaim:          form.IDClaim,
-		NameClaim:        form.NameClaim,
-		EmailClaim:       form.EmailClaim,
-		PictureClaim:     form.PictureClaim,
-		DescriptionClaim: form.DescriptionClaim,
-		GroupsClaim:      form.GroupsClaim,
-		AdminGroup:       form.AdminGroup,
-		DefaultGroup:     form.DefaultGroup,
-		On:               false,
-	})
+	return db.InitOauthRepo(tx).Create(newOauth(model.OauthProtocolCAS, form.OauthProviderForm))
 }
 
-func UpdateOauthProvider(tx *gorm.DB, oldOauth model.Oauth, form dto.UpdateOauthProviderForm) (model.Oauth, model.RetVal) {
-	if ret := db.InitOauthRepo(tx).Update(oldOauth.ID, db.UpdateOauthOptions{
+// updateOauthOptions 组装两种协议共有的更新项。
+func updateOauthOptions(form dto.OauthProviderUpdate) db.UpdateOauthOptions {
+	return db.UpdateOauthOptions{
 		AuthURL:          form.AuthURL,
-		TokenURL:         form.TokenURL,
 		UserInfoURL:      form.UserInfoURL,
 		CallbackURL:      form.CallbackURL,
-		ClientID:         form.ClientID,
-		ClientSecret:     form.ClientSecret,
 		Provider:         form.Provider,
 		Uri:              form.Uri,
-		Scopes:           form.Scopes,
 		IDClaim:          form.IDClaim,
 		NameClaim:        form.NameClaim,
 		EmailClaim:       form.EmailClaim,
@@ -166,30 +152,23 @@ func UpdateOauthProvider(tx *gorm.DB, oldOauth model.Oauth, form dto.UpdateOauth
 		DefaultGroup:     form.DefaultGroup,
 		On:               form.On,
 		Picture:          form.Picture,
-	}); !ret.OK {
+	}
+}
+
+func UpdateOauthProvider(tx *gorm.DB, oldOauth model.Oauth, form dto.UpdateOauthProviderForm) (model.Oauth, model.RetVal) {
+	options := updateOauthOptions(form.OauthProviderUpdate)
+	options.TokenURL = form.TokenURL
+	options.ClientID = form.ClientID
+	options.ClientSecret = form.ClientSecret
+	options.Scopes = form.Scopes
+	if ret := db.InitOauthRepo(tx).Update(oldOauth.ID, options); !ret.OK {
 		return model.Oauth{}, ret
 	}
 	return db.InitOauthRepo(tx).GetByID(oldOauth.ID)
 }
 
 func UpdateCASProvider(tx *gorm.DB, oldOauth model.Oauth, form dto.UpdateCASProviderForm) (model.Oauth, model.RetVal) {
-	if ret := db.InitOauthRepo(tx).Update(oldOauth.ID, db.UpdateOauthOptions{
-		AuthURL:          form.AuthURL,
-		UserInfoURL:      form.UserInfoURL,
-		CallbackURL:      form.CallbackURL,
-		Provider:         form.Provider,
-		Uri:              form.Uri,
-		IDClaim:          form.IDClaim,
-		NameClaim:        form.NameClaim,
-		EmailClaim:       form.EmailClaim,
-		PictureClaim:     form.PictureClaim,
-		DescriptionClaim: form.DescriptionClaim,
-		GroupsClaim:      form.GroupsClaim,
-		AdminGroup:       form.AdminGroup,
-		DefaultGroup:     form.DefaultGroup,
-		On:               form.On,
-		Picture:          form.Picture,
-	}); !ret.OK {
+	if ret := db.InitOauthRepo(tx).Update(oldOauth.ID, updateOauthOptions(form.OauthProviderUpdate)); !ret.OK {
 		return model.Oauth{}, ret
 	}
 	return db.InitOauthRepo(tx).GetByID(oldOauth.ID)
