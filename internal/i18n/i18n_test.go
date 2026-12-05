@@ -36,6 +36,21 @@ func TestEveryMessageKeyIsDeclaredInEveryLocale(t *testing.T) {
 	}
 }
 
+// An unclassified failure message makes a batch treat a database outage as a
+// per-object outcome, so every declared key needs an entry and the entries
+// cannot go stale.
+func TestEveryMessageKeyIsClassified(t *testing.T) {
+	keys := declaredKeys()
+	if len(dependencyFailures) != len(keys) {
+		t.Fatalf("classified %d messages, %d declared", len(dependencyFailures), len(keys))
+	}
+	for _, key := range keys {
+		if _, ok := dependencyFailures[key]; !ok {
+			t.Errorf("message %q is not classified", key)
+		}
+	}
+}
+
 // declaredKeys collects every message key the package declares.
 func declaredKeys() []string {
 	var keys []string

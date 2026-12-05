@@ -168,6 +168,7 @@ The audit located the problems below and the cleanup fixed the behavior-preservi
 - `ci.yml` verifies what this file calls the check; `docs.yml` runs `pnpm check`; the Helm RBAC self-check skips like the chart suite when the dependencies are not vendored.
 - Docs name the keys the chart renders (`cbctf.database.postgres.sslmode`, `cbctf.asynq.concurrency.*`, `{namespace}-runtime`).
 - `asynq` turns a panic in a task handler into a task error, so a worker handler needs no `recover`; `pcapgo` under `WantMixedLinkType` always exposes the link type as `ci.AncillaryData[0]`.
+- Every declared message key is classified as a dependency failure or a domain error in `internal/i18n/dependency.go`; a new key without an entry fails `TestEveryMessageKeyIsClassified`.
 
 ### Known Issues
 
@@ -176,7 +177,6 @@ Each one changes behavior or needs a decision, so none of them is part of a beha
 Backend:
 
 - `internal/service/challenge_template.go`: `applyServiceExtensions` never stores `x-cloudinit`, so the template `UserData` stays empty, the cloud-init flag bindings are registered but never injected, and `Template2Yaml` drops the block; `model.CloudInitConfig.DeepCopy` drops `SSHAuthorizedKeys`.
-- `internal/model/batch.go`: `BatchDependencyFailed` classifies failures by i18n key strings.
 - `internal/service/challenge_yaml.go`, `internal/service/victim.go`: the `FlagBindingType` switch is exhaustive in one place and silently drops unknown values in the other.
 - `internal/service/cheat.go`, `internal/service/oauth.go`: `CheckWebReqIP`/`CheckVictimReqIP` and the four OAuth option literals are structural copies that already differ in details.
 

@@ -2,7 +2,6 @@ package model
 
 import (
 	"context"
-	"strings"
 
 	"CBCTF/internal/i18n"
 )
@@ -85,9 +84,5 @@ func BatchDependencyFailed(ret RetVal) bool {
 			}
 		}
 	}
-	if strings.HasPrefix(ret.Msg, "model.") && (strings.HasSuffix(ret.Msg, ".createError") || strings.HasSuffix(ret.Msg, ".updateError") || strings.HasSuffix(ret.Msg, ".deleteError")) {
-		return true
-	}
-	return strings.HasSuffix(ret.Msg, ".getError") || ret.Msg == i18n.Common.UnknownError || ret.Msg == i18n.Model.CreateError || ret.Msg == i18n.Model.UpdateError || ret.Msg == i18n.Model.DeleteError || ret.Msg == i18n.Task.EnqueueError ||
-		(strings.HasPrefix(ret.Msg, "redis.") && ret.Msg != i18n.Redis.NotFound && ret.Msg != i18n.Redis.NoAvailablePort)
+	return i18n.DependencyFailure(ret.Msg)
 }
