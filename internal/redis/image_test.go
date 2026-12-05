@@ -116,7 +116,7 @@ func (f *detectionCacheFake) stored() string {
 
 func (f *detectionCacheFake) DialHook(next redis.DialHook) redis.DialHook { return next }
 
-func (f *detectionCacheFake) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+func (f *detectionCacheFake) ProcessHook(_ redis.ProcessHook) redis.ProcessHook {
 	return func(ctx context.Context, cmd redis.Cmder) error {
 		switch cmd.Name() {
 		case "watch", "unwatch":
@@ -134,7 +134,7 @@ func (f *detectionCacheFake) ProcessHook(next redis.ProcessHook) redis.ProcessHo
 	}
 }
 
-func (f *detectionCacheFake) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+func (f *detectionCacheFake) ProcessPipelineHook(_ redis.ProcessPipelineHook) redis.ProcessPipelineHook {
 	return func(ctx context.Context, cmds []redis.Cmder) error {
 		value := ""
 		for _, cmd := range cmds {

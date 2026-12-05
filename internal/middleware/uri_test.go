@@ -68,7 +68,7 @@ type fakeRandRepo[T any] struct {
 	randIDs []string
 }
 
-func (f *fakeRandRepo[T]) GetByRandID(randID string, options ...db.GetOptions) (T, model.RetVal) {
+func (f *fakeRandRepo[T]) GetByRandID(randID string, _ ...db.GetOptions) (T, model.RetVal) {
 	f.randIDs = append(f.randIDs, randID)
 	return f.value, f.ret
 }
