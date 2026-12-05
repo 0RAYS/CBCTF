@@ -1,22 +1,29 @@
 package email
 
 import (
+	"context"
 	"crypto/rand"
 	"fmt"
 	"math/big"
 	"sync"
 	"time"
 
-	"gopkg.in/gomail.v2"
+	"github.com/wneessen/go-mail"
 
 	"CBCTF/internal/db"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 )
 
+// connection 是一条已建立的 SMTP 连接。
+type connection interface {
+	Send(...*mail.Msg) error
+	Close() error
+}
+
 type Sender struct {
 	CreatedAt  time.Time
-	Auth       *gomail.SendCloser
+	Auth       connection
 	Smtp       model.Smtp
 	UpdateLock sync.Mutex
 }
@@ -26,9 +33,32 @@ var (
 	lock    sync.RWMutex
 )
 
-// dial 建立到 SMTP 服务器的连接。
-var dial = func(smtp model.Smtp) (gomail.SendCloser, error) {
-	return gomail.NewDialer(smtp.Host, smtp.Port, smtp.Address, smtp.Pwd).Dial()
+// dial 建立到 SMTP 服务器的连接。服务器提供 STARTTLS 时升级为加密连接，
+// 否则明文发送；465 端口直接使用隐式 TLS。
+var dial = func(smtp model.Smtp) (connection, error) {
+	options := []mail.Option{
+		mail.WithPort(smtp.Port),
+		mail.WithHELO("localhost"),
+		mail.WithTLSPolicy(mail.TLSOpportunistic),
+	}
+	if smtp.Port == 465 {
+		options = append(options, mail.WithSSL())
+	}
+	if smtp.Address != "" {
+		options = append(options,
+			mail.WithSMTPAuth(mail.SMTPAuthPlain),
+			mail.WithUsername(smtp.Address),
+			mail.WithPassword(smtp.Pwd),
+		)
+	}
+	client, err := mail.NewClient(smtp.Host, options...)
+	if err != nil {
+		return nil, err
+	}
+	if err := client.DialWithContext(context.Background()); err != nil {
+		return nil, err
+	}
+	return client, nil
 }
 
 func Init() {
@@ -53,7 +83,7 @@ func AddSenders(smtp model.Smtp) {
 	}
 	lock.Lock()
 	Senders = append(Senders, &Sender{
-		Auth:      &auth,
+		Auth:      auth,
 		Smtp:      smtp,
 		CreatedAt: time.Now(),
 	})
@@ -83,7 +113,7 @@ func closeSender(sender *Sender) {
 	sender.UpdateLock.Lock()
 	defer sender.UpdateLock.Unlock()
 	if sender.Auth != nil {
-		_ = (*sender.Auth).Close()
+		_ = sender.Auth.Close()
 		sender.Auth = nil
 	}
 }
@@ -96,21 +126,26 @@ func Redial(old *Sender) error {
 		return err
 	}
 	if old.Auth != nil {
-		_ = (*old.Auth).Close()
+		_ = old.Auth.Close()
 	}
-	old.Auth = &auth
+	old.Auth = auth
 	old.CreatedAt = time.Now()
 	log.Logger.Debugf("Redialed email server %s:%d successfully", old.Smtp.Host, old.Smtp.Port)
 	return nil
 }
 
-// SendEmailWithSender sends an HTML email using a specific Sender (used for testing).
+// SendEmailWithSender sends an HTML email using a specific Sender.
 func SendEmailWithSender(sender *Sender, to, subject, htmlContent string) error {
-	m := gomail.NewMessage()
-	m.SetHeader("From", sender.Smtp.Address)
-	m.SetHeader("To", to)
-	m.SetHeader("Subject", subject)
-	m.SetBody("text/html", htmlContent)
+	message := mail.NewMsg(mail.WithNoDefaultUserAgent())
+	err := message.From(sender.Smtp.Address)
+	if err == nil {
+		err = message.To(to)
+	}
+	if err != nil {
+		return err
+	}
+	message.Subject(subject)
+	message.SetBodyString(mail.TypeTextHTML, htmlContent)
 	email := model.Email{
 		SmtpID:  sender.Smtp.ID,
 		From:    sender.Smtp.Address,
@@ -119,7 +154,7 @@ func SendEmailWithSender(sender *Sender, to, subject, htmlContent string) error 
 		Content: htmlContent,
 		Success: true,
 	}
-	err := gomail.Send(*sender.Auth, m)
+	err = sender.Auth.Send(message)
 	if err != nil {
 		email.Success = false
 	}
@@ -133,13 +168,12 @@ func SendEmailWithSender(sender *Sender, to, subject, htmlContent string) error 
 // and sends a fixed test HTML email to `to`. It does NOT require the config to be On.
 func SendTestEmailViaSMTP(smtp model.Smtp, to string) error {
 	html := buildTestHTML(smtp.Address)
-	dialer := gomail.NewDialer(smtp.Host, smtp.Port, smtp.Address, smtp.Pwd)
-	auth, err := dialer.Dial()
+	auth, err := dial(smtp)
 	if err != nil {
 		return fmt.Errorf("failed to connect to SMTP server %s:%d: %w", smtp.Host, smtp.Port, err)
 	}
 	defer func() { _ = auth.Close() }()
-	sender := &Sender{Auth: &auth, Smtp: smtp, CreatedAt: time.Now()}
+	sender := &Sender{Auth: auth, Smtp: smtp, CreatedAt: time.Now()}
 	return SendEmailWithSender(sender, to, "SMTP Test Email", html)
 }
 
