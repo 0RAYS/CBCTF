@@ -24,7 +24,7 @@ func (f generatorRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func TestGeneratorPublishesOnlyCompletedZipWithoutExec(t *testing.T) {
 	previousConfig, previousHTTP := config.Env, generatorHTTP
-	config.Env = &config.Config{Path: t.TempDir()}
+	config.Env = &config.Config{DataDir: t.TempDir()}
 	t.Cleanup(func() { config.Env = previousConfig; generatorHTTP = previousHTTP })
 	generator := model.Generator{ID: 9, Name: "generator", ChallengeID: 3, GeneratorToken: "test-token"}
 	pod := &corev1.Pod{

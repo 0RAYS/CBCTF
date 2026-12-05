@@ -92,7 +92,7 @@ func peerRoutes(victim model.Victim, network string) []model.Route {
 func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress) (model.Victim, model.RetVal) {
 	log.Logger.Debugf(
 		"Creating victim k8s resources: victim_id=%d team_id=%d challenge_id=%d pods=%d vpc=%t frp=%t",
-		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.Pods), victim.Spec.NetworkPlan.Name != "", config.Env.K8S.Frp.On,
+		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.Pods), victim.Spec.NetworkPlan.Name != "", config.Env.K8S.Frp.Enabled,
 	)
 	progress.Info(
 		"Creating the victim resources: %d pods, vpc=%t, frp=%t",

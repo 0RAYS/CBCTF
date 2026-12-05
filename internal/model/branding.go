@@ -86,7 +86,7 @@ func DefaultBranding() Branding {
 		FooterICPLink:      "https://beian.miit.gov.cn/",
 		FooterContactEmail: "support@0rays.club",
 		FooterGithubURL:    "https://github.com/0RAYS/CBCTF",
-		HomeLogo:           FileURL(fmt.Sprintf("%s/platform/logo.png", config.Env.Host)),
+		HomeLogo:           FileURL(fmt.Sprintf("%s/platform/logo.png", config.Env.PublicURL)),
 		HomeLogoAlt: LocalizedText{
 			ZhCN: "CBCTF Logo",
 			En:   "CBCTF logo",

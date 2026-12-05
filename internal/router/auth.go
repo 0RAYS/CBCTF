@@ -25,13 +25,13 @@ import (
 )
 
 func authCookiePolicy(ctx *gin.Context) (bool, http.SameSite) {
-	secure := strings.HasPrefix(config.Env.Host, "https://")
+	secure := strings.HasPrefix(config.Env.PublicURL, "https://")
 	sameSite := http.SameSiteLaxMode
 	origin := ctx.GetHeader("Origin")
-	publicURL, err := url.Parse(config.Env.Host)
+	publicURL, err := url.Parse(config.Env.PublicURL)
 	if err == nil && origin != "" &&
 		utils.NormalizeOrigin(origin) != utils.NormalizeOrigin(publicURL.Scheme+"://"+publicURL.Host) &&
-		slices.Contains(utils.NormalizeOrigins(config.Env.Gin.Origins), utils.NormalizeOrigin(origin)) {
+		slices.Contains(utils.NormalizeOrigins(config.Env.Gin.AllowedOrigins), utils.NormalizeOrigin(origin)) {
 		sameSite = http.SameSiteNoneMode
 	}
 	return secure || sameSite == http.SameSiteNoneMode, sameSite

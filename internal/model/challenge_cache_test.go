@@ -9,7 +9,7 @@ import (
 
 func TestAttachmentGenerationsAreIsolated(t *testing.T) {
 	previous := config.Env
-	config.Env = &config.Config{Path: t.TempDir()}
+	config.Env = &config.Config{DataDir: t.TempDir()}
 	t.Cleanup(func() { config.Env = previous })
 	challenge := Challenge{ID: 12, GeneratorImage: "example/generator:v1",
 		UpdatedAt: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}

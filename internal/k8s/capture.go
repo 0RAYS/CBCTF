@@ -69,10 +69,10 @@ func nfsVolume() corev1.Volume {
 // CAP_PERFMON for the eBPF process attribution.
 func captureContainer(victim model.Victim, pcapName string) corev1.Container {
 	// The traffic directory is mounted relative to the root of the shared volume.
-	trafficSubPath := strings.TrimPrefix(strings.TrimPrefix(victim.TrafficBasePath(), config.Env.Path), "/")
+	trafficSubPath := strings.TrimPrefix(strings.TrimPrefix(victim.TrafficBasePath(), config.Env.DataDir), "/")
 	args := []string{"-i", "any"}
 	geoIPAvailable := false
-	if _, err := os.Stat(filepath.Join(config.Env.Path, "GeoLite2-City.mmdb")); err == nil {
+	if _, err := os.Stat(filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb")); err == nil {
 		args = append(args, "--geoip-city", captureGeoIPPath)
 		geoIPAvailable = true
 	}

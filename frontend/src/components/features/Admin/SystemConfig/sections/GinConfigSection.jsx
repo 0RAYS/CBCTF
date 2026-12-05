@@ -61,21 +61,21 @@ export function GinConfigSection({ config, updateConfig }) {
         }
       />
       <ConfigListField
-        label={t('admin.system.labels.ginProxies')}
-        items={config.gin.proxies || []}
+        label={t('admin.system.labels.ginTrustedProxies')}
+        items={config.gin.trusted_proxies || []}
         onAdd={() =>
           updateConfig((draft) => {
-            draft.gin.proxies.push('');
+            draft.gin.trusted_proxies.push('');
           })
         }
         onUpdate={(index, value) =>
           updateConfig((draft) => {
-            draft.gin.proxies[index] = value;
+            draft.gin.trusted_proxies[index] = value;
           })
         }
         onRemove={(index) =>
           updateConfig((draft) => {
-            draft.gin.proxies.splice(index, 1);
+            draft.gin.trusted_proxies.splice(index, 1);
           })
         }
       />
@@ -99,21 +99,21 @@ export function GinConfigSection({ config, updateConfig }) {
         }
       />
       <ConfigListField
-        label={t('admin.system.labels.ginOrigins')}
-        items={config.gin.origins || []}
+        label={t('admin.system.labels.ginAllowedOrigins')}
+        items={config.gin.allowed_origins || []}
         onAdd={() =>
           updateConfig((draft) => {
-            draft.gin.origins.push('');
+            draft.gin.allowed_origins.push('');
           })
         }
         onUpdate={(index, value) =>
           updateConfig((draft) => {
-            draft.gin.origins[index] = value;
+            draft.gin.allowed_origins[index] = value;
           })
         }
         onRemove={(index) =>
           updateConfig((draft) => {
-            draft.gin.origins.splice(index, 1);
+            draft.gin.allowed_origins.splice(index, 1);
           })
         }
       />

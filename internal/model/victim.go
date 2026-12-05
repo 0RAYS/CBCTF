@@ -80,7 +80,7 @@ func (v Victim) Mode() string {
 }
 
 func (v Victim) TrafficBasePath() string {
-	return filepath.Join(config.Env.Path, "traffics", "victim-"+strconv.FormatUint(uint64(v.ID), 10))
+	return filepath.Join(config.Env.DataDir, "traffics", "victim-"+strconv.FormatUint(uint64(v.ID), 10))
 }
 
 func (v Victim) TrafficZipPath() string {

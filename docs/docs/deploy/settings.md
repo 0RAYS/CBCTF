@@ -13,7 +13,7 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 - 数据库连接配置：`gorm.*`
 - 缓存与任务队列连接信息：`redis.*`
-- 数据存储目录：`path`
+- 数据存储目录：`data_dir`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
 
 :::info
@@ -46,16 +46,16 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 | 配置项                          | 说明                                         | 示例                          |
 |------------------------------|--------------------------------------------|-----------------------------|
-| `host`                       | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`   | `https://ctf.example.com`   |
-| `path`                       | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库等            | `./data`                    |
+| `public_url`               | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`   | `https://ctf.example.com`   |
+| `data_dir`                | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库等            | `./data`                    |
 | `gin.mode`                   | Gin 模式                                     | `release`                   |
 | `gin.host`                   | HTTP 监听地址                                  | `0.0.0.0`                   |
 | `gin.port`                   | HTTP 监听端口                                  | `8000`                      |
-| `gin.proxies`                | 可信代理 IP 或 CIDR                             | `10.244.0.0/16`             |
+| `gin.trusted_proxies`                | 可信代理 IP 或 CIDR                             | `10.244.0.0/16`             |
 | `gin.upload.picture`         | 图片上传大小限制，单位 MiB                            | `8`                         |
 | `gin.upload.challenge`       | 题目附件上传大小限制，单位 MiB                          | `8`                         |
 | `gin.upload.writeup`         | 题解上传大小限制，单位 MiB                            | `8`                         |
-| `gin.origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断         | `https://ctf.example.com`   |
+| `gin.allowed_origins`                | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断         | `https://ctf.example.com`   |
 | `gin.jwt.secret`             | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成） |
 | `gin.metrics.allow_ips`      | 允许访问 `/metrics` 的 IP 或 CIDR                | `10.0.0.0/8`                |
 | `gin.pprof.allow_ips`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR           | `127.0.0.1`                 |
@@ -80,13 +80,13 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 | 配置项                       | 说明            | 示例        |
 |---------------------------|---------------|-----------|
 | `asynq.log.level`         | 后台任务日志级别    | `warning` |
-| `asynq.queues.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
-| `asynq.queues.traffic`    | 靶机流量解析任务并发    | `2`       |
-| `asynq.queues.generator`  | 动态附件生成器启停任务并发 | `3`       |
-| `asynq.queues.attachment` | 附件任务分发并发上限 | `32`      |
-| `asynq.queues.email`      | 邮件任务并发        | `10`      |
-| `asynq.queues.webhook`    | Webhook 任务并发  | `15`      |
-| `asynq.queues.image`      | 图片处理任务并发      | `10`      |
+| `asynq.concurrency.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
+| `asynq.concurrency.traffic`    | 靶机流量解析任务并发    | `2`       |
+| `asynq.concurrency.generator`  | 动态附件生成器启停任务并发 | `3`       |
+| `asynq.concurrency.attachment` | 附件任务分发并发上限 | `32`      |
+| `asynq.concurrency.email`      | 邮件任务并发        | `10`      |
+| `asynq.concurrency.webhook`    | Webhook 任务并发  | `15`      |
+| `asynq.concurrency.image`      | 图片处理任务并发      | `10`      |
 
 当靶机启动、附件生成或邮件发送堆积时，先检查 Valkey 状态和任务日志，再根据资源情况调整对应队列并发。
 
@@ -101,9 +101,9 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 | `k8s.generator.pool_size` | 每比赛、每动态题的 generator 目标池容量 | `2` |
 | `k8s.victim.timeout.pod` | Pod 形态靶机从启动到就绪的时限，秒 | `240` |
 | `k8s.victim.timeout.vpc` | VPC 与靶场形态靶机从启动到就绪的时限，秒 | `600` |
-| `k8s.frp.on`    | 是否启用 FRP 暴露靶机端口                             | `false`                           |
-| `k8s.frp.frpc`  | FRP client 镜像                               | `ghcr.io/fatedier/frpc:v0.72.0`   |
-| `k8s.frp.nginx` | FRP 辅助 Nginx 镜像                             | `nginx:latest`                    |
+| `k8s.frp.enabled`    | 是否启用 FRP 暴露靶机端口                             | `false`                           |
+| `k8s.frp.frpc_image`  | FRP client 镜像                               | `ghcr.io/fatedier/frpc:v0.72.0`   |
+| `k8s.frp.nginx_image` | FRP 辅助 Nginx 镜像                             | `nginx:latest`                    |
 | `k8s.frp.frps`  | FRPS 地址、端口、token、端口池                        | `host: frps.example.com`          |
 
 抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容。
@@ -145,8 +145,8 @@ GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-
 
 - `gin.jwt.secret` 首次启动自动生成并写入数据库，无需手动设置；轮换请通过「系统管理」页面进行（修改配置文件无效）
 - 数据库、Valkey、SMTP、OAuth、FRP token 使用强密码或随机密钥
-- `host`、Ingress 域名应与用户访问地址一致，`gin.origins` 应包含前端页面的实际 `Origin`
-- 部署在反向代理后时正确设置 `gin.proxies`
+- `host`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
+- 部署在反向代理后时正确设置 `gin.trusted_proxies`
 - `/metrics` 只允许 Prometheus 或可信来源访问
 - 只将必要的目标加入 `webhook.allowed_targets`
   :::

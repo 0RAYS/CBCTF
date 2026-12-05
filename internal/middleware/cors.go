@@ -10,7 +10,7 @@ import (
 
 // Cors 只放行配置里列出的来源。
 func Cors() gin.HandlerFunc {
-	origins := utils.NormalizeOrigins(config.Env.Gin.Origins)
+	origins := utils.NormalizeOrigins(config.Env.Gin.AllowedOrigins)
 	conf := cors.Config{
 		AllowOrigins: origins,
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},

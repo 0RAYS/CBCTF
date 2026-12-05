@@ -17,7 +17,7 @@ import (
 func TestCaptureContainerRunsOutsideRootAndKeepsCapabilities(t *testing.T) {
 	previousConfig := config.Env
 	path := t.TempDir()
-	config.Env = &config.Config{Path: path}
+	config.Env = &config.Config{DataDir: path}
 	t.Cleanup(func() { config.Env = previousConfig })
 
 	victim := model.Victim{ID: 7}
@@ -83,7 +83,7 @@ func TestCaptureContainerRunsOutsideRootAndKeepsCapabilities(t *testing.T) {
 func TestCaptureContainerDeclaresTheCaptureUser(t *testing.T) {
 	previousConfig := config.Env
 	path := t.TempDir()
-	config.Env = &config.Config{Path: path}
+	config.Env = &config.Config{DataDir: path}
 	t.Cleanup(func() { config.Env = previousConfig })
 
 	capture := captureContainer(model.Victim{ID: 7}, "pod-victim-7.pcap")
@@ -107,7 +107,7 @@ func TestCaptureContainerDeclaresTheCaptureUser(t *testing.T) {
 func TestCaptureContainerMountsGeoIPDatabaseOutsideRoot(t *testing.T) {
 	previousConfig := config.Env
 	path := t.TempDir()
-	config.Env = &config.Config{Path: path}
+	config.Env = &config.Config{DataDir: path}
 	t.Cleanup(func() { config.Env = previousConfig })
 
 	if err := os.WriteFile(filepath.Join(path, "GeoLite2-City.mmdb"), []byte("db"), 0o644); err != nil {
@@ -137,7 +137,7 @@ func TestCaptureContainerMountsGeoIPDatabaseOutsideRoot(t *testing.T) {
 func TestPrepareCaptureTrafficDirHandsDirectoryToCaptureUser(t *testing.T) {
 	previousConfig := config.Env
 	path := t.TempDir()
-	config.Env = &config.Config{Path: path}
+	config.Env = &config.Config{DataDir: path}
 	t.Cleanup(func() { config.Env = previousConfig })
 
 	victim := model.Victim{ID: 3}

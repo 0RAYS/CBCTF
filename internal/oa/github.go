@@ -27,7 +27,7 @@ func GetDefaultGithubOauth() model.Oauth {
 		AuthURL:          github.Endpoint.AuthURL,
 		TokenURL:         github.Endpoint.TokenURL,
 		UserInfoURL:      "https://api.github.com/user",
-		CallbackURL:      fmt.Sprintf("%s/oauth/github/callback", config.Env.Host),
+		CallbackURL:      fmt.Sprintf("%s/oauth/github/callback", config.Env.PublicURL),
 		ClientID:         "",
 		ClientSecret:     "",
 		Provider:         "Github",
@@ -39,7 +39,7 @@ func GetDefaultGithubOauth() model.Oauth {
 		PictureClaim:     "{avatar_url}",
 		DescriptionClaim: "{html_url}",
 		On:               false,
-		Picture:          model.FileURL(fmt.Sprintf("%s/assets?filename=github", config.Env.Host)),
+		Picture:          model.FileURL(fmt.Sprintf("%s/assets?filename=github", config.Env.PublicURL)),
 	}
 }
 

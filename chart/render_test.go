@@ -317,9 +317,9 @@ func TestVictimTimeoutsReachTheConfig(t *testing.T) {
 }
 
 func TestEmptyPolicyListsRemainLists(t *testing.T) {
-	config := appConfig(t, render(t, "cbctf.gin.origins=[]", "cbctf.gin.proxies=[]"))
+	config := appConfig(t, render(t, "cbctf.gin.allowed_origins=[]", "cbctf.gin.trusted_proxies=[]"))
 	gin := config["gin"].(map[string]any)
-	for _, key := range []string{"origins", "proxies"} {
+	for _, key := range []string{"allowed_origins", "trusted_proxies"} {
 		list, ok := gin[key].([]any)
 		if !ok || len(list) != 0 {
 			t.Fatalf("%s must be an explicit empty list, got %#v", key, gin[key])

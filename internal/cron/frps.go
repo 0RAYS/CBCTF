@@ -17,7 +17,7 @@ import (
 // pending 靶机可能已锁定端口但尚未写回 ExposedEndpoints，跳过本轮避免误释放。
 func syncFrpsPortLocksTask() model.RetVal {
 	// 系统配置发生改变时可能会导致存在 key 残留
-	if !config.Env.K8S.Frp.On {
+	if !config.Env.K8S.Frp.Enabled {
 		return model.SuccessRetVal()
 	}
 

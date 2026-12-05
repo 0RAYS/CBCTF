@@ -76,27 +76,27 @@ func SystemConfig(ctx *gin.Context) {
 	maskedFrps := make([]gin.H, len(config.Env.K8S.Frp.Frps))
 	for i, frps := range config.Env.K8S.Frp.Frps {
 		maskedFrps[i] = gin.H{
-			"host":    frps.Host,
-			"port":    frps.Port,
-			"allowed": frps.Allowed,
+			"public_url": frps.Host,
+			"port":       frps.Port,
+			"allowed":    frps.Allowed,
 		}
 	}
-	geocityDBPath := filepath.Join(config.Env.Path, "GeoLite2-City.mmdb")
+	geocityDBPath := filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb")
 	if _, err := os.Stat(geocityDBPath); err != nil {
 		geocityDBPath = ""
 	}
 	data := gin.H{
-		"host": config.Env.Host,
-		"path": config.Env.Path,
+		"public_url": config.Env.PublicURL,
+		"data_dir":   config.Env.DataDir,
 
-		"asyncq_log_level":              config.Env.AsyncQ.Log.Level,
-		"asyncq_victim_concurrency":     config.Env.AsyncQ.Queues.Victim,
-		"asyncq_traffic_concurrency":    config.Env.AsyncQ.Queues.Traffic,
-		"asyncq_generator_concurrency":  config.Env.AsyncQ.Queues.Generator,
-		"asyncq_attachment_concurrency": config.Env.AsyncQ.Queues.Attachment,
-		"asyncq_email_concurrency":      config.Env.AsyncQ.Queues.Email,
-		"asyncq_webhook_concurrency":    config.Env.AsyncQ.Queues.Webhook,
-		"asyncq_image_concurrency":      config.Env.AsyncQ.Queues.Image,
+		"asynq_log_level":              config.Env.Asynq.Log.Level,
+		"asynq_victim_concurrency":     config.Env.Asynq.Concurrency.Victim,
+		"asynq_traffic_concurrency":    config.Env.Asynq.Concurrency.Traffic,
+		"asynq_generator_concurrency":  config.Env.Asynq.Concurrency.Generator,
+		"asynq_attachment_concurrency": config.Env.Asynq.Concurrency.Attachment,
+		"asynq_email_concurrency":      config.Env.Asynq.Concurrency.Email,
+		"asynq_webhook_concurrency":    config.Env.Asynq.Concurrency.Webhook,
+		"asynq_image_concurrency":      config.Env.Asynq.Concurrency.Image,
 
 		"gin_mode":                     config.Env.Gin.Mode,
 		"gin_host":                     config.Env.Gin.Host,
@@ -104,8 +104,8 @@ func SystemConfig(ctx *gin.Context) {
 		"gin_upload_picture":           config.Env.Gin.Upload.Picture,
 		"gin_upload_challenge":         config.Env.Gin.Upload.Challenge,
 		"gin_upload_writeup":           config.Env.Gin.Upload.Writeup,
-		"gin_proxies":                  config.Env.Gin.Proxies,
-		"gin_origins":                  config.Env.Gin.Origins,
+		"gin_trusted_proxies":          config.Env.Gin.TrustedProxies,
+		"gin_allowed_origins":          config.Env.Gin.AllowedOrigins,
 		"gin_access_log_exclude_paths": config.Env.Gin.AccessLog.ExcludePaths,
 		"gin_metrics_allow_ips":        config.Env.Gin.Metrics.AllowIPs,
 		"gin_pprof_allow_ips":          config.Env.Gin.PProf.AllowIPs,
@@ -130,9 +130,9 @@ func SystemConfig(ctx *gin.Context) {
 		"k8s_capture_enabled":     config.Env.K8S.Capture.Enabled,
 		"k8s_generator_image":     config.Env.K8S.Generator.Image,
 		"k8s_generator_pool_size": config.Env.K8S.Generator.PoolSize,
-		"k8s_frp_on":              config.Env.K8S.Frp.On,
-		"k8s_frp_frpc":            config.Env.K8S.Frp.FrpcImage,
-		"k8s_frp_nginx":           config.Env.K8S.Frp.NginxImage,
+		"k8s_frp_enabled":         config.Env.K8S.Frp.Enabled,
+		"k8s_frp_frpc_image":      config.Env.K8S.Frp.FrpcImage,
+		"k8s_frp_nginx_image":     config.Env.K8S.Frp.NginxImage,
 		"k8s_frp_frps":            maskedFrps,
 
 		"k8s_victim_timeout_pod": config.Env.K8S.Victim.Timeout.Pod,
@@ -168,7 +168,7 @@ func UploadGeoCityDB(ctx *gin.Context) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UploadGeoCityDBEventType)
-	path := filepath.Join(config.Env.Path, "GeoLite2-City.mmdb")
+	path := filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb")
 	if err = ctx.SaveUploadedFile(file, path); err != nil {
 		log.Logger.Warningf("Failed to save GeoCityDB: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))

@@ -46,9 +46,9 @@ type Config struct {
 		Port uint   `mapstructure:"port" json:"port"`
 		Pwd  string `mapstructure:"pwd" json:"pwd"`
 	} `mapstructure:"redis" json:"redis"`
-	Host string `mapstructure:"host" json:"host"`
-	Path string `mapstructure:"path" json:"path"`
-	Gin  struct {
+	PublicURL string `mapstructure:"public_url" json:"public_url"`
+	DataDir   string `mapstructure:"data_dir" json:"data_dir"`
+	Gin       struct {
 		Mode   string `mapstructure:"mode" json:"mode"`
 		Host   string `mapstructure:"host" json:"host"`
 		Port   uint   `mapstructure:"port" json:"port"`
@@ -57,9 +57,9 @@ type Config struct {
 			Challenge int `mapstructure:"challenge" json:"challenge"`
 			Writeup   int `mapstructure:"writeup" json:"writeup"`
 		} `mapstructure:"upload" json:"upload"`
-		Proxies   []string `mapstructure:"proxies" json:"proxies"`
-		Origins   []string `mapstructure:"origins" json:"origins"`
-		AccessLog struct {
+		TrustedProxies []string `mapstructure:"trusted_proxies" json:"trusted_proxies"`
+		AllowedOrigins []string `mapstructure:"allowed_origins" json:"allowed_origins"`
+		AccessLog      struct {
 			ExcludePaths []string `mapstructure:"exclude_paths" json:"exclude_paths"`
 		} `mapstructure:"access_log" json:"access_log"`
 		JWT struct {
@@ -91,9 +91,9 @@ type Config struct {
 			} `mapstructure:"timeout" json:"timeout"`
 		} `mapstructure:"victim" json:"victim"`
 		Frp struct {
-			On         bool         `mapstructure:"on" json:"on"`
-			FrpcImage  string       `mapstructure:"frpc" json:"frpc"`
-			NginxImage string       `mapstructure:"nginx" json:"nginx"`
+			Enabled    bool         `mapstructure:"enabled" json:"enabled"`
+			FrpcImage  string       `mapstructure:"frpc_image" json:"frpc_image"`
+			NginxImage string       `mapstructure:"nginx_image" json:"nginx_image"`
 			Frps       []FrpsConfig `mapstructure:"frps" json:"frps"`
 		} `mapstructure:"frp" json:"frp"`
 	} `mapstructure:"k8s" json:"k8s"`
@@ -105,11 +105,11 @@ type Config struct {
 	Webhook struct {
 		AllowedTargets []string `mapstructure:"allowed_targets" json:"allowed_targets"`
 	} `mapstructure:"webhook" json:"webhook"`
-	AsyncQ struct {
+	Asynq struct {
 		Log struct {
 			Level string `mapstructure:"level" json:"level"`
 		} `mapstructure:"log" json:"log"`
-		Queues struct {
+		Concurrency struct {
 			Victim     int `mapstructure:"victim" json:"victim"`
 			Traffic    int `mapstructure:"traffic" json:"traffic"`
 			Generator  int `mapstructure:"generator" json:"generator"`
@@ -150,8 +150,8 @@ func Init(path string) {
 }
 
 func tidy() {
-	Env.Host = strings.TrimSuffix(Env.Host, "/")
-	Env.Path = filepath.Clean(Env.Path)
+	Env.PublicURL = strings.TrimSuffix(Env.PublicURL, "/")
+	Env.DataDir = filepath.Clean(Env.DataDir)
 	if Env.Gin.JWT.Secret == "" {
 		Env.Gin.JWT.Secret = utils.UUID()
 	}

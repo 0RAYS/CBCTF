@@ -109,7 +109,7 @@ func buildVictimSpec(victim model.Victim, source victimSpecSource) (model.Victim
 	spec := model.VictimSpec{
 		Pods:            make([]model.PodSpec, 0, len(source.Template.Pods)),
 		NetworkPolicies: source.NetworkPolicies,
-		FrpEnabled:      config.Env.K8S.Frp.On,
+		FrpEnabled:      config.Env.K8S.Frp.Enabled,
 	}
 	type containerKey struct {
 		pod, container string

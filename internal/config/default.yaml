@@ -1,11 +1,11 @@
-host: http://127.0.0.1:8000
-# Data path and NFS mount path if needed
-path: ./data
+public_url: http://127.0.0.1:8000
+# Data directory and NFS mount path if needed
+data_dir: ./data
 asynq:
   log:
     # DEBUG INFO WARNING ERROR
     level: warning
-  queues:
+  concurrency:
     victim: 8
     traffic: 2
     generator: 3
@@ -18,14 +18,14 @@ gin:
   host: 127.0.0.1
   port: 8000
   # Trusted proxy servers
-  proxies:
+  trusted_proxies:
     - 127.0.0.1
   upload:
     # Upload size limits in MiB
     picture: 8
     challenge: 8
     writeup: 8
-  origins:
+  allowed_origins:
     - http://127.0.0.1:8000
   access_log:
     # Routes that are neither logged nor recorded as requests
@@ -81,10 +81,10 @@ k8s:
       # VPC 与靶场实例的就绪超时,秒
       vpc: 600
   frp:
-    on: false
+    enabled: false
     # Docker image
-    frpc: ghcr.io/fatedier/frpc:v0.72.0
-    nginx: nginx:latest
+    frpc_image: ghcr.io/fatedier/frpc:v0.72.0
+    nginx_image: nginx:latest
     frps:
       - host: example.com
         port: 7000

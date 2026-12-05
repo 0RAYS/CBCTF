@@ -28,7 +28,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - An import keeps the name of its package. A rename is only for a name that would collide with another import or a local identifier, and the Kubernetes API groups keep the `corev1` style aliases.
 - A route behind the permission check declares its permission in `model.RoutePermissions`. A test pins that table against the registered routes, so a route without a declaration fails the build instead of answering 403 for everybody.
 - DB init in `internal/db/db.go` auto-runs `AutoMigrate`, sets join tables, ensures `pg_trgm`, applies the pending migrations, then seeds settings, branding, permissions, roles, groups, cron jobs, admin, and default OAuth providers.
-- Asynq workers live in `internal/task`; queue names/concurrency come from `asynq.queues` config.
+- Asynq workers live in `internal/task`; queue names/concurrency come from `asynq.concurrency` config.
 - Kubernetes code assumes either in-cluster config or `k8s.config` kubeconfig, then initializes Kubernetes, Multus NetworkAttachmentDefinition, Kube-OVN, and KubeVirt clients.
 - A flag that reaches the database takes its scoring defaults from `model.NewChallengeFlag`. The create, copy and reconcile paths call it instead of spelling the struct out, or the score curve depends on how the flag was born.
 - The compose YAML is the source of truth of a pods challenge: the template keeps the volumes and the cloud-init files verbatim, and the flag rows are derived from it. The YAML is restored from the template and never rebuilt from the flag rows, or the content around a flag and the volumes without one are lost.

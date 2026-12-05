@@ -158,7 +158,7 @@ VM 必须接入至少一个 VPC 网络
 | 模式         | 说明                                                         |
 |------------|------------------------------------------------------------|
 | 默认暴露       | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点              |
-| FRP 暴露     | 当 `k8s.frp.on` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
+| FRP 暴露     | 当 `k8s.frp.enabled` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
 | VM service | 不创建 Service、NodePort、FRP 转发或访问端点                           |
 
 ## 流量捕获
@@ -172,9 +172,9 @@ VM 必须接入至少一个 VPC 网络
 ```yaml
 k8s:
   frp:
-    on: true
-    frpc: ghcr.io/fatedier/frpc:v0.72.0
-    nginx: nginx:latest
+    enabled: true
+    frpc_image: ghcr.io/fatedier/frpc:v0.72.0
+    nginx_image: nginx:latest
     frps:
       - host: frps.example.com
         port: 7000

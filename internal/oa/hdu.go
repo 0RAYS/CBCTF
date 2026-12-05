@@ -19,7 +19,7 @@ func GetDefaultHDUCASOauth() model.Oauth {
 		Protocol:         model.OauthProtocolCAS,
 		AuthURL:          "https://sso.hdu.edu.cn/login",
 		UserInfoURL:      "https://sso.hdu.edu.cn/p3/serviceValidate",
-		CallbackURL:      fmt.Sprintf("%s/oauth/hducas/callback", config.Env.Host),
+		CallbackURL:      fmt.Sprintf("%s/oauth/hducas/callback", config.Env.PublicURL),
 		Provider:         "HDU CAS",
 		Uri:              "hducas",
 		IDClaim:          "{user}",
@@ -27,6 +27,6 @@ func GetDefaultHDUCASOauth() model.Oauth {
 		EmailClaim:       "{user}@hdu.edu.cn",
 		DescriptionClaim: "杭州电子科技大学 {attributes.DWMC} {attributes.SXZYMC} {user} {attributes.XM}",
 		On:               false,
-		Picture:          model.FileURL(fmt.Sprintf("%s/assets?filename=hdu", config.Env.Host)),
+		Picture:          model.FileURL(fmt.Sprintf("%s/assets?filename=hdu", config.Env.PublicURL)),
 	}
 }

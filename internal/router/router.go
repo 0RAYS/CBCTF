@@ -25,8 +25,8 @@ func Init() *gin.Engine {
 	router := gin.New()
 	router.ContextWithFallback = true
 
-	log.Logger.Infof("Trust proxies: %s", config.Env.Gin.Proxies)
-	if err := router.SetTrustedProxies(config.Env.Gin.Proxies); err != nil {
+	log.Logger.Infof("Trust proxies: %s", config.Env.Gin.TrustedProxies)
+	if err := router.SetTrustedProxies(config.Env.Gin.TrustedProxies); err != nil {
 		log.Logger.Warningf("Set trusted proxies failed: %s", err)
 	}
 
@@ -37,7 +37,7 @@ func Init() *gin.Engine {
 
 	{
 		router.GET("/", func(ctx *gin.Context) {
-			ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/platform", config.Env.Host))
+			ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/platform", config.Env.PublicURL))
 		})
 		router.Use(func(ctx *gin.Context) {
 			path := ctx.Request.URL.Path

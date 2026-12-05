@@ -9,7 +9,7 @@ import (
 const ResetPasswordEmailSubject = "Reset Your Password"
 
 func SendResetPasswordEmail(to, token string) error {
-	link := fmt.Sprintf("%s/platform/#/reset-password?token=%s", config.Env.Host, token)
+	link := fmt.Sprintf("%s/platform/#/reset-password?token=%s", config.Env.PublicURL, token)
 	html := buildHTML(
 		"Reset Your Password",
 		"We received a request to reset the password for your account. Click the button below to choose a new password.",

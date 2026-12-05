@@ -30,7 +30,7 @@ func challengeSidecarImages(challenge model.Challenge) []string {
 		if config.Env.K8S.Capture.Enabled {
 			sidecars = append(sidecars, config.Env.K8S.Capture.Image)
 		}
-		if config.Env.K8S.Frp.On {
+		if config.Env.K8S.Frp.Enabled {
 			sidecars = append(sidecars, config.Env.K8S.Frp.FrpcImage, config.Env.K8S.Frp.NginxImage)
 		}
 	}

@@ -36,7 +36,7 @@ func SavePicture(tx *gorm.DB, modelName string, modelID uint, file *multipart.Fi
 		RandID:   utils.UUID(),
 		Filename: file.Filename,
 		Size:     size,
-		Path:     model.FilePath(filepath.Join(config.Env.Path, "pictures", utils.UUID()+suffix)),
+		Path:     model.FilePath(filepath.Join(config.Env.DataDir, "pictures", utils.UUID()+suffix)),
 		Model:    modelName,
 		ModelID:  modelID,
 		Suffix:   suffix,
@@ -124,7 +124,7 @@ func SaveWriteup(tx *gorm.DB, contest model.Contest, team model.Team, file *mult
 		Filename: file.Filename,
 		Size:     size,
 		Path: model.FilePath(filepath.Join(
-			config.Env.Path,
+			config.Env.DataDir,
 			"writeups",
 			"contest-"+strconv.FormatUint(uint64(contest.ID), 10),
 			"team-"+strconv.FormatUint(uint64(team.ID), 10),

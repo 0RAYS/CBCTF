@@ -81,7 +81,7 @@ description: 配置镜像预热、靶机启动、附件生成器容量和资源�
 
 启动失败或等待超过就绪时限后，平台会停止该实例。就绪时限按实例形态区分：Pod 形态取 `k8s.victim.timeout.pod`，默认 240 秒；VPC 与靶场形态取 `k8s.victim.timeout.vpc`，默认 600 秒。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
 
-`asynq.queues.victim` 默认是 `8`，分别控制启动和停止任务的并发数。大量选手同时启动时，可结合节点容量调整；提高并发不会加快题目进程自身的初始化。
+`asynq.concurrency.victim` 默认是 `8`，分别控制启动和停止任务的并发数。大量选手同时启动时，可结合节点容量调整；提高并发不会加快题目进程自身的初始化。
 
 ### 资源与抓包配置
 
@@ -92,7 +92,7 @@ description: 配置镜像预热、靶机启动、附件生成器容量和资源�
 
 ## 网络暴露
 
-未启用 FRP 时，普通容器通过 NodePort 暴露服务。启用 `k8s.frp.on` 后，访问地址使用 FRPS 的地址和分配端口；需事先部署 FRPS，并配置服务器地址、认证 token 和允许分配的端口范围。
+未启用 FRP 时，普通容器通过 NodePort 暴露服务。启用 `k8s.frp.enabled` 后，访问地址使用 FRPS 的地址和分配端口；需事先部署 FRPS，并配置服务器地址、认证 token 和允许分配的端口范围。
 
 靶机就绪后，以页面显示的访问地址为准。VM 的访问入口需在题目中单独设计，详见[动态靶机](../guide/features/container)。
 
@@ -103,8 +103,8 @@ description: 配置镜像预热、靶机启动、附件生成器容量和资源�
 | 设置 | 用途 |
 | --- | --- |
 | `k8s.generator.pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动 |
-| `asynq.queues.generator` | 生成器启停任务并发数，默认 `3` |
-| `asynq.queues.attachment` | 平台同时处理附件生成任务的上限，默认 `32` |
+| `asynq.concurrency.generator` | 生成器启停任务并发数，默认 `3` |
+| `asynq.concurrency.attachment` | 平台同时处理附件生成任务的上限，默认 `32` |
 | `k8s.generator.image` | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
 
 比赛前在「比赛 → 生成器」确认实例已就绪，并根据脚本耗时和参赛队伍数增加实例。全局生成器用于题库测试，不能代替比赛专用生成器。

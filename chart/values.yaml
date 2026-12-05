@@ -100,7 +100,7 @@ ingress:
 
 cbctf:
   # Public URL of the platform (used in emails, links, etc.)
-  host: "http://cbctf.local"
+  public_url: "http://cbctf.local"
 
   gin:
     mode: release   # debug / release / test
@@ -111,11 +111,11 @@ cbctf:
       challenge: 8   # MiB
       writeup: 8     # MiB
     # Trusted reverse proxy IPs (add your ingress controller pod CIDR)
-    proxies:
+    trusted_proxies:
       - "127.0.0.1"
       - "::1"
     # Browser request Origins allowed by CORS and auth cookie SameSite handling
-    origins:
+    allowed_origins:
       - "http://cbctf.local"
     access_log:
       exclude_paths:
@@ -137,7 +137,7 @@ cbctf:
   asynq:
     log:
       level: info
-    queues:
+    concurrency:
       victim: 8
       traffic: 2
       generator: 3
@@ -176,9 +176,9 @@ cbctf:
     # backend reads it to resolve the images the registries serve.
     image_pull_secret: ""
     frp:
-      "on": false
-      frpc: "ghcr.io/fatedier/frpc:v0.72.0"
-      nginx: "nginx:latest"
+      enabled: false
+      frpc_image: "ghcr.io/fatedier/frpc:v0.72.0"
+      nginx_image: "nginx:latest"
       frps: []
 
   cheat:

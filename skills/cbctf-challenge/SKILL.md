@@ -306,7 +306,7 @@ services:
 | 容器 | 作用 | 镜像来自 | 位置 |
 |------|------|----------|------|
 | `capture` | rustnet 抓包 sidecar，采集靶机流量供平台分析 | `k8s.capture.image` | 靶机 Pod 的第一个容器 |
-| `frpc` + `nginx` | FRP 暴露，TCP 走 nginx 转发 | `k8s.frp.frpc` / `k8s.frp.nginx` | 独立的 `frpc-<victimID>` Pod |
+| `frpc` + `nginx` | FRP 暴露，TCP 走 nginx 转发 | `k8s.frp.frpc_image` / `k8s.frp.nginx_image` | 独立的 `frpc-<victimID>` Pod |
 | `generator-install` | 平台生成器运行时（init 容器） | `k8s.generator.image` | 生成器 Pod 的 init 容器 |
 
 生成器题目的**业务容器镜像**是题目字段 `generator_image`，与平台运行时的 `k8s.generator.image` 不是一回事：前者是作者自己的镜像，后者是平台注入的运行时。
@@ -320,8 +320,8 @@ k8s.generator.image        # 生成器运行时镜像
 k8s.generator.pool_size    # 生成器实例池大小
 k8s.victim.timeout.pod     # Pod 形态靶机就绪时限,秒
 k8s.victim.timeout.vpc     # VPC 与靶场形态靶机就绪时限,秒
-k8s.frp.on                 # 是否启用 FRP 暴露
-k8s.frp.frpc / k8s.frp.nginx
+k8s.frp.enabled                 # 是否启用 FRP 暴露
+k8s.frp.frpc_image / k8s.frp.nginx_image
 k8s.frp.frps[]             # frps 地址、端口、token、端口区间
 ```
 

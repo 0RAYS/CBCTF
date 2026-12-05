@@ -66,7 +66,7 @@ func (c Challenge) AttachmentCachePathForRevision(teamID uint, flags []string, r
 
 // DataPath 返回数据根目录。
 func DataPath() string {
-	return config.Env.Path
+	return config.Env.DataDir
 }
 
 func (c Challenge) BasicDir() string {

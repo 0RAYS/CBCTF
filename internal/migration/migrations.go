@@ -30,6 +30,19 @@ func renameSettings(tx *gorm.DB) error {
 		{"gin.pprof.whitelist", "gin.pprof.allow_ips"},
 		{"cheat.ip.whitelist", "cheat.ip.exclude"},
 		{"webhook.whitelist", "webhook.allowed_targets"},
+		{"host", "public_url"},
+		{"gin.proxies", "gin.trusted_proxies"},
+		{"gin.origins", "gin.allowed_origins"},
+		{"asynq.queues.victim", "asynq.concurrency.victim"},
+		{"asynq.queues.traffic", "asynq.concurrency.traffic"},
+		{"asynq.queues.generator", "asynq.concurrency.generator"},
+		{"asynq.queues.attachment", "asynq.concurrency.attachment"},
+		{"asynq.queues.email", "asynq.concurrency.email"},
+		{"asynq.queues.webhook", "asynq.concurrency.webhook"},
+		{"asynq.queues.image", "asynq.concurrency.image"},
+		{"k8s.frp.on", "k8s.frp.enabled"},
+		{"k8s.frp.frpc", "k8s.frp.frpc_image"},
+		{"k8s.frp.nginx", "k8s.frp.nginx_image"},
 	} {
 		if err := RenameSetting(tx, rename.from, rename.to); err != nil {
 			return err

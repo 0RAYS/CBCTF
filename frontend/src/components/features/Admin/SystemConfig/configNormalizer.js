@@ -10,20 +10,20 @@ export function normalizeConfig(source) {
     return null;
   }
   return {
-    host: fallback(source?.host, ''),
-    path: fallback(source?.path, ''),
-    asyncq: {
+    public_url: fallback(source?.public_url, ''),
+    data_dir: fallback(source?.data_dir, ''),
+    asynq: {
       log: {
-        level: upperLevel(fallback(source?.asyncq_log_level, '')),
+        level: upperLevel(fallback(source?.asynq_log_level, '')),
       },
-      queues: {
-        victim: fallback(source?.asyncq_victim_concurrency, 0),
-        traffic: fallback(source?.asyncq_traffic_concurrency, 0),
-        generator: fallback(source?.asyncq_generator_concurrency, 0),
-        attachment: fallback(source?.asyncq_attachment_concurrency, 0),
-        email: fallback(source?.asyncq_email_concurrency, 0),
-        webhook: fallback(source?.asyncq_webhook_concurrency, 0),
-        image: fallback(source?.asyncq_image_concurrency, 0),
+      concurrency: {
+        victim: fallback(source?.asynq_victim_concurrency, 0),
+        traffic: fallback(source?.asynq_traffic_concurrency, 0),
+        generator: fallback(source?.asynq_generator_concurrency, 0),
+        attachment: fallback(source?.asynq_attachment_concurrency, 0),
+        email: fallback(source?.asynq_email_concurrency, 0),
+        webhook: fallback(source?.asynq_webhook_concurrency, 0),
+        image: fallback(source?.asynq_image_concurrency, 0),
       },
     },
     gin: {
@@ -35,11 +35,11 @@ export function normalizeConfig(source) {
         challenge: fallback(source?.gin_upload_challenge, 0),
         writeup: fallback(source?.gin_upload_writeup, 0),
       },
-      proxies: fallback(source?.gin_proxies, []),
+      trusted_proxies: fallback(source?.gin_trusted_proxies, []),
       access_log: {
         exclude_paths: fallback(source?.gin_access_log_exclude_paths, []),
       },
-      origins: fallback(source?.gin_origins, []),
+      allowed_origins: fallback(source?.gin_allowed_origins, []),
       jwt: {
         secret: fallback(source?.gin_jwt_secret, ''),
       },
@@ -88,9 +88,9 @@ export function normalizeConfig(source) {
         },
       },
       frp: {
-        frpc: fallback(source?.k8s_frp_frpc, ''),
-        nginx: fallback(source?.k8s_frp_nginx, ''),
-        on: fallback(source?.k8s_frp_on, false),
+        frpc_image: fallback(source?.k8s_frp_frpc_image, ''),
+        nginx_image: fallback(source?.k8s_frp_nginx_image, ''),
+        enabled: fallback(source?.k8s_frp_enabled, false),
         frps: fallback(source?.k8s_frp_frps, []),
       },
     },

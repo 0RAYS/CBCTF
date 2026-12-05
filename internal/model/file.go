@@ -37,7 +37,7 @@ func (f FilePath) Value() (driver.Value, error) {
 	if f == "" {
 		return nil, nil
 	}
-	return strings.TrimPrefix(string(f), config.Env.Path), nil
+	return strings.TrimPrefix(string(f), config.Env.DataDir), nil
 }
 
 func (f *FilePath) Scan(value any) error {
@@ -49,7 +49,7 @@ func (f *FilePath) Scan(value any) error {
 		*f = ""
 		return nil
 	}
-	*f = FilePath(filepath.Join(config.Env.Path, strings.TrimLeft(string(bytes), `/\`)))
+	*f = FilePath(filepath.Join(config.Env.DataDir, strings.TrimLeft(string(bytes), `/\`)))
 	return nil
 }
 
@@ -59,7 +59,7 @@ func (a FileURL) Value() (driver.Value, error) {
 	if a == "" {
 		return nil, nil
 	}
-	return strings.TrimPrefix(string(a), config.Env.Host), nil
+	return strings.TrimPrefix(string(a), config.Env.PublicURL), nil
 }
 
 func (a *FileURL) Scan(value any) error {
@@ -74,7 +74,7 @@ func (a *FileURL) Scan(value any) error {
 	if strings.HasPrefix(string(bytes), "https://") || strings.HasPrefix(string(bytes), "http://") {
 		*a = FileURL(bytes)
 	} else {
-		*a = FileURL(config.Env.Host + string(bytes))
+		*a = FileURL(config.Env.PublicURL + string(bytes))
 	}
 	return nil
 }

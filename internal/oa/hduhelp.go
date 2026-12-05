@@ -19,7 +19,7 @@ func GetDefaultHDUHelpOauth() model.Oauth {
 		AuthURL:          "https://api.hduhelp.com/oauth/authorize",
 		TokenURL:         "https://api.hduhelp.com/oauth/token",
 		UserInfoURL:      "https://api.hduhelp.com/salmon_base/student/info",
-		CallbackURL:      fmt.Sprintf("%s/oauth/hduhelp/callback", config.Env.Host),
+		CallbackURL:      fmt.Sprintf("%s/oauth/hduhelp/callback", config.Env.PublicURL),
 		ClientID:         "",
 		ClientSecret:     "",
 		Provider:         "HDUHelp",
@@ -30,6 +30,6 @@ func GetDefaultHDUHelpOauth() model.Oauth {
 		PictureClaim:     "",
 		DescriptionClaim: "{data.unitName} {data.majorName} {data.staffName}",
 		On:               false,
-		Picture:          model.FileURL(fmt.Sprintf("%s/assets?filename=hduhelp", config.Env.Host)),
+		Picture:          model.FileURL(fmt.Sprintf("%s/assets?filename=hduhelp", config.Env.PublicURL)),
 	}
 }

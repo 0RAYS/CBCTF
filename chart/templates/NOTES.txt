@@ -21,7 +21,7 @@ CBCTF URL:
   kubectl get svc {{ include "cbctf.fullname" . }} -n {{ .Release.Namespace }} -w
 {{- else }}
   kubectl port-forward svc/{{ include "cbctf.fullname" . }} 8000:{{ .Values.service.port }} -n {{ .Release.Namespace }}
-  Then open http://localhost:8000/platform/ (configure cbctf.host for the public URL).
+  Then open http://localhost:8000/platform/ (configure cbctf.public_url for the public URL).
 {{- end }}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

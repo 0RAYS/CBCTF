@@ -48,7 +48,7 @@ func ListOauth(ctx *gin.Context) {
 	oauthProviderMapLock.RLock()
 	for _, provider := range oauthProviderMap {
 		data = append(data, gin.H{
-			"url":      fmt.Sprintf("%s/oauth/%s", config.Env.Host, provider.Uri),
+			"url":      fmt.Sprintf("%s/oauth/%s", config.Env.PublicURL, provider.Uri),
 			"name":     provider.Provider,
 			"protocol": provider.Protocol,
 			"picture":  provider.Picture,
@@ -119,7 +119,7 @@ func OauthCallback(ctx *gin.Context) {
 		return
 	}
 	prometheus.RecordUserLogin(provider.Provider, true)
-	url := fmt.Sprintf("%s/platform/#/oauth/callback?code=%s", config.Env.Host, code)
+	url := fmt.Sprintf("%s/platform/#/oauth/callback?code=%s", config.Env.PublicURL, code)
 	ctx.Redirect(http.StatusTemporaryRedirect, url)
 }
 

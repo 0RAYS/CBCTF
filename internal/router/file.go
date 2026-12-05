@@ -118,7 +118,7 @@ func UploadPicture(v string) gin.HandlerFunc {
 		if v != "contest" {
 			_, _ = task.EnqueueResizeImageTask(string(record.Path), 100, 100)
 		}
-		path = fmt.Sprintf("%s/%s", config.Env.Host, strings.TrimPrefix(path, "/"))
+		path = fmt.Sprintf("%s/%s", config.Env.PublicURL, strings.TrimPrefix(path, "/"))
 		ctx.Set(middleware.CTXEventSuccessKey, true)
 		resp.JSON(ctx, model.SuccessRetVal(path))
 	}
@@ -215,7 +215,7 @@ func GetWriteUPs(ctx *gin.Context) {
 
 func ExportContestWriteups(ctx *gin.Context) {
 	contest := middleware.GetContest(ctx)
-	src := filepath.Join(config.Env.Path, "writeups", "contest-"+strconv.FormatUint(uint64(contest.ID), 10))
+	src := filepath.Join(config.Env.DataDir, "writeups", "contest-"+strconv.FormatUint(uint64(contest.ID), 10))
 	if stat, err := os.Stat(src); err != nil || !stat.IsDir() {
 		if err != nil && !os.IsNotExist(err) {
 			log.Logger.Warningf("Failed to stat writeup directory: %s", err)

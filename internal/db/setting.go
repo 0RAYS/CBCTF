@@ -104,23 +104,23 @@ func (s *SettingRepo) InitSettings() model.RetVal {
 // values a fresh deployment starts from.
 func defaultSettings() []model.Setting {
 	return []model.Setting{
-		{Key: model.HostSettingKey, Value: model.SettingValue{V: config.Env.Host}},
+		{Key: model.PublicURLSettingKey, Value: model.SettingValue{V: config.Env.PublicURL}},
 
-		{Key: model.AsyncQLogLevelSettingKey, Value: model.SettingValue{V: config.Env.AsyncQ.Log.Level}},
-		{Key: model.AsyncQVictimConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Victim}},
-		{Key: model.AsyncQTrafficConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Traffic}},
-		{Key: model.AsyncQGeneratorConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Generator}},
-		{Key: model.AsyncQAttachmentConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Attachment}},
-		{Key: model.AsyncQEmailConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Email}},
-		{Key: model.AsyncQWebhookConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Webhook}},
-		{Key: model.AsyncQImageConcurrencyKey, Value: model.SettingValue{V: config.Env.AsyncQ.Queues.Image}},
+		{Key: model.AsynqLogLevelSettingKey, Value: model.SettingValue{V: config.Env.Asynq.Log.Level}},
+		{Key: model.AsynqVictimConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Victim}},
+		{Key: model.AsynqTrafficConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Traffic}},
+		{Key: model.AsynqGeneratorConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Generator}},
+		{Key: model.AsynqAttachmentConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Attachment}},
+		{Key: model.AsynqEmailConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Email}},
+		{Key: model.AsynqWebhookConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Webhook}},
+		{Key: model.AsynqImageConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Image}},
 
 		{Key: model.GinModeSettingKey, Value: model.SettingValue{V: config.Env.Gin.Mode}},
 		{Key: model.GinUploadPictureSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Picture}},
 		{Key: model.GinUploadChallengeSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Challenge}},
 		{Key: model.GinUploadWriteupSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.Writeup}},
-		{Key: model.GinProxiesSettingKey, Value: model.SettingValue{V: config.Env.Gin.Proxies}},
-		{Key: model.GinOriginsSettingKey, Value: model.SettingValue{V: config.Env.Gin.Origins}},
+		{Key: model.GinTrustedProxiesSettingKey, Value: model.SettingValue{V: config.Env.Gin.TrustedProxies}},
+		{Key: model.GinAllowedOriginsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AllowedOrigins}},
 		{Key: model.GinAccessLogExcludePathsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AccessLog.ExcludePaths}},
 		{Key: model.GinJWTSecretSettingKey, Value: model.SettingValue{V: utils.UUID()}},
 		{Key: model.GinMetricsAllowIPsSettingKey, Value: model.SettingValue{V: config.Env.Gin.Metrics.AllowIPs}},
@@ -131,7 +131,7 @@ func defaultSettings() []model.Setting {
 		{Key: model.K8SCaptureEnabledSettingKey, Value: model.SettingValue{V: config.Env.K8S.Capture.Enabled}},
 		{Key: model.K8SGeneratorImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Generator.Image}},
 		{Key: model.K8SGeneratorPoolSizeSettingKey, Value: model.SettingValue{V: config.Env.K8S.Generator.PoolSize}},
-		{Key: model.K8SFrpOnSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.On}},
+		{Key: model.K8SFrpEnabledSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.Enabled}},
 		{Key: model.K8SFrpFrpcImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.FrpcImage}},
 		{Key: model.K8SFrpNginxImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.NginxImage}},
 		{Key: model.K8SFrpFrpsSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.Frps}},
@@ -191,32 +191,32 @@ func (s *SettingRepo) ReadSnapshot() (*config.Config, model.RetVal) {
 func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 	var ret model.RetVal
 
-	if next.Host, ret = GetValue[string](s, model.HostSettingKey); !ret.OK {
+	if next.PublicURL, ret = GetValue[string](s, model.PublicURLSettingKey); !ret.OK {
 		return ret
 	}
 
-	if next.AsyncQ.Log.Level, ret = GetValue[string](s, model.AsyncQLogLevelSettingKey); !ret.OK {
+	if next.Asynq.Log.Level, ret = GetValue[string](s, model.AsynqLogLevelSettingKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Victim, ret = GetValue[int](s, model.AsyncQVictimConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Victim, ret = GetValue[int](s, model.AsynqVictimConcurrencyKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Traffic, ret = GetValue[int](s, model.AsyncQTrafficConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Traffic, ret = GetValue[int](s, model.AsynqTrafficConcurrencyKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Generator, ret = GetValue[int](s, model.AsyncQGeneratorConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Generator, ret = GetValue[int](s, model.AsynqGeneratorConcurrencyKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Attachment, ret = GetValue[int](s, model.AsyncQAttachmentConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Attachment, ret = GetValue[int](s, model.AsynqAttachmentConcurrencyKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Email, ret = GetValue[int](s, model.AsyncQEmailConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Email, ret = GetValue[int](s, model.AsynqEmailConcurrencyKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Webhook, ret = GetValue[int](s, model.AsyncQWebhookConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Webhook, ret = GetValue[int](s, model.AsynqWebhookConcurrencyKey); !ret.OK {
 		return ret
 	}
-	if next.AsyncQ.Queues.Image, ret = GetValue[int](s, model.AsyncQImageConcurrencyKey); !ret.OK {
+	if next.Asynq.Concurrency.Image, ret = GetValue[int](s, model.AsynqImageConcurrencyKey); !ret.OK {
 		return ret
 	}
 
@@ -232,10 +232,10 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 	if next.Gin.Upload.Writeup, ret = GetValue[int](s, model.GinUploadWriteupSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Proxies, ret = GetValue[[]string](s, model.GinProxiesSettingKey); !ret.OK {
+	if next.Gin.TrustedProxies, ret = GetValue[[]string](s, model.GinTrustedProxiesSettingKey); !ret.OK {
 		return ret
 	}
-	if next.Gin.Origins, ret = GetValue[[]string](s, model.GinOriginsSettingKey); !ret.OK {
+	if next.Gin.AllowedOrigins, ret = GetValue[[]string](s, model.GinAllowedOriginsSettingKey); !ret.OK {
 		return ret
 	}
 	if next.Gin.AccessLog.ExcludePaths, ret = GetValue[[]string](s, model.GinAccessLogExcludePathsSettingKey); !ret.OK {
@@ -272,7 +272,7 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 	if next.K8S.Victim.Timeout.VPC, ret = GetValue[int](s, model.K8SVictimTimeoutVPCSettingKey); !ret.OK {
 		return ret
 	}
-	if next.K8S.Frp.On, ret = GetValue[bool](s, model.K8SFrpOnSettingKey); !ret.OK {
+	if next.K8S.Frp.Enabled, ret = GetValue[bool](s, model.K8SFrpEnabledSettingKey); !ret.OK {
 		return ret
 	}
 	if next.K8S.Frp.FrpcImage, ret = GetValue[string](s, model.K8SFrpFrpcImageSettingKey); !ret.OK {

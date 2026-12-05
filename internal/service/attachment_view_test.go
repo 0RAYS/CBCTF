@@ -16,7 +16,7 @@ import (
 
 func TestChallengeListAndStatusUseDownloadNameInsteadOfServerPath(t *testing.T) {
 	previous, previousLog := config.Env, log.Logger
-	config.Env = &config.Config{Path: t.TempDir()}
+	config.Env = &config.Config{DataDir: t.TempDir()}
 	log.Init()
 	t.Cleanup(func() { config.Env, log.Logger = previous, previousLog })
 	// Only file presentation is exercised; database queries run without a connection.

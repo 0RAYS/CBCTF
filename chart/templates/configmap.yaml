@@ -7,20 +7,20 @@ metadata:
     {{- include "cbctf.labels" . | nindent 4 }}
 data:
   config.yaml: |
-    host: {{ .Values.cbctf.host | quote }}
-    path: /app/data
+    public_url: {{ .Values.cbctf.public_url | quote }}
+    data_dir: /app/data
 
     asynq:
       log:
         level: {{ .Values.cbctf.asynq.log.level | quote }}
-      queues:
-        victim: {{ .Values.cbctf.asynq.queues.victim }}
-        traffic: {{ .Values.cbctf.asynq.queues.traffic }}
-        generator: {{ .Values.cbctf.asynq.queues.generator }}
-        attachment: {{ .Values.cbctf.asynq.queues.attachment }}
-        email: {{ .Values.cbctf.asynq.queues.email }}
-        webhook: {{ .Values.cbctf.asynq.queues.webhook }}
-        image: {{ .Values.cbctf.asynq.queues.image }}
+      concurrency:
+        victim: {{ .Values.cbctf.asynq.concurrency.victim }}
+        traffic: {{ .Values.cbctf.asynq.concurrency.traffic }}
+        generator: {{ .Values.cbctf.asynq.concurrency.generator }}
+        attachment: {{ .Values.cbctf.asynq.concurrency.attachment }}
+        email: {{ .Values.cbctf.asynq.concurrency.email }}
+        webhook: {{ .Values.cbctf.asynq.concurrency.webhook }}
+        image: {{ .Values.cbctf.asynq.concurrency.image }}
 
     gin:
       mode: {{ .Values.cbctf.gin.mode | quote }}
@@ -30,8 +30,8 @@ data:
         picture: {{ .Values.cbctf.gin.upload.picture }}
         challenge: {{ .Values.cbctf.gin.upload.challenge }}
         writeup: {{ .Values.cbctf.gin.upload.writeup }}
-      proxies: {{ toYaml .Values.cbctf.gin.proxies | nindent 8 }}
-      origins: {{ toYaml .Values.cbctf.gin.origins | nindent 8 }}
+      trusted_proxies: {{ toYaml .Values.cbctf.gin.trusted_proxies | nindent 8 }}
+      allowed_origins: {{ toYaml .Values.cbctf.gin.allowed_origins | nindent 8 }}
       access_log:
         exclude_paths: {{ toYaml .Values.cbctf.gin.access_log.exclude_paths | nindent 10 }}
       metrics:
@@ -74,9 +74,9 @@ data:
           vpc: {{ .Values.cbctf.k8s.victim.timeout.vpc }}
       image_pull_secret: {{ .Values.cbctf.k8s.image_pull_secret | quote }}
       frp:
-        on: {{ .Values.cbctf.k8s.frp.on }}
-        frpc: {{ .Values.cbctf.k8s.frp.frpc | quote }}
-        nginx: {{ .Values.cbctf.k8s.frp.nginx | quote }}
+        enabled: {{ .Values.cbctf.k8s.frp.enabled }}
+        frpc_image: {{ .Values.cbctf.k8s.frp.frpc_image | quote }}
+        nginx_image: {{ .Values.cbctf.k8s.frp.nginx_image | quote }}
         frps: {{ toYaml .Values.cbctf.k8s.frp.frps | nindent 10 }}
 
     cheat:

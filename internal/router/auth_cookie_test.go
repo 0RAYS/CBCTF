@@ -29,8 +29,8 @@ func TestAuthCookieOriginPolicy(t *testing.T) {
 		{name: "no Origin", host: "http://cbctf.local", origin: "", origins: []string{"http://cbctf.local"}, secure: false, sameSite: http.SameSiteLaxMode},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			config.Env = &config.Config{Host: test.host}
-			config.Env.Gin.Origins = test.origins
+			config.Env = &config.Config{PublicURL: test.host}
+			config.Env.Gin.AllowedOrigins = test.origins
 			for _, logout := range []bool{false, true} {
 				recorder := httptest.NewRecorder()
 				ctx, _ := gin.CreateTestContext(recorder)

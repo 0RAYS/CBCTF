@@ -59,7 +59,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 - 访问路径是否包含 `/platform/`
 - Ingress 是否把 `/` 路径转发到应用 Service
-- `cbctf.host` 是否为实际外部地址，且没有尾部 `/`
+- `cbctf.public_url` 是否为实际外部地址，且没有尾部 `/`
 - 浏览器控制台是否有 CORS 或资源加载错误
 
 ## Helm 部署后无法访问
@@ -75,17 +75,17 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 排查方向：
 
-- `cbctf.host` 必须是用户浏览器可访问的外部地址
+- `cbctf.public_url` 必须是用户浏览器可访问的外部地址
 - OAuth 提供商回调地址应指向后端的 `/oauth/{provider}/callback`
 - 如果前后端分离，当前 OAuth 登录完成后仍默认跳回后端 `/platform/#/oauth/callback` 页面
-- 检查 `gin.origins` 是否包含前端页面发起请求时的 `Origin`
+- 检查 `gin.allowed_origins` 是否包含前端页面发起请求时的 `Origin`
 - 检查浏览器是否保存认证 Cookie：同源 HTTP 应为 `SameSite=Lax`，跨域登录为 `SameSite=None; Secure`，后者需要 HTTPS
 - 新用户登录后接口提示权限不足：检查是否加入了带 `user` 角色的分组；`registration.default_group: 0` 不自动授权
 - 注册或加入队伍失败：检查账号是否验证邮箱，SMTP 是否可用
 
 ## 修改 values 后配置没有变化
 
-`host`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](./settings)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
+`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](./settings)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
 
 ## 上传失败
 

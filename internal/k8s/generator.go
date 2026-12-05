@@ -91,7 +91,7 @@ func StartGenerator(ctx context.Context, source model.GeneratorSource, generator
 						Name:      nfsVolumeName,
 						MountPath: "/root/mnt",
 						SubPath: strings.TrimPrefix(
-							strings.TrimPrefix(source.SourceDir(), config.Env.Path), "/",
+							strings.TrimPrefix(source.SourceDir(), config.Env.DataDir), "/",
 						),
 					},
 				},

@@ -99,37 +99,37 @@ export function K8sConfigSection({ config, updateConfig }) {
 
       <div className="space-y-2">
         <ConfigField
-          label={t('admin.system.labels.frpOn')}
+          label={t('admin.system.labels.frpEnabled')}
           type="boolean"
-          value={config.k8s.frp.on}
+          value={config.k8s.frp.enabled}
           options={[
             { value: 'true', label: t('common.yes') },
             { value: 'false', label: t('common.no') },
           ]}
           onChange={(value) =>
             updateConfig((draft) => {
-              draft.k8s.frp.on = value;
+              draft.k8s.frp.enabled = value;
             })
           }
         />
-        <span className="text-xs font-mono text-neutral-400">{t('admin.system.labels.frpc')}</span>
+        <span className="text-xs font-mono text-neutral-400">{t('admin.system.labels.frpcImage')}</span>
         <Input
           size="sm"
-          value={config.k8s.frp.frpc}
+          value={config.k8s.frp.frpc_image}
           onChange={(event) =>
             updateConfig((draft) => {
-              draft.k8s.frp.frpc = event.target.value;
+              draft.k8s.frp.frpc_image = event.target.value;
             })
           }
           placeholder={t('admin.system.k8s.frp')}
         />
-        <span className="text-xs font-mono text-neutral-400">{t('admin.system.labels.nginx')}</span>
+        <span className="text-xs font-mono text-neutral-400">{t('admin.system.labels.nginxImage')}</span>
         <Input
           size="sm"
-          value={config.k8s.frp.nginx}
+          value={config.k8s.frp.nginx_image}
           onChange={(event) =>
             updateConfig((draft) => {
-              draft.k8s.frp.nginx = event.target.value;
+              draft.k8s.frp.nginx_image = event.target.value;
             })
           }
           placeholder={t('admin.system.k8s.nginx')}
@@ -138,14 +138,14 @@ export function K8sConfigSection({ config, updateConfig }) {
 
         <div className="space-y-1 pt-2">
           <div className="text-xs font-mono text-neutral-400 bg-neutral-800/50 px-2 py-0.5 rounded">
-            <span className="text-neutral-400">{t('admin.system.k8s.frp')}:</span> {config.k8s.frp.frpc}
+            <span className="text-neutral-400">{t('admin.system.k8s.frp')}:</span> {config.k8s.frp.frpc_image}
           </div>
           <div className="text-xs font-mono text-neutral-400 bg-neutral-800/50 px-2 py-0.5 rounded">
-            <span className="text-neutral-400">{t('admin.system.k8s.nginx')}:</span> {config.k8s.frp.nginx}
+            <span className="text-neutral-400">{t('admin.system.k8s.nginx')}:</span> {config.k8s.frp.nginx_image}
           </div>
           <div className="text-xs font-mono text-neutral-400 bg-neutral-800/50 px-2 py-0.5 rounded">
             <span className="text-neutral-400">{t('admin.system.k8s.enabled')}:</span>{' '}
-            {config.k8s.frp.on ? t('common.yes') : t('common.no')}
+            {config.k8s.frp.enabled ? t('common.yes') : t('common.no')}
           </div>
           {(config.k8s.frp.frps || []).map((frps, index) => (
             <div key={index} className="text-xs font-mono text-neutral-400 bg-neutral-800/50 px-2 py-0.5 rounded ml-2">

@@ -28,15 +28,15 @@ export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, is
   return (
     <ConfigSection title={t('admin.system.sections.basic')} icon={IconDatabase}>
       <ConfigField
-        label={t('admin.system.labels.host')}
-        value={config.host}
+        label={t('admin.system.labels.publicUrl')}
+        value={config.public_url}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.host = value;
+            draft.public_url = value;
           })
         }
       />
-      <ConfigField label={t('admin.system.labels.path')} value={config.path} disabled />
+      <ConfigField label={t('admin.system.labels.dataDir')} value={config.data_dir} disabled />
       <div className="space-y-2">
         <ConfigField label={t('admin.system.labels.geocity_db')} value={config.geocity_db} />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -56,81 +56,81 @@ export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, is
       <ConfigField
         label={t('admin.system.labels.workerLog')}
         type="select"
-        value={config.asyncq.log.level}
+        value={config.asynq.log.level}
         options={['DEBUG', 'INFO', 'WARNING', 'ERROR']}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.log.level = value;
+            draft.asynq.log.level = value;
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.victimConcurrency')}
         type="number"
-        value={config.asyncq.queues.victim}
+        value={config.asynq.concurrency.victim}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.victim = sanitizeNumber(value, config.asyncq.queues.victim);
+            draft.asynq.concurrency.victim = sanitizeNumber(value, config.asynq.concurrency.victim);
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.trafficConcurrency')}
         type="number"
-        value={config.asyncq.queues.traffic}
+        value={config.asynq.concurrency.traffic}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.traffic = sanitizeNumber(value, config.asyncq.queues.traffic);
+            draft.asynq.concurrency.traffic = sanitizeNumber(value, config.asynq.concurrency.traffic);
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.generatorConcurrency')}
         type="number"
-        value={config.asyncq.queues.generator}
+        value={config.asynq.concurrency.generator}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.generator = sanitizeNumber(value, config.asyncq.queues.generator);
+            draft.asynq.concurrency.generator = sanitizeNumber(value, config.asynq.concurrency.generator);
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.attachmentConcurrency')}
         type="number"
-        value={config.asyncq.queues.attachment}
+        value={config.asynq.concurrency.attachment}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.attachment = sanitizeNumber(value, config.asyncq.queues.attachment);
+            draft.asynq.concurrency.attachment = sanitizeNumber(value, config.asynq.concurrency.attachment);
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.emailConcurrency')}
         type="number"
-        value={config.asyncq.queues.email}
+        value={config.asynq.concurrency.email}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.email = sanitizeNumber(value, config.asyncq.queues.email);
+            draft.asynq.concurrency.email = sanitizeNumber(value, config.asynq.concurrency.email);
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.webhookConcurrency')}
         type="number"
-        value={config.asyncq.queues.webhook}
+        value={config.asynq.concurrency.webhook}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.webhook = sanitizeNumber(value, config.asyncq.queues.webhook);
+            draft.asynq.concurrency.webhook = sanitizeNumber(value, config.asynq.concurrency.webhook);
           })
         }
       />
       <ConfigField
         label={t('admin.system.labels.imageConcurrency')}
         type="number"
-        value={config.asyncq.queues.image}
+        value={config.asynq.concurrency.image}
         onChange={(value) =>
           updateConfig((draft) => {
-            draft.asyncq.queues.image = sanitizeNumber(value, config.asyncq.queues.image);
+            draft.asynq.concurrency.image = sanitizeNumber(value, config.asynq.concurrency.image);
           })
         }
       />

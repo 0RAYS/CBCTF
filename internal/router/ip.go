@@ -20,7 +20,7 @@ func SearchIP(ctx *gin.Context) {
 	if !bindForm(ctx, &form) {
 		return
 	}
-	ip, err := utils.SearchIP(form.IP, filepath.Join(config.Env.Path, "GeoLite2-City.mmdb"))
+	ip, err := utils.SearchIP(form.IP, filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb"))
 	if err != nil {
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoIP", form.IP, err))
 		return
