@@ -3,6 +3,7 @@ package router
 import (
 	"context"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -65,6 +66,19 @@ func DownloadFile(eventType string) gin.HandlerFunc {
 	}
 }
 
+// saveUploadedFile 写入上传内容，写入失败时删除刚登记的文件记录。
+func saveUploadedFile(ctx *gin.Context, file *multipart.FileHeader, record model.File) error {
+	err := ctx.SaveUploadedFile(file, string(record.Path))
+	if err == nil {
+		return nil
+	}
+	log.Logger.Warningf("Failed to save file: %s", err)
+	if ret := db.InitFileRepo(db.DB.WithContext(ctx.Request.Context())).DeleteByRandID(record.RandID); !ret.OK {
+		log.Logger.Warningf("Failed to drop the file record of a failed upload: %s", ret)
+	}
+	return err
+}
+
 func UploadPicture(v string) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		file, err := ctx.FormFile(string(model.PictureFileType))
@@ -105,14 +119,13 @@ func UploadPicture(v string) gin.HandlerFunc {
 			resp.JSON(ctx, ret)
 			return
 		}
+		if err = saveUploadedFile(ctx, file, record); err != nil {
+			resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", string(record.Path), err))
+			return
+		}
 		path, ret := service.UpdatePicture(db.DB.WithContext(ctx.Request.Context()), v, id, record)
 		if !ret.OK {
 			resp.JSON(ctx, ret)
-			return
-		}
-		if err = ctx.SaveUploadedFile(file, string(record.Path)); err != nil {
-			log.Logger.Warningf("Failed to save file: %s", err)
-			resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", string(record.Path), err))
 			return
 		}
 		if v != "contest" {
@@ -142,14 +155,14 @@ func UploadChallenge(ctx *gin.Context) {
 		resp.JSON(ctx, model.FailRetVal(i18n.Model.Challenge.InvalidType, "Challenge", fmt.Sprintf("challenge_id=%d,type=%s", challenge.ID, challenge.Type), nil))
 		return
 	}
-	record, ret := service.SaveChallenge(db.DB.WithContext(ctx.Request.Context()), challenge, file, path)
-	if !ret.OK {
-		resp.JSON(ctx, ret)
+	// 先落盘再换记录，写入失败时旧附件的记录与文件都还在。
+	if err = ctx.SaveUploadedFile(file, path); err != nil {
+		log.Logger.Warningf("Failed to save file: %s", err)
+		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", path, err))
 		return
 	}
-	if err = ctx.SaveUploadedFile(file, string(record.Path)); err != nil {
-		log.Logger.Warningf("Failed to save file: %s", err)
-		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", string(record.Path), err))
+	if _, ret := service.SaveChallenge(db.DB.WithContext(ctx.Request.Context()), challenge, file, path); !ret.OK {
+		resp.JSON(ctx, ret)
 		return
 	}
 	ctx.Set(middleware.CTXEventSuccessKey, true)
@@ -170,8 +183,7 @@ func UploadWriteup(ctx *gin.Context) {
 		resp.JSON(ctx, ret)
 		return
 	}
-	if err = ctx.SaveUploadedFile(file, string(record.Path)); err != nil {
-		log.Logger.Warningf("Failed to save file: %s", err)
+	if err = saveUploadedFile(ctx, file, record); err != nil {
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", string(record.Path), err))
 		return
 	}
