@@ -210,12 +210,7 @@ func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress
 			var volumes []corev1.Volume
 			if config.Env.K8S.Capture.Enabled {
 				containers = append(containers, capture)
-				volumes = append(volumes, corev1.Volume{
-					Name: nfsVolumeName,
-					PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
-						ClaimName: nfsVolumeClaim,
-					},
-				})
+				volumes = append(volumes, nfsVolume())
 			}
 			fileData, fileMounts := challengeFileMounts(pod.Spec.Containers)
 			for containerIndex, container := range pod.Spec.Containers {

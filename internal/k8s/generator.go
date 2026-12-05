@@ -102,12 +102,7 @@ func StartGenerator(ctx context.Context, source model.GeneratorSource, generator
 		Volumes: []corev1.Volume{
 			{Name: "generator", EmptyDir: &corev1.EmptyDirVolumeSource{}},
 			{Name: "output", EmptyDir: &corev1.EmptyDirVolumeSource{}},
-			{
-				Name: nfsVolumeName,
-				PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
-					ClaimName: nfsVolumeClaim,
-				},
-			},
+			nfsVolume(),
 		},
 	})
 	if !ret.OK {
