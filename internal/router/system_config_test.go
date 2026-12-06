@@ -58,6 +58,52 @@ func TestSystemConfigExposesEditableSettings(t *testing.T) {
 	}
 }
 
+func TestSystemConfigReturnsFrpsInTheShapeTheUpdateAccepts(t *testing.T) {
+	previous, bundle := config.Env, i18n.Bundle
+	t.Cleanup(func() { config.Env, i18n.Bundle = previous, bundle })
+	config.Env = &config.Config{DataDir: t.TempDir()}
+	if err := json.Unmarshal([]byte(`[{"host":"frps.example.com","port":7000,"token":"secret","allowed":[{"from":10000,"to":30000,"exclude":[20000]}]}]`), &config.Env.K8S.Frp.Frps); err != nil {
+		t.Fatal(err)
+	}
+	i18n.Init()
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest("GET", "/admin/system/config", nil)
+	SystemConfig(ctx)
+	var response struct {
+		Data struct {
+			Frps json.RawMessage `json:"k8s_frp_frps"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	var servers []config.FrpsConfig
+	if err := json.Unmarshal(response.Data.Frps, &servers); err != nil {
+		t.Fatal(err)
+	}
+	want := config.Env.K8S.Frp.Frps[0]
+	if len(servers) != 1 || servers[0].Host != want.Host || servers[0].Port != want.Port {
+		t.Fatalf("frps = %+v, want host %s and port %d", servers, want.Host, want.Port)
+	}
+	if servers[0].Token != "" {
+		t.Fatalf("token = %q, want it masked", servers[0].Token)
+	}
+	if !reflect.DeepEqual(servers[0].Allowed, want.Allowed) {
+		t.Fatalf("allowed = %+v, want %+v", servers[0].Allowed, want.Allowed)
+	}
+
+	// The form submits the list it read, so the masked servers have to pass the update validation.
+	var form dto.UpdateSettingForm
+	if err := json.Unmarshal([]byte(`{"k8s_frp_frps":`+string(response.Data.Frps)+`}`), &form); err != nil {
+		t.Fatal(err)
+	}
+	if err := binding.Validator.ValidateStruct(form); err != nil {
+		t.Fatalf("the frps list read from the API cannot be submitted back: %v", err)
+	}
+}
+
 func TestWorkloadSettingsPreserveExplicitZeroValues(t *testing.T) {
 	var form dto.UpdateSettingForm
 	if err := json.Unmarshal([]byte(`{"k8s_capture_enabled":false,"k8s_generator_image":"generator:v1","k8s_generator_pool_size":0}`), &form); err != nil {

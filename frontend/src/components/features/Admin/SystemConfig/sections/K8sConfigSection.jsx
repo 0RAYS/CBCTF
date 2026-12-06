@@ -155,9 +155,11 @@ export function K8sConfigSection({ config, updateConfig }) {
               <div>
                 {t('admin.system.k8s.port')}: {frps.port}
               </div>
-              <div>
-                {t('admin.system.k8s.token')}: {frps.token}
-              </div>
+              {frps.token && (
+                <div>
+                  {t('admin.system.k8s.token')}: {frps.token}
+                </div>
+              )}
               {frps.allowed && (
                 <div>
                   {t('admin.system.k8s.allowedPorts')}:{' '}

@@ -73,13 +73,12 @@ func GetLogs(ctx *gin.Context) {
 }
 
 func SystemConfig(ctx *gin.Context) {
-	maskedFrps := make([]gin.H, len(config.Env.K8S.Frp.Frps))
+	// The form edits the servers it reads and submits them back, so the response
+	// carries the update shape with the token blanked; an empty token keeps the stored one.
+	maskedFrps := make([]config.FrpsConfig, len(config.Env.K8S.Frp.Frps))
 	for i, frps := range config.Env.K8S.Frp.Frps {
-		maskedFrps[i] = gin.H{
-			"public_url": frps.Host,
-			"port":       frps.Port,
-			"allowed":    frps.Allowed,
-		}
+		frps.Token = ""
+		maskedFrps[i] = frps
 	}
 	geocityDBPath := filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb")
 	if _, err := os.Stat(geocityDBPath); err != nil {
