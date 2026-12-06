@@ -38,7 +38,7 @@ export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, is
       />
       <ConfigField label={t('admin.system.labels.dataDir')} value={config.data_dir} disabled />
       <div className="space-y-2">
-        <ConfigField label={t('admin.system.labels.geocity_db')} value={config.geocity_db} />
+        <ConfigField label={t('admin.system.labels.geocity_db')} value={config.geocity_db} disabled />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleGeoCityDBFileChange} />
           <Button

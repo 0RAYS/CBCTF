@@ -6,14 +6,34 @@ import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/Con
 import { getGroupList } from '@/api/admin/rbac';
 import { Select } from '@/components/common';
 
+// The list endpoint caps a page at 100 groups, so the select has to walk the pages
+// to offer every group and to show a stored one that is not on the first page.
+const groupPageSize = 100;
+
 export function RegistrationConfigSection({ config, updateConfig }) {
   const { t } = useTranslation();
   const [groups, setGroups] = useState([]);
 
   useEffect(() => {
-    getGroupList({ limit: 100, offset: 0 }).then((res) => {
-      if (res.code === 200) setGroups(res.data.groups);
-    });
+    let cancelled = false;
+    const loadGroups = async () => {
+      const loaded = [];
+      for (let offset = 0; ; offset += groupPageSize) {
+        const res = await getGroupList({ limit: groupPageSize, offset });
+        if (cancelled || res.code !== 200) {
+          return;
+        }
+        loaded.push(...res.data.groups);
+        if (loaded.length >= res.data.count || res.data.groups.length < groupPageSize) {
+          break;
+        }
+      }
+      setGroups(loaded);
+    };
+    loadGroups().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const groupOptions = [

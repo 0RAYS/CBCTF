@@ -5,6 +5,9 @@ const fallback = (value, defaultValue) => (value !== undefined && value !== null
 // The backend stores log levels in lower case, the selects expect upper case.
 const upperLevel = (value) => (typeof value === 'string' ? value.toUpperCase() : value);
 
+// The backend accepts the Gin mode in either case, the select lists the lower case options.
+const lowerMode = (value) => (typeof value === 'string' ? value.toLowerCase() : value);
+
 export function normalizeConfig(source) {
   if (!source) {
     return null;
@@ -28,7 +31,7 @@ export function normalizeConfig(source) {
     },
     gin: {
       host: fallback(source?.gin_host, ''),
-      mode: fallback(source?.gin_mode, ''),
+      mode: lowerMode(fallback(source?.gin_mode, '')),
       port: fallback(source?.gin_port, 0),
       upload: {
         picture_mib: fallback(source?.gin_upload_picture_mib, 0),

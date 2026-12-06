@@ -10,6 +10,30 @@ test('system config payload covers every backend editable field', () => {
   assert.deepEqual(Object.keys(buildPayload(normalizeConfig({}))).sort(), fields.sort());
 });
 
+test('select options cover every value the backend accepts', () => {
+  const source = (section) =>
+    readFileSync(
+      new URL(`../src/components/features/Admin/SystemConfig/sections/${section}.jsx`, import.meta.url),
+      'utf8',
+    );
+  const options = (section) =>
+    [...source(section).matchAll(/options=\{\[([^\]]*)\]\}/g)].flatMap((match) =>
+      match[1].split(',').map((option) => option.trim().replaceAll("'", '')),
+    );
+
+  const ginModes = options('GinConfigSection');
+  for (const mode of ['debug', 'test', 'release', 'DEBUG', 'TEST', 'RELEASE']) {
+    const normalized = normalizeConfig({ gin_mode: mode }).gin.mode;
+    assert.ok(ginModes.includes(normalized), `gin mode ${mode} renders as ${normalized}`);
+  }
+
+  const workerLevels = options('BasicConfigSection');
+  for (const level of ['debug', 'info', 'warning', 'error', 'DEBUG', 'INFO', 'WARNING', 'ERROR']) {
+    const normalized = normalizeConfig({ asynq_log_level: level }).asynq.log.level;
+    assert.ok(workerLevels.includes(normalized), `worker log level ${level} renders as ${normalized}`);
+  }
+});
+
 test('workload settings round-trip false and zero', () => {
   for (const source of [
     {
