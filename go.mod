@@ -21,7 +21,7 @@ require (
 	github.com/gopacket/gopacket v1.8.1
 	github.com/hibiken/asynq v0.26.0
 	github.com/k8snetworkplumbingwg/network-attachment-definition-client v1.7.7
-	github.com/kubeovn/kube-ovn v1.17.2
+	github.com/kubeovn/kube-ovn v1.17.3
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/oschwald/geoip2-golang/v2 v2.5.0
 	github.com/pires/go-proxyproto v0.16.0
