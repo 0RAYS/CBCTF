@@ -2,16 +2,16 @@
 # https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
 #
 .idea
-logs
-data
-uploads
+/logs
+/data
+/uploads
 frontend/dist/*
 !frontend/dist/.gitkeep
 config.yaml
 resources.yaml
 build.bat
 CBCTF
-volumes
+/volumes
 *.conf
 *.db
 .gocache

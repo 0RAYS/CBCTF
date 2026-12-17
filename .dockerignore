@@ -5,6 +5,17 @@ frontend/node_modules/
 
 config.yaml
 admin.yaml
+resources.yaml
+build.bat
+go.work
+go.work.sum
+.idea/
+.gocache/
+__pycache__/
+*.conf
+*.db
+*.exe
+*.exe~
 data/
 uploads/
 logs/
