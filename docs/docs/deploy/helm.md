@@ -45,7 +45,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.1
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.2
 helm uninstall cbctf -n cbctf
 ```
 
@@ -61,7 +61,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 |-----------------------------|-----------------------------|-----------------------|
 | `image.repository`          | 应用镜像仓库                      | `ghcr.io/0rays/cbctf` |
 | `image.tag`                 | 应用镜像标签，留空则用 Chart 的 `appVersion` | `v0.1.0`     |
-| `imagePullSecrets`          | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
+| `imagePullSecrets`          | 私有镜像拉取 Secret，作用于平台 Pod 与运行时 ServiceAccount | `[{name: regcred}]`   |
 | `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据 | `regcred`             |
 | `timezone`                  | 容器时区                        | `Asia/Shanghai`       |
 | `service.type`              | Service 类型                  | `ClusterIP`           |
@@ -137,7 +137,7 @@ PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在�
 | `valkey.persistence.size`      | Valkey PVC 容量              | `1Gi`                       |
 | `valkey.persistence.storageClass` | Valkey PVC 的 StorageClass | `nfs-client`                |
 | `valkey.persistence.keepOnUninstall` | 卸载时保留 Valkey PVC      | `true`                      |
-| `valkey.image.*`               | Valkey 镜像仓库、标签和拉取策略      | `valkey/valkey:9.1.3`       |
+| `valkey.image.*`               | Valkey 镜像仓库、标签和拉取策略      | `valkey/valkey:9.2.1`       |
 | `valkey.resources`             | Valkey 资源限制                 | `requests.cpu: 500m`        |
 | `valkey.imagePullSecrets`      | Valkey 镜像拉取 Secret          | `[regcred]`                 |
 | `valkey.extraConfig`           | 追加到 `valkey.conf` 的配置      | `maxmemory 512mb`           |
@@ -194,7 +194,7 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 
 - 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷；平台日志写入独立于共享卷的 `/app/logs`（`emptyDir`）。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
-- `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{namespace}-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
+- `imagePullSecrets` 用于 Chart 管理的平台 Pod，同时写入运行时 ServiceAccount（默认 `{namespace}-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。内置 PostgreSQL 与 Valkey 由上游 Chart 渲染，私有镜像仓库请分别使用 `postgres.global.imagePullSecrets` 与 `valkey.imagePullSecrets`（Valkey 还需 `valkey.image.registry`），从 Docker Hub 拉取 `valkey/valkey` 时无需额外配置。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
 - `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限，不创建镜像仓库 Secret。该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 

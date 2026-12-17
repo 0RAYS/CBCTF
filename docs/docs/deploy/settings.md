@@ -121,7 +121,6 @@ Helm 会把以下值渲染进应用配置 Secret：
 | `postgres.auth.password`     | 数据库密码    |
 | `valkey.auth.aclUsers.default.password` | 内置 Valkey 密码 |
 | `valkey.password`           | 外部 Valkey 或使用 `usersExistingSecret` 时的密码 |
-| `cbctf.k8s.service_account`  | 运行时工作负载使用的 ServiceAccount |
 
 上述值保存在应用配置 Secret 中，请妥善限制其访问权限。镜像仓库拉取凭据另由 Secret 管理。
 
@@ -145,7 +144,7 @@ GeoLite2-City 数据库可通过管理后台上传，保存到 `data/GeoLite2-Ci
 
 - `gin.jwt.secret` 首次启动自动生成并写入数据库，无需手动设置；轮换请通过「系统管理」页面进行（修改配置文件无效）
 - 数据库、Valkey、SMTP、OAuth、FRP token 使用强密码或随机密钥
-- `host`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
+- `public_url`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
 - 部署在反向代理后时正确设置 `gin.trusted_proxies`
 - `/metrics` 只允许 Prometheus 或可信来源访问
 - 只将必要的目标加入 `webhook.allowed_targets`

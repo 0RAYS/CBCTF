@@ -61,8 +61,8 @@ gin:
 
 ```yaml
 cbctf:
-  host: "https://api.ctf.example.com"
+  public_url: "https://api.ctf.example.com"
   gin:
-    origins:
+    allowed_origins:
       - "https://ctf.example.com"
 ```
