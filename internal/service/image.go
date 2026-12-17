@@ -24,14 +24,14 @@ import (
 func challengeSidecarImages(challenge model.Challenge) []string {
 	var sidecars []string
 	if challenge.Type == model.DynamicChallengeType {
-		sidecars = append(sidecars, config.Env.K8S.Generator.Image)
+		sidecars = append(sidecars, config.Get().K8S.Generator.Image)
 	}
 	if challenge.Type == model.PodsChallengeType {
-		if config.Env.K8S.Capture.Enabled {
-			sidecars = append(sidecars, config.Env.K8S.Capture.Image)
+		if config.Get().K8S.Capture.Enabled {
+			sidecars = append(sidecars, config.Get().K8S.Capture.Image)
 		}
-		if config.Env.K8S.Frp.Enabled {
-			sidecars = append(sidecars, config.Env.K8S.Frp.FrpcImage, config.Env.K8S.Frp.NginxImage)
+		if config.Get().K8S.Frp.Enabled {
+			sidecars = append(sidecars, config.Get().K8S.Frp.FrpcImage, config.Get().K8S.Frp.NginxImage)
 		}
 	}
 	return sidecars

@@ -19,7 +19,7 @@ import (
 // the registry host they belong to.
 func RegistryAuth(ctx context.Context) (map[string]registry.Credentials, error) {
 	auths := map[string]registry.Credentials{}
-	name := config.Env.K8S.ImagePullSecret
+	name := config.Get().K8S.ImagePullSecret
 	if name == "" {
 		return auths, nil
 	}

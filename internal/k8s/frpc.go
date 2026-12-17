@@ -166,7 +166,7 @@ func buildFrpSidecars(ctx context.Context, configName string, targets []model.En
 	containers := []corev1.Container{{
 		Name:            FrpcContainerName,
 		Resources:       sidecarResources(),
-		Image:           config.Env.K8S.Frp.FrpcImage,
+		Image:           config.Get().K8S.Frp.FrpcImage,
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Args:            []string{"-c", "/etc/frp/frpc.toml"},
 		VolumeMounts: []corev1.VolumeMount{{
@@ -183,7 +183,7 @@ func buildFrpSidecars(ctx context.Context, configName string, targets []model.En
 		containers = append(containers, corev1.Container{
 			Name:            NginxContainerName,
 			Resources:       sidecarResources(),
-			Image:           config.Env.K8S.Frp.NginxImage,
+			Image:           config.Get().K8S.Frp.NginxImage,
 			ImagePullPolicy: corev1.PullIfNotPresent,
 			VolumeMounts: []corev1.VolumeMount{{
 				Name:      nginxConfigVolume,
@@ -207,11 +207,11 @@ func buildFrpSidecars(ctx context.Context, configName string, targets []model.En
 
 // pickFrps 随机挑一个 frps 服务器。
 func pickFrps() (config.FrpsConfig, model.RetVal) {
-	if len(config.Env.K8S.Frp.Frps) == 0 {
+	if len(config.Get().K8S.Frp.Frps) == 0 {
 		return config.FrpsConfig{}, model.FailRetVal(i18n.K8S.Frps.NotFound, "Frps", "frps_pool", errNoFrpsServer)
 	}
-	index, _ := rand.Int(rand.Reader, big.NewInt(int64(len(config.Env.K8S.Frp.Frps))))
-	return config.Env.K8S.Frp.Frps[index.Int64()], model.SuccessRetVal()
+	index, _ := rand.Int(rand.Reader, big.NewInt(int64(len(config.Get().K8S.Frp.Frps))))
+	return config.Get().K8S.Frp.Frps[index.Int64()], model.SuccessRetVal()
 }
 
 // frpsPortRange 展开 frps 允许使用的端口区间。
@@ -242,7 +242,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 		}
 	}()
 	log.Logger.Debugf("Creating frpc resources: victim_id=%d endpoints=%d", victim.ID, len(sidecars.Endpoints))
-	if config.Env.K8S.Capture.Enabled {
+	if config.Get().K8S.Capture.Enabled {
 		// The capture sidecar writes into the traffic directory, which has to
 		// exist and belong to the capture user before the pod is created.
 		if err := prepareCaptureTrafficDir(victim); err != nil {
@@ -267,7 +267,7 @@ func AddFrpc(ctx context.Context, victim model.Victim) (model.Victim, model.RetV
 	}
 	containers := sidecars.Containers
 	volumes := sidecars.Volumes
-	if config.Env.K8S.Capture.Enabled {
+	if config.Get().K8S.Capture.Enabled {
 		containers = append(containers, captureContainer(victim, "frpc.pcap"))
 		volumes = append(volumes, nfsVolume())
 	}

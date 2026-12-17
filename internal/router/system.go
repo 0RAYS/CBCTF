@@ -75,8 +75,8 @@ func GetLogs(ctx *gin.Context) {
 func SystemConfig(ctx *gin.Context) {
 	// The form edits the servers it reads and submits them back, so the response
 	// carries the update shape with the token blanked; an empty token keeps the stored one.
-	maskedFrps := make([]config.FrpsConfig, len(config.Env.K8S.Frp.Frps))
-	for i, frps := range config.Env.K8S.Frp.Frps {
+	maskedFrps := make([]config.FrpsConfig, len(config.Get().K8S.Frp.Frps))
+	for i, frps := range config.Get().K8S.Frp.Frps {
 		frps.Token = ""
 		maskedFrps[i] = frps
 	}
@@ -85,61 +85,61 @@ func SystemConfig(ctx *gin.Context) {
 		geocityDBPath = ""
 	}
 	data := gin.H{
-		"public_url": config.Env.PublicURL,
+		"public_url": config.Get().PublicURL,
 
-		"asynq_log_level":              config.Env.Asynq.Log.Level,
-		"asynq_victim_concurrency":     config.Env.Asynq.Concurrency.Victim,
-		"asynq_traffic_concurrency":    config.Env.Asynq.Concurrency.Traffic,
-		"asynq_generator_concurrency":  config.Env.Asynq.Concurrency.Generator,
-		"asynq_attachment_concurrency": config.Env.Asynq.Concurrency.Attachment,
-		"asynq_email_concurrency":      config.Env.Asynq.Concurrency.Email,
-		"asynq_webhook_concurrency":    config.Env.Asynq.Concurrency.Webhook,
-		"asynq_image_concurrency":      config.Env.Asynq.Concurrency.Image,
+		"asynq_log_level":              config.Get().Asynq.Log.Level,
+		"asynq_victim_concurrency":     config.Get().Asynq.Concurrency.Victim,
+		"asynq_traffic_concurrency":    config.Get().Asynq.Concurrency.Traffic,
+		"asynq_generator_concurrency":  config.Get().Asynq.Concurrency.Generator,
+		"asynq_attachment_concurrency": config.Get().Asynq.Concurrency.Attachment,
+		"asynq_email_concurrency":      config.Get().Asynq.Concurrency.Email,
+		"asynq_webhook_concurrency":    config.Get().Asynq.Concurrency.Webhook,
+		"asynq_image_concurrency":      config.Get().Asynq.Concurrency.Image,
 
-		"gin_mode":                     config.Env.Gin.Mode,
-		"gin_host":                     config.Env.Gin.Host,
-		"gin_port":                     config.Env.Gin.Port,
-		"gin_upload_picture_mib":       config.Env.Gin.Upload.PictureMiB,
-		"gin_upload_challenge_mib":     config.Env.Gin.Upload.ChallengeMiB,
-		"gin_upload_writeup_mib":       config.Env.Gin.Upload.WriteupMiB,
-		"gin_trusted_proxies":          config.Env.Gin.TrustedProxies,
-		"gin_allowed_origins":          config.Env.Gin.AllowedOrigins,
-		"gin_access_log_exclude_paths": config.Env.Gin.AccessLog.ExcludePaths,
-		"gin_metrics_allow_ips":        config.Env.Gin.Metrics.AllowIPs,
-		"gin_pprof_allow_ips":          config.Env.Gin.PProf.AllowIPs,
+		"gin_mode":                     config.Get().Gin.Mode,
+		"gin_host":                     config.Get().Gin.Host,
+		"gin_port":                     config.Get().Gin.Port,
+		"gin_upload_picture_mib":       config.Get().Gin.Upload.PictureMiB,
+		"gin_upload_challenge_mib":     config.Get().Gin.Upload.ChallengeMiB,
+		"gin_upload_writeup_mib":       config.Get().Gin.Upload.WriteupMiB,
+		"gin_trusted_proxies":          config.Get().Gin.TrustedProxies,
+		"gin_allowed_origins":          config.Get().Gin.AllowedOrigins,
+		"gin_access_log_exclude_paths": config.Get().Gin.AccessLog.ExcludePaths,
+		"gin_metrics_allow_ips":        config.Get().Gin.Metrics.AllowIPs,
+		"gin_pprof_allow_ips":          config.Get().Gin.PProf.AllowIPs,
 
-		"database_postgres_host":           config.Env.Database.Postgres.Host,
-		"database_postgres_port":           config.Env.Database.Postgres.Port,
-		"database_postgres_user":           config.Env.Database.Postgres.User,
+		"database_postgres_host":           config.Get().Database.Postgres.Host,
+		"database_postgres_port":           config.Get().Database.Postgres.Port,
+		"database_postgres_user":           config.Get().Database.Postgres.User,
 		"database_postgres_pwd":            "******",
-		"database_postgres_db":             config.Env.Database.Postgres.DB,
-		"database_postgres_sslmode":        config.Env.Database.Postgres.SSLMode,
-		"database_postgres_max_open_conns": config.Env.Database.Postgres.MaxOpenConns,
-		"database_postgres_max_idle_conns": config.Env.Database.Postgres.MaxIdleConns,
-		"database_log_level":               config.Env.Database.Log.Level,
-		"database_slow_threshold":          config.Env.Database.Log.SlowThreshold,
+		"database_postgres_db":             config.Get().Database.Postgres.DB,
+		"database_postgres_sslmode":        config.Get().Database.Postgres.SSLMode,
+		"database_postgres_max_open_conns": config.Get().Database.Postgres.MaxOpenConns,
+		"database_postgres_max_idle_conns": config.Get().Database.Postgres.MaxIdleConns,
+		"database_log_level":               config.Get().Database.Log.Level,
+		"database_slow_threshold":          config.Get().Database.Log.SlowThreshold,
 
-		"valkey_host": config.Env.Valkey.Host,
-		"valkey_port": config.Env.Valkey.Port,
+		"valkey_host": config.Get().Valkey.Host,
+		"valkey_port": config.Get().Valkey.Port,
 		"valkey_pwd":  "******",
 
-		"k8s_namespace":           config.Env.K8S.Namespace,
-		"k8s_capture_image":       config.Env.K8S.Capture.Image,
-		"k8s_capture_enabled":     config.Env.K8S.Capture.Enabled,
-		"k8s_generator_image":     config.Env.K8S.Generator.Image,
-		"k8s_generator_pool_size": config.Env.K8S.Generator.PoolSize,
-		"k8s_frp_enabled":         config.Env.K8S.Frp.Enabled,
-		"k8s_frp_frpc_image":      config.Env.K8S.Frp.FrpcImage,
-		"k8s_frp_nginx_image":     config.Env.K8S.Frp.NginxImage,
+		"k8s_namespace":           config.Get().K8S.Namespace,
+		"k8s_capture_image":       config.Get().K8S.Capture.Image,
+		"k8s_capture_enabled":     config.Get().K8S.Capture.Enabled,
+		"k8s_generator_image":     config.Get().K8S.Generator.Image,
+		"k8s_generator_pool_size": config.Get().K8S.Generator.PoolSize,
+		"k8s_frp_enabled":         config.Get().K8S.Frp.Enabled,
+		"k8s_frp_frpc_image":      config.Get().K8S.Frp.FrpcImage,
+		"k8s_frp_nginx_image":     config.Get().K8S.Frp.NginxImage,
 		"k8s_frp_frps":            maskedFrps,
 
-		"k8s_victim_timeout_pod": config.Env.K8S.Victim.Timeout.Pod,
-		"k8s_victim_timeout_vpc": config.Env.K8S.Victim.Timeout.VPC,
+		"k8s_victim_timeout_pod": config.Get().K8S.Victim.Timeout.Pod,
+		"k8s_victim_timeout_vpc": config.Get().K8S.Victim.Timeout.VPC,
 
-		"cheat_ip_exclude":           config.Env.Cheat.IP.Exclude,
-		"webhook_allowed_targets":    config.Env.Webhook.AllowedTargets,
-		"registration_enabled":       config.Env.Registration.Enabled,
-		"registration_default_group": config.Env.Registration.DefaultGroup,
+		"cheat_ip_exclude":           config.Get().Cheat.IP.Exclude,
+		"webhook_allowed_targets":    config.Get().Webhook.AllowedTargets,
+		"registration_enabled":       config.Get().Registration.Enabled,
+		"registration_default_group": config.Get().Registration.DefaultGroup,
 		"geocity_db":                 geocityDBPath,
 	}
 	resp.JSON(ctx, model.SuccessRetVal(data))

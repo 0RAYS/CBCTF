@@ -14,11 +14,11 @@ import (
 var RDB *redis.Client
 
 func Init() {
-	addr := fmt.Sprintf("%s:%d", config.Env.Valkey.Host, config.Env.Valkey.Port)
+	addr := fmt.Sprintf("%s:%d", config.Get().Valkey.Host, config.Get().Valkey.Port)
 	log.Logger.Infof("Connecting to Redis: %s", addr)
 	RDB = redis.NewClient(&redis.Options{
 		Addr:         addr,
-		Password:     config.Env.Valkey.Pwd,
+		Password:     config.Get().Valkey.Pwd,
 		DB:           0,
 		DialTimeout:  3 * time.Second,
 		ReadTimeout:  time.Second,

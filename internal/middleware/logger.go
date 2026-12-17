@@ -56,7 +56,7 @@ func DrainRequestsPool() []model.Request {
 }
 
 func Logger(ctx *gin.Context) {
-	if slices.Contains(config.Env.Gin.AccessLog.ExcludePaths, ctx.FullPath()) {
+	if slices.Contains(config.Get().Gin.AccessLog.ExcludePaths, ctx.FullPath()) {
 		ctx.Next()
 		return
 	}

@@ -9,9 +9,9 @@ import (
 )
 
 func TestTrafficOverlapSpecialAddressFilter(t *testing.T) {
-	previous := config.Env
-	config.Env = &config.Config{}
-	t.Cleanup(func() { config.Env = previous })
+	previous := config.Get()
+	config.Set(&config.Config{})
+	t.Cleanup(func() { config.Set(previous) })
 	at := time.Unix(1, 0)
 	rows := []db.TeamVictimIP{
 		{SrcIP: "8.8.8.8", TeamID: 1, FirstTime: at, VictimIDs: []uint{1, 2}},

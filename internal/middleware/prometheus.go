@@ -21,7 +21,7 @@ const MetricsPath = "/metrics"
 func MetricsAllowIPs(ctx *gin.Context) {
 	clientIP := ctx.ClientIP()
 	ip := net.ParseIP(clientIP)
-	for _, entry := range config.Env.Gin.Metrics.AllowIPs {
+	for _, entry := range config.Get().Gin.Metrics.AllowIPs {
 		if entry == clientIP {
 			ctx.Next()
 			return

@@ -41,7 +41,7 @@ var (
 )
 
 func Init() {
-	globalNamespace = config.Env.K8S.Namespace
+	globalNamespace = config.Get().K8S.Namespace
 	nfsVolumeClaim = fmt.Sprintf("%s-shared-volume", globalNamespace)
 	initClients()
 	checkPermissions()

@@ -17,9 +17,9 @@ import (
 
 func useTempDataDir(t *testing.T) {
 	t.Helper()
-	previous := config.Env
-	config.Env = &config.Config{}
-	t.Cleanup(func() { config.Env = previous })
+	previous := config.Get()
+	config.Set(&config.Config{})
+	t.Cleanup(func() { config.Set(previous) })
 	t.Chdir(t.TempDir())
 }
 

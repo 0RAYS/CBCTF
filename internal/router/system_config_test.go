@@ -15,12 +15,15 @@ import (
 )
 
 func TestSystemConfigExposesEditableSettings(t *testing.T) {
-	previous, bundle := config.Env, i18n.Bundle
-	t.Cleanup(func() { config.Env, i18n.Bundle = previous, bundle })
-	config.Env = &config.Config{}
-	config.Env.K8S.Capture.Enabled = false
-	config.Env.K8S.Generator.Image = "registry.example/generator:v3"
-	config.Env.K8S.Generator.PoolSize = 0
+	previous, bundle := config.Get(), i18n.Bundle
+	t.Cleanup(func() {
+		config.Set(previous)
+		i18n.Bundle = bundle
+	})
+	config.Set(&config.Config{})
+	config.Get().K8S.Capture.Enabled = false
+	config.Get().K8S.Generator.Image = "registry.example/generator:v3"
+	config.Get().K8S.Generator.PoolSize = 0
 	i18n.Init()
 
 	recorder := httptest.NewRecorder()
@@ -59,10 +62,13 @@ func TestSystemConfigExposesEditableSettings(t *testing.T) {
 }
 
 func TestSystemConfigReturnsFrpsInTheShapeTheUpdateAccepts(t *testing.T) {
-	previous, bundle := config.Env, i18n.Bundle
-	t.Cleanup(func() { config.Env, i18n.Bundle = previous, bundle })
-	config.Env = &config.Config{}
-	if err := json.Unmarshal([]byte(`[{"host":"frps.example.com","port":7000,"token":"secret","allowed":[{"from":10000,"to":30000,"exclude":[20000]}]}]`), &config.Env.K8S.Frp.Frps); err != nil {
+	previous, bundle := config.Get(), i18n.Bundle
+	t.Cleanup(func() {
+		config.Set(previous)
+		i18n.Bundle = bundle
+	})
+	config.Set(&config.Config{})
+	if err := json.Unmarshal([]byte(`[{"host":"frps.example.com","port":7000,"token":"secret","allowed":[{"from":10000,"to":30000,"exclude":[20000]}]}]`), &config.Get().K8S.Frp.Frps); err != nil {
 		t.Fatal(err)
 	}
 	i18n.Init()
@@ -83,7 +89,7 @@ func TestSystemConfigReturnsFrpsInTheShapeTheUpdateAccepts(t *testing.T) {
 	if err := json.Unmarshal(response.Data.Frps, &servers); err != nil {
 		t.Fatal(err)
 	}
-	want := config.Env.K8S.Frp.Frps[0]
+	want := config.Get().K8S.Frp.Frps[0]
 	if len(servers) != 1 || servers[0].Host != want.Host || servers[0].Port != want.Port {
 		t.Fatalf("frps = %+v, want host %s and port %d", servers, want.Host, want.Port)
 	}

@@ -13,10 +13,10 @@ import (
 )
 
 func TestMetricsEndpointExposesRegisteredMetrics(t *testing.T) {
-	previous := config.Env
-	t.Cleanup(func() { config.Env = previous })
-	config.Env = &config.Config{}
-	config.Env.Gin.Metrics.AllowIPs = []string{"127.0.0.1"}
+	previous := config.Get()
+	t.Cleanup(func() { config.Set(previous) })
+	config.Set(&config.Config{})
+	config.Get().Gin.Metrics.AllowIPs = []string{"127.0.0.1"}
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

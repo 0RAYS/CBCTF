@@ -71,8 +71,8 @@ func (r *RoleRepo) InitDefaultRoles() model.RetVal {
 }
 
 func (r *RoleRepo) GetFallbackRoleID(excludedRoleIDL ...uint) (uint, model.RetVal) {
-	if config.Env.Registration.DefaultGroup != 0 {
-		defaultGroup, ret := InitGroupRepo(r.DB).GetByID(config.Env.Registration.DefaultGroup)
+	if config.Get().Registration.DefaultGroup != 0 {
+		defaultGroup, ret := InitGroupRepo(r.DB).GetByID(config.Get().Registration.DefaultGroup)
 		if ret.OK && defaultGroup.RoleID != 0 && !slices.Contains(excludedRoleIDL, defaultGroup.RoleID) {
 			return defaultGroup.RoleID, model.SuccessRetVal()
 		}

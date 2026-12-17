@@ -164,7 +164,7 @@ func UploadPicture(v string) gin.HandlerFunc {
 		if v != "contest" {
 			_, _ = task.EnqueueResizeImageTask(string(record.Path), 100, 100)
 		}
-		path = fmt.Sprintf("%s/%s", config.Env.PublicURL, strings.TrimPrefix(path, "/"))
+		path = fmt.Sprintf("%s/%s", config.Get().PublicURL, strings.TrimPrefix(path, "/"))
 		ctx.Set(middleware.CTXEventSuccessKey, true)
 		resp.JSON(ctx, model.SuccessRetVal(path))
 	}

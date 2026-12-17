@@ -37,7 +37,7 @@ func run() {
 	task.Init()
 	cron.Init()
 
-	ip, port := config.Env.Gin.Host, config.Env.Gin.Port
+	ip, port := config.Get().Gin.Host, config.Get().Gin.Port
 	quit := make(chan os.Signal, 1)
 	restart := make(chan os.Signal, 1)
 	sys.RegisterStopSignals(quit)

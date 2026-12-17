@@ -20,7 +20,7 @@ func ListWebhooks(tx *gorm.DB, form dto.ListModelsForm) ([]model.Webhook, int64,
 }
 
 func isAllowedWebhookTarget(target string) (bool, error) {
-	if len(config.Env.Webhook.AllowedTargets) == 0 {
+	if len(config.Get().Webhook.AllowedTargets) == 0 {
 		return false, nil
 	}
 	u, err := url.Parse(target)
@@ -29,14 +29,14 @@ func isAllowedWebhookTarget(target string) (bool, error) {
 	}
 	address, err := netip.ParseAddr(u.Hostname())
 	if err != nil {
-		for _, allowed := range config.Env.Webhook.AllowedTargets {
+		for _, allowed := range config.Get().Webhook.AllowedTargets {
 			if allowed == u.Hostname() || allowed == u.Host {
 				return true, nil
 			}
 		}
 		return false, nil
 	}
-	for _, allowed := range config.Env.Webhook.AllowedTargets {
+	for _, allowed := range config.Get().Webhook.AllowedTargets {
 		if strings.Contains(allowed, "/") {
 			prefix, err := netip.ParsePrefix(allowed)
 			if err == nil && prefix.Masked().Contains(address) {

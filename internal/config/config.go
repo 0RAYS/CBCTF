@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/spf13/viper"
 
@@ -131,7 +132,21 @@ type Config struct {
 	} `mapstructure:"registration" json:"registration"`
 }
 
-var Env = &Config{}
+var env atomic.Pointer[Config]
+
+func init() {
+	env.Store(&Config{})
+}
+
+// Get returns the active configuration snapshot; callers must treat it as read-only.
+func Get() *Config {
+	return env.Load()
+}
+
+// Set atomically publishes a new configuration snapshot.
+func Set(cfg *Config) {
+	env.Store(cfg)
+}
 
 //go:embed default.yaml
 var defaultConf []byte
@@ -141,8 +156,8 @@ func Init(path string) {
 	if err != nil {
 		log.Logger.Fatalf("Failed to load config: %s", err)
 	}
-	Env = cfg
-	tidy()
+	tidy(cfg)
+	Set(cfg)
 }
 
 // load 读取内置默认值，再合并 path 指向的配置文件；path 为空时只用默认值。
@@ -166,9 +181,9 @@ func load(path string) (*Config, error) {
 	return cfg, nil
 }
 
-func tidy() {
-	Env.PublicURL = strings.TrimSuffix(Env.PublicURL, "/")
-	if Env.Gin.JWT.Secret == "" {
-		Env.Gin.JWT.Secret = utils.UUID()
+func tidy(cfg *Config) {
+	cfg.PublicURL = strings.TrimSuffix(cfg.PublicURL, "/")
+	if cfg.Gin.JWT.Secret == "" {
+		cfg.Gin.JWT.Secret = utils.UUID()
 	}
 }

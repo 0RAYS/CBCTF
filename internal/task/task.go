@@ -71,15 +71,15 @@ func Init() {
 		}
 		servers = append(servers, asynq.NewServerFromRedisClient(redis.RDB, newServerConfig(queue, concurrency)))
 	}
-	addServer(startVictimTaskType, config.Env.Asynq.Concurrency.Victim)
-	addServer(stopVictimTaskType, config.Env.Asynq.Concurrency.Victim)
-	addServer(loadTrafficTaskType, config.Env.Asynq.Concurrency.Traffic)
-	addServer(startGeneratorTaskType, config.Env.Asynq.Concurrency.Generator)
-	addServer(stopGeneratorTaskType, config.Env.Asynq.Concurrency.Generator)
-	addServer(genAttachmentTaskType, config.Env.Asynq.Concurrency.Attachment)
-	addServer(sendEmailTaskType, config.Env.Asynq.Concurrency.Email)
-	addServer(webhookTaskType, config.Env.Asynq.Concurrency.Webhook)
-	addServer(resizeImageTaskType, config.Env.Asynq.Concurrency.Image)
+	addServer(startVictimTaskType, config.Get().Asynq.Concurrency.Victim)
+	addServer(stopVictimTaskType, config.Get().Asynq.Concurrency.Victim)
+	addServer(loadTrafficTaskType, config.Get().Asynq.Concurrency.Traffic)
+	addServer(startGeneratorTaskType, config.Get().Asynq.Concurrency.Generator)
+	addServer(stopGeneratorTaskType, config.Get().Asynq.Concurrency.Generator)
+	addServer(genAttachmentTaskType, config.Get().Asynq.Concurrency.Attachment)
+	addServer(sendEmailTaskType, config.Get().Asynq.Concurrency.Email)
+	addServer(webhookTaskType, config.Get().Asynq.Concurrency.Webhook)
+	addServer(resizeImageTaskType, config.Get().Asynq.Concurrency.Image)
 	addServer(prepullTaskType, 2)
 	addServer(imageDetectTaskType, 1)
 	mux.HandleFunc(sendEmailTaskType, wrapHandler(sendEmailTaskType, HandleSendEmailTask))
@@ -139,7 +139,7 @@ func newServerConfig(queue string, concurrency int) asynq.Config {
 			queue: 1,
 		},
 	}
-	switch strings.ToUpper(config.Env.Asynq.Log.Level) {
+	switch strings.ToUpper(config.Get().Asynq.Log.Level) {
 	case "DEBUG":
 		cfg.LogLevel = asynq.DebugLevel
 	case "INFO":

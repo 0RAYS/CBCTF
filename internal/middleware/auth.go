@@ -24,7 +24,7 @@ func CheckAuth(ctx *gin.Context) {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Response.Unauthorized, "Token", "", nil))
 		return
 	}
-	claims, err := utils.ParseToken(token, config.Env.Gin.JWT.Secret)
+	claims, err := utils.ParseToken(token, config.Get().Gin.JWT.Secret)
 	if err != nil {
 		resp.AbortJSON(ctx, model.FailRetVal(i18n.Response.Unauthorized, "Token", "", err))
 		return
@@ -73,7 +73,7 @@ func requestUserID(ctx *gin.Context) uint {
 	if token == "" {
 		return 0
 	}
-	claims, err := utils.ParseToken(token, config.Env.Gin.JWT.Secret)
+	claims, err := utils.ParseToken(token, config.Get().Gin.JWT.Secret)
 	if err != nil {
 		return 0
 	}

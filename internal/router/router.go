@@ -17,16 +17,16 @@ import (
 )
 
 func Init() *gin.Engine {
-	pictureMaxBytes := int64(config.Env.Gin.Upload.PictureMiB) << 20
-	challengeMaxBytes := int64(config.Env.Gin.Upload.ChallengeMiB) << 20
-	writeupMaxBytes := int64(config.Env.Gin.Upload.WriteupMiB) << 20
+	pictureMaxBytes := int64(config.Get().Gin.Upload.PictureMiB) << 20
+	challengeMaxBytes := int64(config.Get().Gin.Upload.ChallengeMiB) << 20
+	writeupMaxBytes := int64(config.Get().Gin.Upload.WriteupMiB) << 20
 
-	gin.SetMode(strings.ToLower(config.Env.Gin.Mode))
+	gin.SetMode(strings.ToLower(config.Get().Gin.Mode))
 	router := gin.New()
 	router.ContextWithFallback = true
 
-	log.Logger.Infof("Trust proxies: %s", config.Env.Gin.TrustedProxies)
-	if err := router.SetTrustedProxies(config.Env.Gin.TrustedProxies); err != nil {
+	log.Logger.Infof("Trust proxies: %s", config.Get().Gin.TrustedProxies)
+	if err := router.SetTrustedProxies(config.Get().Gin.TrustedProxies); err != nil {
 		log.Logger.Warningf("Set trusted proxies failed: %s", err)
 	}
 
@@ -37,7 +37,7 @@ func Init() *gin.Engine {
 
 	{
 		router.GET("/", func(ctx *gin.Context) {
-			ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/platform", config.Env.PublicURL))
+			ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/platform", config.Get().PublicURL))
 		})
 		router.Use(func(ctx *gin.Context) {
 			path := ctx.Request.URL.Path

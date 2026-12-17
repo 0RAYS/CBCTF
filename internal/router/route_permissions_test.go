@@ -51,7 +51,7 @@ func newRouteTestEngine(t *testing.T) *gin.Engine {
 	t.Helper()
 	log.Init()
 	i18n.Init()
-	previousEnv := config.Env
+	previousEnv := config.Get()
 	config.Init("")
 	previousDB := db.DB
 	db.DB, _ = gorm.Open(
@@ -59,7 +59,7 @@ func newRouteTestEngine(t *testing.T) *gin.Engine {
 		&gorm.Config{DisableAutomaticPing: true},
 	)
 	t.Cleanup(func() {
-		config.Env = previousEnv
+		config.Set(previousEnv)
 		db.DB = previousDB
 	})
 	return Init()

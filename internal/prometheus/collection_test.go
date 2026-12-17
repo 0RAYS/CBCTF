@@ -10,10 +10,13 @@ import (
 )
 
 func TestUnavailableDatabaseEmitsFailureNotZeroBusinessMetrics(t *testing.T) {
-	oldDB, oldConfig := db.DB, config.Env
+	oldDB, oldConfig := db.DB, config.Get()
 	db.DB = nil
-	config.Env = &config.Config{}
-	t.Cleanup(func() { db.DB, config.Env = oldDB, oldConfig })
+	config.Set(&config.Config{})
+	t.Cleanup(func() {
+		db.DB = oldDB
+		config.Set(oldConfig)
+	})
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(NewCTFCollector(), NewPostgresCollector())
 	metrics, err := registry.Gather()

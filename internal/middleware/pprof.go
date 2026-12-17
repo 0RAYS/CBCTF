@@ -14,7 +14,7 @@ import (
 func PProfAllowIPs(ctx *gin.Context) {
 	clientIP := ctx.ClientIP()
 	ip := net.ParseIP(clientIP)
-	for _, entry := range config.Env.Gin.PProf.AllowIPs {
+	for _, entry := range config.Get().Gin.PProf.AllowIPs {
 		if entry == clientIP {
 			ctx.Next()
 			return

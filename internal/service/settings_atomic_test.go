@@ -13,9 +13,9 @@ import (
 )
 
 func TestSettingsReadFailureDoesNotPublishPartialConfiguration(t *testing.T) {
-	previous := config.Env
-	config.Env = &config.Config{PublicURL: "old"}
-	t.Cleanup(func() { config.Env = previous })
+	previous := config.Get()
+	config.Set(&config.Config{PublicURL: "old"})
+	t.Cleanup(func() { config.Set(previous) })
 	database := queryFailureDB(t)
 	reads := 0
 	_ = database.Callback().Query().After("gorm:query").Register("test:settings_read", func(tx *gorm.DB) {
@@ -29,15 +29,15 @@ func TestSettingsReadFailureDoesNotPublishPartialConfiguration(t *testing.T) {
 		tx.RowsAffected = 1
 	})
 	ret := db.InitSettingRepo(database).ReadSettings()
-	if ret.OK || config.Env.PublicURL != "old" {
-		t.Fatalf("partial configuration published: %+v %+v", ret, config.Env)
+	if ret.OK || config.Get().PublicURL != "old" {
+		t.Fatalf("partial configuration published: %+v %+v", ret, config.Get())
 	}
 }
 
 func TestSettingsBatchWriteFailureRollsBack(t *testing.T) {
-	previous := config.Env
-	config.Env = &config.Config{PublicURL: "old"}
-	t.Cleanup(func() { config.Env = previous })
+	previous := config.Get()
+	config.Set(&config.Config{PublicURL: "old"})
+	t.Cleanup(func() { config.Set(previous) })
 	database := queryFailureDB(t)
 	pool, _ := database.DB()
 	recorder := &transactionRecorder{ConnPool: pool}
@@ -57,7 +57,7 @@ func TestSettingsBatchWriteFailureRollsBack(t *testing.T) {
 		}
 	})
 	ret := UpdateSystemSettings(database, dto.UpdateSettingForm{PublicURL: new("new"), GinMode: new("release")})
-	if ret.OK || recorder.rollbacks != 1 || recorder.commits != 0 || config.Env.PublicURL != "old" {
+	if ret.OK || recorder.rollbacks != 1 || recorder.commits != 0 || config.Get().PublicURL != "old" {
 		t.Fatalf("non-atomic settings update: %+v %+v", ret, recorder)
 	}
 }

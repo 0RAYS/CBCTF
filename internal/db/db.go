@@ -50,7 +50,7 @@ func WithTransactionDB(root *gorm.DB, fn func(tx *Tx) model.RetVal) model.RetVal
 
 func Init() {
 	var level log.Level
-	switch strings.ToUpper(config.Env.Database.Log.Level) {
+	switch strings.ToUpper(config.Get().Database.Log.Level) {
 	case "INFO":
 		level = log.Info
 	case "WARNING":
@@ -68,24 +68,24 @@ func Init() {
 		IgnoreRecordNotFoundError: true,
 	}
 
-	DB = openPostgresPool("http", config.Env.Database.Postgres.MaxOpenConns, config.Env.Database.Postgres.MaxIdleConns, gormConfig)
+	DB = openPostgresPool("http", config.Get().Database.Postgres.MaxOpenConns, config.Get().Database.Postgres.MaxIdleConns, gormConfig)
 	HTTPDB = DB
 	TaskDB = openPostgresPool(
 		"task",
-		backgroundPoolLimit(config.Env.Database.Postgres.MaxOpenConns, 4),
-		backgroundPoolLimit(config.Env.Database.Postgres.MaxIdleConns, 4),
+		backgroundPoolLimit(config.Get().Database.Postgres.MaxOpenConns, 4),
+		backgroundPoolLimit(config.Get().Database.Postgres.MaxIdleConns, 4),
 		gormConfig,
 	)
 	WorkloadLockDB = openPostgresPool(
 		"workload-lock",
-		backgroundPoolLimit(config.Env.Database.Postgres.MaxOpenConns, 4),
-		backgroundPoolLimit(config.Env.Database.Postgres.MaxIdleConns, 4),
+		backgroundPoolLimit(config.Get().Database.Postgres.MaxOpenConns, 4),
+		backgroundPoolLimit(config.Get().Database.Postgres.MaxIdleConns, 4),
 		gormConfig,
 	)
 	CronDB = openPostgresPool(
 		"cron",
-		backgroundPoolLimit(config.Env.Database.Postgres.MaxOpenConns, 10),
-		backgroundPoolLimit(config.Env.Database.Postgres.MaxIdleConns, 10),
+		backgroundPoolLimit(config.Get().Database.Postgres.MaxOpenConns, 10),
+		backgroundPoolLimit(config.Get().Database.Postgres.MaxIdleConns, 10),
 		gormConfig,
 	)
 
@@ -146,21 +146,21 @@ func Init() {
 
 func openPostgresPool(name string, maxOpenConns, maxIdleConns int, gormConfig log.Config) *gorm.DB {
 	sslMode := "disable"
-	if config.Env.Database.Postgres.SSLMode {
+	if config.Get().Database.Postgres.SSLMode {
 		sslMode = "require"
 	}
 	dsn := fmt.Sprintf(
 		"host=%s port=%d user=%s password=%s dbname=%s sslmode=%s connect_timeout=30 TimeZone=Asia/Shanghai",
-		config.Env.Database.Postgres.Host,
-		config.Env.Database.Postgres.Port,
-		config.Env.Database.Postgres.User,
-		config.Env.Database.Postgres.Pwd,
-		config.Env.Database.Postgres.DB,
+		config.Get().Database.Postgres.Host,
+		config.Get().Database.Postgres.Port,
+		config.Get().Database.Postgres.User,
+		config.Get().Database.Postgres.Pwd,
+		config.Get().Database.Postgres.DB,
 		sslMode,
 	)
 	log.Logger.Infof(
 		"Connecting to PostgreSQL database pool %q: %s:%d max_open=%d max_idle=%d",
-		name, config.Env.Database.Postgres.Host, config.Env.Database.Postgres.Port, maxOpenConns, maxIdleConns,
+		name, config.Get().Database.Postgres.Host, config.Get().Database.Postgres.Port, maxOpenConns, maxIdleConns,
 	)
 	pool, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: log.NewGormLogger(gormConfig),
@@ -184,7 +184,7 @@ func openPostgresPool(name string, maxOpenConns, maxIdleConns int, gormConfig lo
 
 // slowQueryThreshold reads the configured threshold, keeping the default for unset or invalid values.
 func slowQueryThreshold() time.Duration {
-	threshold, err := time.ParseDuration(config.Env.Database.Log.SlowThreshold)
+	threshold, err := time.ParseDuration(config.Get().Database.Log.SlowThreshold)
 	if err != nil || threshold <= 0 {
 		return 500 * time.Millisecond
 	}

@@ -86,7 +86,7 @@ func DeleteCheat(tx *gorm.DB, cheat model.Cheat) model.RetVal {
 func isExcludedCheatIP(ip string) bool {
 	ip = traffic.NormalizeTrafficIP(ip)
 	addr, err := netip.ParseAddr(ip)
-	return err != nil || slices.ContainsFunc(config.Env.Cheat.IP.Exclude, func(cidr string) bool {
+	return err != nil || slices.ContainsFunc(config.Get().Cheat.IP.Exclude, func(cidr string) bool {
 		if strings.Contains(cidr, "/") {
 			prefix, err := netip.ParsePrefix(cidr)
 			if err != nil {

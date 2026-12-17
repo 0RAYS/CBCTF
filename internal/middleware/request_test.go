@@ -139,10 +139,10 @@ func limitedRoute(t *testing.T, protected bool) model.RouteRateLimit {
 }
 
 func TestRateLimitSubject(t *testing.T) {
-	previous := config.Env.Gin.JWT.Secret
-	config.Env.Gin.JWT.Secret = "rate-limit-test-secret"
-	t.Cleanup(func() { config.Env.Gin.JWT.Secret = previous })
-	token, err := utils.GenerateToken(7, "alice", config.Env.Gin.JWT.Secret, 1)
+	previous := config.Get().Gin.JWT.Secret
+	config.Get().Gin.JWT.Secret = "rate-limit-test-secret"
+	t.Cleanup(func() { config.Get().Gin.JWT.Secret = previous })
+	token, err := utils.GenerateToken(7, "alice", config.Get().Gin.JWT.Secret, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,9 +241,9 @@ func TestRecovery(t *testing.T) {
 }
 
 func TestCors(t *testing.T) {
-	previous := config.Env.Gin.AllowedOrigins
-	config.Env.Gin.AllowedOrigins = []string{"https://ctf.example.com"}
-	t.Cleanup(func() { config.Env.Gin.AllowedOrigins = previous })
+	previous := config.Get().Gin.AllowedOrigins
+	config.Get().Gin.AllowedOrigins = []string{"https://ctf.example.com"}
+	t.Cleanup(func() { config.Get().Gin.AllowedOrigins = previous })
 
 	recorder, passed := serve(t, http.MethodGet, "/", httptest.NewRequest(http.MethodGet, "/", nil), Cors())
 	if !passed {

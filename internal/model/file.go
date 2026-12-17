@@ -59,7 +59,7 @@ func (a FileURL) Value() (driver.Value, error) {
 	if a == "" {
 		return nil, nil
 	}
-	return strings.TrimPrefix(string(a), config.Env.PublicURL), nil
+	return strings.TrimPrefix(string(a), config.Get().PublicURL), nil
 }
 
 func (a *FileURL) Scan(value any) error {
@@ -74,7 +74,7 @@ func (a *FileURL) Scan(value any) error {
 	if strings.HasPrefix(string(bytes), "https://") || strings.HasPrefix(string(bytes), "http://") {
 		*a = FileURL(bytes)
 	} else {
-		*a = FileURL(config.Env.PublicURL + string(bytes))
+		*a = FileURL(config.Get().PublicURL + string(bytes))
 	}
 	return nil
 }

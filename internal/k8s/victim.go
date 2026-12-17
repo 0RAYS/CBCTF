@@ -92,7 +92,7 @@ func peerRoutes(victim model.Victim, network string) []model.Route {
 func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress) (model.Victim, model.RetVal) {
 	log.Logger.Debugf(
 		"Creating victim k8s resources: victim_id=%d team_id=%d challenge_id=%d pods=%d vpc=%t frp=%t",
-		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.Pods), victim.Spec.NetworkPlan.Name != "", config.Env.K8S.Frp.Enabled,
+		victim.ID, victim.TeamID.V, victim.ChallengeID, len(victim.Pods), victim.Spec.NetworkPlan.Name != "", config.Get().K8S.Frp.Enabled,
 	)
 	progress.Info(
 		"Creating the victim resources: %d pods, vpc=%t, frp=%t",
@@ -100,7 +100,7 @@ func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress
 	)
 	// FRP without a frps server falls back to the plain exposure path, the
 	// system setting stays untouched.
-	if victim.Spec.FrpEnabled && len(config.Env.K8S.Frp.Frps) == 0 {
+	if victim.Spec.FrpEnabled && len(config.Get().K8S.Frp.Frps) == 0 {
 		log.Logger.Warningf(
 			"FRP is enabled but no frps server is configured, starting victim %d without FRP exposure",
 			victim.ID,
@@ -110,7 +110,7 @@ func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress
 	}
 	labels := VictimLabels(victim, map[string]string{RoleLabel: VictimPodTag})
 	victim.Resources.UIDs = make(map[string]string)
-	if config.Env.K8S.Capture.Enabled {
+	if config.Get().K8S.Capture.Enabled {
 		// The capture sidecar writes into the traffic directory, which has to
 		// exist and belong to the capture user before the pods are created.
 		if err := prepareCaptureTrafficDir(victim); err != nil {
@@ -208,7 +208,7 @@ func StartVictim(ctx context.Context, victim model.Victim, progress *RunProgress
 			capture := captureContainer(victim, fmt.Sprintf("pod-%s.pcap", pod.Name))
 			var containers []corev1.Container
 			var volumes []corev1.Volume
-			if config.Env.K8S.Capture.Enabled {
+			if config.Get().K8S.Capture.Enabled {
 				containers = append(containers, capture)
 				volumes = append(volumes, nfsVolume())
 			}

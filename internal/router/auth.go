@@ -25,13 +25,13 @@ import (
 )
 
 func authCookiePolicy(ctx *gin.Context) (bool, http.SameSite) {
-	secure := strings.HasPrefix(config.Env.PublicURL, "https://")
+	secure := strings.HasPrefix(config.Get().PublicURL, "https://")
 	sameSite := http.SameSiteLaxMode
 	origin := ctx.GetHeader("Origin")
-	publicURL, err := url.Parse(config.Env.PublicURL)
+	publicURL, err := url.Parse(config.Get().PublicURL)
 	if err == nil && origin != "" &&
 		utils.NormalizeOrigin(origin) != utils.NormalizeOrigin(publicURL.Scheme+"://"+publicURL.Host) &&
-		slices.Contains(utils.NormalizeOrigins(config.Env.Gin.AllowedOrigins), utils.NormalizeOrigin(origin)) {
+		slices.Contains(utils.NormalizeOrigins(config.Get().Gin.AllowedOrigins), utils.NormalizeOrigin(origin)) {
 		sameSite = http.SameSiteNoneMode
 	}
 	return secure || sameSite == http.SameSiteNoneMode, sameSite
@@ -54,7 +54,7 @@ func setAuthCookie(ctx *gin.Context, token string) {
 // issueToken signs the login token of the user and aborts the request when the
 // token cannot be issued.
 func issueToken(ctx *gin.Context, user model.User) (string, bool) {
-	token, err := utils.GenerateToken(user.ID, user.Name, config.Env.Gin.JWT.Secret, user.TokenGeneration)
+	token, err := utils.GenerateToken(user.ID, user.Name, config.Get().Gin.JWT.Secret, user.TokenGeneration)
 	if err != nil {
 		log.Logger.Warningf("Failed to generate token: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "Token", fmt.Sprintf("user_id=%d", user.ID), err))
@@ -78,7 +78,7 @@ func GetCaptcha(ctx *gin.Context) {
 }
 
 func Register(ctx *gin.Context) {
-	if !config.Env.Registration.Enabled {
+	if !config.Get().Registration.Enabled {
 		resp.JSON(ctx, model.FailRetVal(i18n.Model.User.NotAllowedRegister, "User", "", nil))
 		return
 	}

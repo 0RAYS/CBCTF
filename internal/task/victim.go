@@ -187,9 +187,9 @@ const defaultVictimReadyTimeout = 4 * time.Minute
 // victimReadyTimeout 返回实例的就绪时限。
 // compose 的形态只有 pod 和 vpc,靶场实例同样按 vpc 计算。
 func victimReadyTimeout(victim model.Victim) time.Duration {
-	seconds := config.Env.K8S.Victim.Timeout.Pod
+	seconds := config.Get().K8S.Victim.Timeout.Pod
 	if victim.Mode() != model.VictimModePod {
-		seconds = config.Env.K8S.Victim.Timeout.VPC
+		seconds = config.Get().K8S.Victim.Timeout.VPC
 	}
 	if seconds > 0 {
 		return time.Duration(seconds) * time.Second

@@ -104,45 +104,45 @@ func (s *SettingRepo) InitSettings() model.RetVal {
 // values a fresh deployment starts from.
 func defaultSettings() []model.Setting {
 	return []model.Setting{
-		{Key: model.PublicURLSettingKey, Value: model.SettingValue{V: config.Env.PublicURL}},
+		{Key: model.PublicURLSettingKey, Value: model.SettingValue{V: config.Get().PublicURL}},
 
-		{Key: model.AsynqLogLevelSettingKey, Value: model.SettingValue{V: config.Env.Asynq.Log.Level}},
-		{Key: model.AsynqVictimConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Victim}},
-		{Key: model.AsynqTrafficConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Traffic}},
-		{Key: model.AsynqGeneratorConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Generator}},
-		{Key: model.AsynqAttachmentConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Attachment}},
-		{Key: model.AsynqEmailConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Email}},
-		{Key: model.AsynqWebhookConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Webhook}},
-		{Key: model.AsynqImageConcurrencyKey, Value: model.SettingValue{V: config.Env.Asynq.Concurrency.Image}},
+		{Key: model.AsynqLogLevelSettingKey, Value: model.SettingValue{V: config.Get().Asynq.Log.Level}},
+		{Key: model.AsynqVictimConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Victim}},
+		{Key: model.AsynqTrafficConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Traffic}},
+		{Key: model.AsynqGeneratorConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Generator}},
+		{Key: model.AsynqAttachmentConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Attachment}},
+		{Key: model.AsynqEmailConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Email}},
+		{Key: model.AsynqWebhookConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Webhook}},
+		{Key: model.AsynqImageConcurrencyKey, Value: model.SettingValue{V: config.Get().Asynq.Concurrency.Image}},
 
-		{Key: model.GinModeSettingKey, Value: model.SettingValue{V: config.Env.Gin.Mode}},
-		{Key: model.GinUploadPictureMiBSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.PictureMiB}},
-		{Key: model.GinUploadChallengeMiBSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.ChallengeMiB}},
-		{Key: model.GinUploadWriteupMiBSettingKey, Value: model.SettingValue{V: config.Env.Gin.Upload.WriteupMiB}},
-		{Key: model.GinTrustedProxiesSettingKey, Value: model.SettingValue{V: config.Env.Gin.TrustedProxies}},
-		{Key: model.GinAllowedOriginsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AllowedOrigins}},
-		{Key: model.GinAccessLogExcludePathsSettingKey, Value: model.SettingValue{V: config.Env.Gin.AccessLog.ExcludePaths}},
+		{Key: model.GinModeSettingKey, Value: model.SettingValue{V: config.Get().Gin.Mode}},
+		{Key: model.GinUploadPictureMiBSettingKey, Value: model.SettingValue{V: config.Get().Gin.Upload.PictureMiB}},
+		{Key: model.GinUploadChallengeMiBSettingKey, Value: model.SettingValue{V: config.Get().Gin.Upload.ChallengeMiB}},
+		{Key: model.GinUploadWriteupMiBSettingKey, Value: model.SettingValue{V: config.Get().Gin.Upload.WriteupMiB}},
+		{Key: model.GinTrustedProxiesSettingKey, Value: model.SettingValue{V: config.Get().Gin.TrustedProxies}},
+		{Key: model.GinAllowedOriginsSettingKey, Value: model.SettingValue{V: config.Get().Gin.AllowedOrigins}},
+		{Key: model.GinAccessLogExcludePathsSettingKey, Value: model.SettingValue{V: config.Get().Gin.AccessLog.ExcludePaths}},
 		{Key: model.GinJWTSecretSettingKey, Value: model.SettingValue{V: utils.UUID()}},
-		{Key: model.GinMetricsAllowIPsSettingKey, Value: model.SettingValue{V: config.Env.Gin.Metrics.AllowIPs}},
-		{Key: model.GinPProfAllowIPsSettingKey, Value: model.SettingValue{V: config.Env.Gin.PProf.AllowIPs}},
+		{Key: model.GinMetricsAllowIPsSettingKey, Value: model.SettingValue{V: config.Get().Gin.Metrics.AllowIPs}},
+		{Key: model.GinPProfAllowIPsSettingKey, Value: model.SettingValue{V: config.Get().Gin.PProf.AllowIPs}},
 
-		{Key: model.K8SNamespaceSettingKey, Value: model.SettingValue{V: config.Env.K8S.Namespace}},
-		{Key: model.K8SCaptureImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Capture.Image}},
-		{Key: model.K8SCaptureEnabledSettingKey, Value: model.SettingValue{V: config.Env.K8S.Capture.Enabled}},
-		{Key: model.K8SGeneratorImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Generator.Image}},
-		{Key: model.K8SGeneratorPoolSizeSettingKey, Value: model.SettingValue{V: config.Env.K8S.Generator.PoolSize}},
-		{Key: model.K8SFrpEnabledSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.Enabled}},
-		{Key: model.K8SFrpFrpcImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.FrpcImage}},
-		{Key: model.K8SFrpNginxImageSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.NginxImage}},
-		{Key: model.K8SFrpFrpsSettingKey, Value: model.SettingValue{V: config.Env.K8S.Frp.Frps}},
+		{Key: model.K8SNamespaceSettingKey, Value: model.SettingValue{V: config.Get().K8S.Namespace}},
+		{Key: model.K8SCaptureImageSettingKey, Value: model.SettingValue{V: config.Get().K8S.Capture.Image}},
+		{Key: model.K8SCaptureEnabledSettingKey, Value: model.SettingValue{V: config.Get().K8S.Capture.Enabled}},
+		{Key: model.K8SGeneratorImageSettingKey, Value: model.SettingValue{V: config.Get().K8S.Generator.Image}},
+		{Key: model.K8SGeneratorPoolSizeSettingKey, Value: model.SettingValue{V: config.Get().K8S.Generator.PoolSize}},
+		{Key: model.K8SFrpEnabledSettingKey, Value: model.SettingValue{V: config.Get().K8S.Frp.Enabled}},
+		{Key: model.K8SFrpFrpcImageSettingKey, Value: model.SettingValue{V: config.Get().K8S.Frp.FrpcImage}},
+		{Key: model.K8SFrpNginxImageSettingKey, Value: model.SettingValue{V: config.Get().K8S.Frp.NginxImage}},
+		{Key: model.K8SFrpFrpsSettingKey, Value: model.SettingValue{V: config.Get().K8S.Frp.Frps}},
 
-		{Key: model.K8SVictimTimeoutPodSettingKey, Value: model.SettingValue{V: config.Env.K8S.Victim.Timeout.Pod}},
-		{Key: model.K8SVictimTimeoutVPCSettingKey, Value: model.SettingValue{V: config.Env.K8S.Victim.Timeout.VPC}},
+		{Key: model.K8SVictimTimeoutPodSettingKey, Value: model.SettingValue{V: config.Get().K8S.Victim.Timeout.Pod}},
+		{Key: model.K8SVictimTimeoutVPCSettingKey, Value: model.SettingValue{V: config.Get().K8S.Victim.Timeout.VPC}},
 
-		{Key: model.CheatIPExcludeSettingKey, Value: model.SettingValue{V: config.Env.Cheat.IP.Exclude}},
-		{Key: model.WebhookAllowedTargetsSettingKey, Value: model.SettingValue{V: config.Env.Webhook.AllowedTargets}},
-		{Key: model.RegistrationEnabledSettingKey, Value: model.SettingValue{V: config.Env.Registration.Enabled}},
-		{Key: model.RegistrationDefaultGroupSettingKey, Value: model.SettingValue{V: config.Env.Registration.DefaultGroup}},
+		{Key: model.CheatIPExcludeSettingKey, Value: model.SettingValue{V: config.Get().Cheat.IP.Exclude}},
+		{Key: model.WebhookAllowedTargetsSettingKey, Value: model.SettingValue{V: config.Get().Webhook.AllowedTargets}},
+		{Key: model.RegistrationEnabledSettingKey, Value: model.SettingValue{V: config.Get().Registration.Enabled}},
+		{Key: model.RegistrationDefaultGroupSettingKey, Value: model.SettingValue{V: config.Get().Registration.DefaultGroup}},
 	}
 }
 
@@ -175,7 +175,7 @@ func (s *SettingRepo) removeObsoleteSettings(defaults []model.Setting) error {
 func (s *SettingRepo) ReadSettings() model.RetVal {
 	next, ret := s.ReadSnapshot()
 	if ret.OK {
-		config.Env = next
+		config.Set(next)
 	}
 	return ret
 }
@@ -183,7 +183,7 @@ func (s *SettingRepo) ReadSettings() model.RetVal {
 // ReadSnapshot Build a complete candidate without modifying the running configuration.
 // Callers updating settings use their transaction here and publish after commit.
 func (s *SettingRepo) ReadSnapshot() (*config.Config, model.RetVal) {
-	next := *config.Env
+	next := *config.Get()
 	ret := s.readSettingsInto(&next)
 	return &next, ret
 }

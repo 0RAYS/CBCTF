@@ -170,7 +170,7 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		return ret
 	}
 	if form.K8SFrpFrps != nil {
-		resolved := resolveFrpsTokens(*form.K8SFrpFrps, config.Env.K8S.Frp.Frps)
+		resolved := resolveFrpsTokens(*form.K8SFrpFrps, config.Get().K8S.Frp.Frps)
 		form.K8SFrpFrps = &resolved
 	}
 	kv := map[string]any{
@@ -236,14 +236,14 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		return ret
 	})
 	if ret.OK {
-		config.Env = snapshot
+		config.Set(snapshot)
 	}
 	return ret
 }
 
 func GetPublicSystemConfig() map[string]any {
 	return map[string]any{
-		"registration_enabled": config.Env.Registration.Enabled,
+		"registration_enabled": config.Get().Registration.Enabled,
 		"version":              version.Version,
 		"commit":               version.Commit,
 	}

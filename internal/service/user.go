@@ -69,8 +69,8 @@ func RegisterUser(tx *gorm.DB, form dto.RegisterForm) (model.User, model.RetVal)
 		if !ret.OK {
 			return ret
 		}
-		if config.Env.Registration.DefaultGroup != 0 {
-			defaultGroup, groupRet := db.InitGroupRepo(tx).GetByID(config.Env.Registration.DefaultGroup)
+		if config.Get().Registration.DefaultGroup != 0 {
+			defaultGroup, groupRet := db.InitGroupRepo(tx).GetByID(config.Get().Registration.DefaultGroup)
 			if groupRet.OK {
 				if ret = db.AppendUserToGroup(tx, user, defaultGroup); !ret.OK {
 					return ret
