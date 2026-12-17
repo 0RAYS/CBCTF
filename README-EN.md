@@ -4,11 +4,11 @@
 
 **A Kubernetes-Native Modern CTF Competition Platform**
 
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://golang.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-1.20+-326CE5?style=flat-square&logo=kubernetes&logoColor=white)](https://kubernetes.io)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Redis](https://img.shields.io/badge/Redis-6.0+-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18+-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Valkey](https://img.shields.io/badge/Valkey-7.2+-DC382D?style=flat-square&logo=valkey&logoColor=white)](https://valkey.io)
 [![License](https://img.shields.io/badge/License-AGPL%20v3-597ef7?style=flat-square)](LICENSE)
 
 English · [简体中文](README.md)
@@ -57,10 +57,11 @@ The flag prefix can be customized in event settings (default: `CBCTF`):
 - **OAuth / OIDC** — Third-party authentication with automatic user group assignment
 - **Platform Branding** — Global configuration for logo, name, theme color, etc.
 - **Online Settings** — Manage runtime settings in the admin panel; changes apply on save or after a restart, depending on the setting
+- **Route Rate Limiting** — Adjust API rate limits per route in the admin panel, effective immediately after saving
 - **Webhook** — GET / POST
 - **Internationalization (i18n)** — Multi-language interface support
 - **Prometheus Metrics** — Full runtime metric exposure
-- **Redis Cache / Task Queue** + **PostgreSQL Storage** + **NFS Network Storage**
+- **Valkey Cache / Task Queue** + **PostgreSQL Storage** + **NFS Network Storage**
 
 <img src="docs/docs/public/img/dashboard.png" width="100%" alt="Admin Dashboard" />
 <img src="docs/docs/public/img/contest.png" width="100%" alt="Contest" />
@@ -95,7 +96,7 @@ Choose the network mode in the challenge's Compose configuration:
 **Pod Mode**
 
 ```yaml
-version: '3'
+x-mode: pod
 services:
   web:
     image: nginx:alpine
@@ -109,7 +110,7 @@ services:
 **VPC Mode (with KubeVirt VM)**
 
 ```yaml
-version: '3'
+x-mode: vpc
 services:
   web:
     # Use a bootable containerDisk image

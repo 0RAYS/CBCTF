@@ -4,10 +4,10 @@
 
 **基于 Kubernetes 的现代化 CTF 竞赛平台**
 
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://golang.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-1.20+-326CE5?style=flat-square&logo=kubernetes&logoColor=white)](https://kubernetes.io)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18+-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Valkey](https://img.shields.io/badge/Valkey-7.2+-DC382D?style=flat-square&logo=valkey&logoColor=white)](https://valkey.io)
 [![License](https://img.shields.io/badge/License-AGPL%20v3-597ef7?style=flat-square)](LICENSE)
 
@@ -93,7 +93,7 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 **Pod 模式**
 
 ```yaml
-version: '3'
+x-mode: pod
 services:
   web:
     image: nginx:alpine
@@ -107,7 +107,7 @@ services:
 **VPC 模式（含 KubeVirt 虚拟机）**
 
 ```yaml
-version: '3'
+x-mode: vpc
 services:
   web:
     # 使用可启动的 containerDisk 镜像
