@@ -2,9 +2,14 @@ package k8s
 
 import (
 	"context"
+	"database/sql"
 	"testing"
+	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"CBCTF/internal/model"
 )
 
 func TestVictimOwnersSeparateNetworkLifetime(t *testing.T) {
@@ -38,5 +43,33 @@ func TestVictimOwnersSeparateNetworkLifetime(t *testing.T) {
 	}
 	if len(resourceOwners(context.Background())) != 0 {
 		t.Fatal("owner leaked outside resource tree")
+	}
+}
+
+func TestListVictimRootsKeepsChallengeIdentity(t *testing.T) {
+	client := useFakePods(t)
+	victim := model.Victim{ID: 7, ChallengeID: 9, UserID: sql.Null[uint]{V: 3, Valid: true}, TeamID: sql.Null[uint]{V: 4, Valid: true}, ContestID: sql.Null[uint]{V: 5, Valid: true}}
+	root := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "victim-7-workloads",
+			Namespace: "test",
+			Labels:    VictimLabels(victim, map[string]string{"cbctf.io/root": "workloads"}),
+		},
+		Data: map[string]string{"network_plan": "{}"},
+	}
+	if err := client.Tracker().Add(root); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	victims, err := ListVictimRoots(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(victims) != 1 || victims[0].ID != 7 || victims[0].ChallengeID != 9 {
+		t.Fatalf("unexpected roots: %+v", victims)
+	}
+	if !hasVictimIdentity(root.Labels, victims[0], map[string]string{"cbctf.io/root": "workloads"}) {
+		t.Fatal("listed root no longer matches its victim identity")
 	}
 }

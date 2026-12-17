@@ -111,7 +111,8 @@ func ListVictimRoots(ctx context.Context) ([]model.Victim, error) {
 			continue
 		}
 		victim := model.Victim{
-			ID: ids["victim_id"],
+			ID:          ids["victim_id"],
+			ChallengeID: ids["challenge_id"],
 			UserID: sql.Null[uint]{
 				V:     ids["user_id"],
 				Valid: ids["user_id"] > 0,
