@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { api } from './helpers/storeHarness.js';
+import { api } from '#tests/helpers/storeHarness.js';
 import { DEFAULT_BRANDING } from '@/config/branding.js';
 
-const stubURL = new URL('./helpers/storeHarness.js', import.meta.url).href;
+const stubURL = import.meta.resolve('#tests/helpers/storeHarness.js');
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (/\/src\/store\//.test(context.parentURL ?? '')) {

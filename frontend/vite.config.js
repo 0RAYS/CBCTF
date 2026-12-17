@@ -3,9 +3,9 @@ import transformImports from '@rolldown/plugin-transform-imports'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import {fileURLToPath} from 'node:url'
-import localeChunks from './build/localeChunks.js';
-import precompress from './build/precompress.js';
-import keepPlaceholder from './build/keepPlaceholder.js';
+import localeChunks from '#build/localeChunks.js';
+import precompress from '#build/precompress.js';
+import keepPlaceholder from '#build/keepPlaceholder.js';
 
 const getPackageName = (id) => {
   const normalized = id.replace(/\\/g, '/');

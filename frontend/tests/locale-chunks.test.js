@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createInstance } from 'i18next';
 import test from 'node:test';
-import localeChunks from '../build/localeChunks.js';
+import localeChunks from '#build/localeChunks.js';
 
 test('public/admin locale chunks partition both dictionaries without losing messages or placeholders', async () => {
   const resources = {};

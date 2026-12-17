@@ -1,4 +1,4 @@
-export { mountHook, useEffect, useRef, useState, useTranslation } from './pollingHookHarness.js';
+export { mountHook, useEffect, useRef, useState, useTranslation } from '#tests/helpers/pollingHookHarness.js';
 export { toast } from '@/utils/toast.js';
 
 export const api = {};

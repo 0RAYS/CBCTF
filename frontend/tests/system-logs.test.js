@@ -3,13 +3,13 @@ import {readFile} from 'node:fs/promises';
 import {registerHooks} from 'node:module';
 import test from 'node:test';
 import {transformWithOxc} from 'vite';
-import {mountHook, notices} from './helpers/pollingHookHarness.js';
-import {requests} from './helpers/logRequestHarness.js';
-import {findElement} from './helpers/systemLogsHarness.js';
+import {mountHook, notices} from '#tests/helpers/pollingHookHarness.js';
+import {requests} from '#tests/helpers/logRequestHarness.js';
+import {findElement} from '#tests/helpers/systemLogsHarness.js';
 
 const pageURL = new URL('../src/pages/admin/Logs.jsx', import.meta.url).href;
-const helperURL = new URL('./helpers/systemLogsHarness.js', import.meta.url).href;
-const requestURL = new URL('./helpers/logRequestHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/systemLogsHarness.js');
+const requestURL = import.meta.resolve('#tests/helpers/logRequestHarness.js');
 const { code } = await transformWithOxc(await readFile(new URL(pageURL), 'utf8'), 'Logs.jsx', {
   jsx: { runtime: 'automatic' },
 });

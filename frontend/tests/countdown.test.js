@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { mountHook, mountWithClock } from './helpers/pollingHookHarness.js';
+import { mountHook, mountWithClock } from '#tests/helpers/pollingHookHarness.js';
 
-const helperURL = new URL('./helpers/pollingHookHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/pollingHookHarness.js');
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (/\/useCountdown\.js$/.test(context.parentURL ?? '')) {

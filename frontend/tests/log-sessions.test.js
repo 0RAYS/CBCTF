@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import test from 'node:test';
-import {mountHook, notices} from './helpers/pollingHookHarness.js';
-import {requests} from './helpers/logRequestHarness.js';
+import {mountHook, notices} from '#tests/helpers/pollingHookHarness.js';
+import {requests} from '#tests/helpers/logRequestHarness.js';
 
-const helperURL = new URL('./helpers/pollingHookHarness.js', import.meta.url).href;
-const requestURL = new URL('./helpers/logRequestHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/pollingHookHarness.js');
+const requestURL = import.meta.resolve('#tests/helpers/logRequestHarness.js');
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (/\/(useGeneratorLogs|useVictimLogSession|useVictimPods)\.js$/.test(context.parentURL ?? '')) {

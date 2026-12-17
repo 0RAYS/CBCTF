@@ -4,12 +4,12 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { transformWithOxc } from 'vite';
-import { mountHook } from './helpers/pollingHookHarness.js';
-import { findElement } from './helpers/systemLogsHarness.js';
-import { readSources } from './helpers/architecture.js';
+import { mountHook } from '#tests/helpers/pollingHookHarness.js';
+import { findElement } from '#tests/helpers/systemLogsHarness.js';
+import { readSources } from '#tests/helpers/architecture.js';
 
 const componentURL = new URL('../src/components/common/Pagination.jsx', import.meta.url).href;
-const helperURL = new URL('./helpers/paginationHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/paginationHarness.js');
 const { code } = await transformWithOxc(await readFile(new URL(componentURL), 'utf8'), 'Pagination.jsx', {
   jsx: { runtime: 'automatic' },
 });

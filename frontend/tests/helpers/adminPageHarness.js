@@ -10,8 +10,8 @@ export {
   useTranslation,
   toast,
   notices,
-} from './pollingHookHarness.js';
-export { findElement } from './systemLogsHarness.js';
+} from '#tests/helpers/pollingHookHarness.js';
+export { findElement } from '#tests/helpers/systemLogsHarness.js';
 
 export const Button = 'Button';
 export const Card = 'Card';

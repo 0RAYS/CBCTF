@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { api, mountHook } from './helpers/challengeSessionHarness.js';
+import { api, mountHook } from '#tests/helpers/challengeSessionHarness.js';
 import { registerToastHandler } from '@/utils/toast.js';
 import { POLL_TIMEOUT } from '@/config/workload.js';
 
-const helperURL = new URL('./helpers/challengeSessionHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/challengeSessionHarness.js');
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (context.parentURL?.endsWith('/useChallengeSession.js')) {

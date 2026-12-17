@@ -3,11 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { transformWithOxc } from 'vite';
-import { mountHook, notices } from './helpers/pollingHookHarness.js';
-import { calls, dispatched, findElement } from './helpers/adminPageHarness.js';
+import { mountHook, notices } from '#tests/helpers/pollingHookHarness.js';
+import { calls, dispatched, findElement } from '#tests/helpers/adminPageHarness.js';
 
 const pageURL = new URL('../src/pages/admin/Branding.jsx', import.meta.url).href;
-const helperURL = new URL('./helpers/adminPageHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/adminPageHarness.js');
 const { code } = await transformWithOxc(await readFile(new URL(pageURL), 'utf8'), 'Branding.jsx', {
   jsx: { runtime: 'automatic' },
 });

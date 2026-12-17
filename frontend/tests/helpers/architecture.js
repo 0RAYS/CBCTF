@@ -104,12 +104,16 @@ export function createResolver(root) {
   return (importer, specifier) => {
     // CSS, JSON, images, fonts and Vite ?raw/?url/?worker share file resolution,
     // but only ordinary JS modules participate in synchronous execution cycles.
-    const [pathname] = specifier.split(/[?#]/);
+    const pathname = specifier.startsWith('#') ? specifier.split('?')[0] : specifier.split(/[?#]/)[0];
+    const packageAlias = { '#tests/': 'tests/', '#build/': 'build/', '#scripts/': 'scripts/' };
+    const alias = Object.keys(packageAlias).find((prefix) => specifier.startsWith(prefix));
     const base = specifier.startsWith('@/')
       ? path.posix.normalize(path.posix.join('src', pathname.slice(2)))
-      : /^\.{1,2}\//.test(specifier)
-        ? path.posix.normalize(path.posix.join(path.posix.dirname(importer), pathname))
-        : null;
+      : alias
+        ? path.posix.normalize(path.posix.join(packageAlias[alias], pathname.slice(alias.length)))
+        : /^\.{1,2}\//.test(specifier)
+          ? path.posix.normalize(path.posix.join(path.posix.dirname(importer), pathname))
+          : null;
     if (base === null) return null;
     const candidates = [base, `${base}.js`, `${base}.jsx`, `${base}/index.js`, `${base}/index.jsx`];
     return candidates.find(exactFile) ?? null;

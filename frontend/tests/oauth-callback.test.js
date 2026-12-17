@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { mountHook, notices } from './helpers/pollingHookHarness.js';
-import { dispatched, exchanges, navigations, setQuery, user } from './helpers/oauthCallbackHarness.js';
+import { mountHook, notices } from '#tests/helpers/pollingHookHarness.js';
+import { dispatched, exchanges, navigations, setQuery, user } from '#tests/helpers/oauthCallbackHarness.js';
 
-const helperURL = new URL('./helpers/pollingHookHarness.js', import.meta.url).href;
-const stubURL = new URL('./helpers/oauthCallbackHarness.js', import.meta.url).href;
+const helperURL = import.meta.resolve('#tests/helpers/pollingHookHarness.js');
+const stubURL = import.meta.resolve('#tests/helpers/oauthCallbackHarness.js');
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (/\/useOAuthCallback\.js$/.test(context.parentURL ?? '')) {

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {createResolver, findCycles, isSynchronousModule, readSources, scanImports,} from './helpers/architecture.js';
+import {createResolver, findCycles, isSynchronousModule, readSources, scanImports,} from '#tests/helpers/architecture.js';
 
 // Resolve from this file, not process.cwd(): node --test works from either repo root or frontend.
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -63,10 +64,10 @@ test('dependency scanner handles ESM declarations without treating examples as i
 
 test('resolver preserves exact casing, extension/index resolution and asset queries', () => {
   // Existing test files make read-only fixtures; no temp files or installed packages needed.
-  assert.equal(resolve('tests/entry.js', './helpers/architecture'), 'tests/helpers/architecture.js');
-  assert.equal(resolve('tests/entry.js', './helpers/Architecture.js'), null);
+  assert.equal(resolve('tests/entry.js', '#tests/helpers/architecture'), 'tests/helpers/architecture.js');
+  assert.equal(resolve('tests/entry.js', '#tests/helpers/Architecture.js'), null);
   assert.equal(resolve('tests/entry.js', './Helpers/architecture.js'), null);
-  assert.equal(resolve('tests/entry.js', './helpers/architecture.js?worker&inline'), 'tests/helpers/architecture.js');
+  assert.equal(resolve('tests/entry.js', '#tests/helpers/architecture.js?worker&inline'), 'tests/helpers/architecture.js');
   assert.equal(resolve('src/entry.js', './index.css?inline'), 'src/index.css');
   assert.equal(resolve('src/entry.js', './i18n/locales/en.json?raw'), 'src/i18n/locales/en.json');
   assert.equal(resolve('src/entry.js', '@/i18n/locales/en.json'), 'src/i18n/locales/en.json');
@@ -111,14 +112,25 @@ test('all src relative imports/re-exports resolve with exact path casing', () =>
   assertNoViolations(violations, 'Unresolved imports or unsupported module syntax (never silently skipped):');
 });
 
-test('src imports use the @ alias instead of relative paths', () => {
+test('frontend modules never use relative imports', () => {
   const violations = [];
   for (const [file, imports] of dependencies) {
     for (const { specifier, line } of imports) {
       if (/^\.{1,2}\//.test(specifier)) violations.push(`${file}:${line} -> ${specifier}`);
     }
   }
-  assertNoViolations(violations, 'Relative imports are not allowed, use the @ alias:');
+  const extraSources = [
+    ...readSources(root, 'tests'),
+    ...readSources(root, 'build'),
+    ...readSources(root, 'scripts'),
+    ['vite.config.js', readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')],
+  ];
+  for (const [file, source] of extraSources) {
+    for (const { specifier, line } of scanImports(source).imports) {
+      if (/^\.{1,2}\//.test(specifier)) violations.push(`${file}:${line} -> ${specifier}`);
+    }
+  }
+  assertNoViolations(violations, 'Relative imports are not allowed; use @/ for src or #tests/, #scripts/, #build/:');
 });
 
 test('common components do not directly depend on admin APIs or business features', () => {
