@@ -4,7 +4,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"CBCTF/internal/config"
 	"CBCTF/internal/i18n"
@@ -29,7 +28,7 @@ func Cmd() {
 	_ = fs.Parse(os.Args[1:])
 
 	config.Init(path)
-	if err := log.AttachFile(filepath.Join(config.Env.DataDir, "logs")); err != nil {
+	if err := log.AttachFile(config.LogDir); err != nil {
 		log.Logger.Warningf("Failed to attach the log file mirror: %s", err)
 	}
 	run()
