@@ -69,11 +69,11 @@ export const formatProcessLabel = (process) => {
   return '';
 };
 
-export const buildCompactNodeMeta = (node) => {
+export const buildCompactNodeMeta = (node, formatConnections = (count) => `${count} conn`) => {
   const process = node.dominant_process || formatProcessLabel((node.processes || [])[0]);
   if (process) return ellipsis(process, 22);
   if (node.service) return ellipsis(node.ip || node.id, 22);
-  return `${formatBytes(node.bytes, 1)} / ${node.connections || 0} conn`;
+  return `${formatBytes(node.bytes, 1)} / ${formatConnections(node.connections || 0)}`;
 };
 
 export const sanitizeSlice = (value) => Math.max(MIN_SLICE_MS, Math.round(Number(value) || 0));

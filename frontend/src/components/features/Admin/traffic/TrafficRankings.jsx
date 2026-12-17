@@ -3,7 +3,7 @@ import { Card } from '@/components/common';
 import { formatDurationMs, formatProcessLabel } from '@/components/features/Admin/traffic/trafficPresentation.js';
 import { formatBytes } from '@/utils/format';
 
-export default function TrafficRankings({ topology, playback }) {
+export default function TrafficRankings({ topology, playback, fetchedAt }) {
   const { t, i18n } = useTranslation();
   const topTalkers = topology?.top_talkers || [];
   const topEdges = topology?.top_edges || [];
@@ -32,7 +32,9 @@ export default function TrafficRankings({ topology, playback }) {
                     </div>
                     <div className="ml-3 text-right font-mono">
                       <div className="text-xs text-geek-400">{formatBytes(item.bytes, 1)}</div>
-                      <div className="mt-1 text-xs text-neutral-400">{item.connections || 0} conn</div>
+                      <div className="mt-1 text-xs text-neutral-400">
+                        {t('admin.contests.trafficGraph.rankings.connections', { count: item.connections || 0 })}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -59,7 +61,9 @@ export default function TrafficRankings({ topology, playback }) {
                     </div>
                     <div className="ml-3 text-right font-mono">
                       <div className="text-xs text-geek-400">{formatBytes(item.bytes, 1)}</div>
-                      <div className="mt-1 text-xs text-neutral-400">{item.connections || 0} conn</div>
+                      <div className="mt-1 text-xs text-neutral-400">
+                        {t('admin.contests.trafficGraph.rankings.connections', { count: item.connections || 0 })}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -106,7 +110,7 @@ export default function TrafficRankings({ topology, playback }) {
         </div>
         <div className="mt-2 text-xs font-mono text-neutral-500">
           {t('admin.contests.trafficGraph.footer.updatedAt', {
-            time: new Date().toLocaleString(i18n.language || 'en-US'),
+            time: fetchedAt ? fetchedAt.toLocaleString(i18n.language || 'en-US') : '-',
           })}
         </div>
       </div>

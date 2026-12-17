@@ -496,6 +496,7 @@
           }
         },
         "hero": {
+          "victim": "靶机 #{{id}}",
           "kicker": "流量拓扑",
           "subtitle": "展示 {{challenge}} 的实时流量拓扑",
           "windowAt": "窗口 {{start}} - {{end}}"
@@ -534,6 +535,7 @@
           "external": "外部"
         },
         "panel": {
+          "protocol": "协议",
           "selectedFlow": "选中流量",
           "selectedFlowHint": "点击连线查看热点路径",
           "edgeBytes": "流量",
@@ -548,6 +550,7 @@
           "at": "T+{{value}}"
         },
         "rankings": {
+          "connections": "{{count}} 连接",
           "topTalkers": "热点节点",
           "topEdges": "热点连线"
         },
@@ -2577,6 +2580,7 @@
         "host": "主机",
         "port": "端口",
         "token": "令牌",
+        "excludePortsInline": "(排除 {{ports}})",
         "clearToken": "清除已保存的令牌",
         "portRange": "起始 → 结束",
         "fromPort": "起始端口",

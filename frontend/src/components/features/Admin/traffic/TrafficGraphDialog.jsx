@@ -30,7 +30,7 @@ export default function TrafficGraphDialog({ isOpen, onClose, container, contest
     contestId,
     teamId,
   });
-  const { topology, universeNodes, isFetching, scopeKey, selectionVersion } = session;
+  const { topology, fetchedAt, universeNodes, isFetching, scopeKey, selectionVersion } = session;
   const playback = useTrafficPlayback({
     isOpen,
     containerId: container?.id,
@@ -136,7 +136,7 @@ export default function TrafficGraphDialog({ isOpen, onClose, container, contest
                 windowInfo={playback.windowInfo}
                 setShift={playback.setShift}
               />
-              <TrafficRankings topology={topology} playback={playback} />
+              <TrafficRankings topology={topology} playback={playback} fetchedAt={fetchedAt} />
             </div>
           </div>
           <TrafficAnalysisPanel

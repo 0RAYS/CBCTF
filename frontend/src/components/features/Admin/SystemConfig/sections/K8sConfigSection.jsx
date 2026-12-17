@@ -170,7 +170,7 @@ export function K8sConfigSection({ config, updateConfig }) {
                       }
                       const exclude =
                         Array.isArray(port.exclude) && port.exclude.length > 0
-                          ? ` (ex ${port.exclude.join(', ')})`
+                          ? ` ${t('admin.system.k8s.excludePortsInline', { ports: port.exclude.join(', ') })}`
                           : '';
                       return `${port.from}-${port.to}${exclude}`;
                     })

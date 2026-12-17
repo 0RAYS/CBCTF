@@ -12,6 +12,7 @@ export default function useTrafficSession({ isOpen, container, contestId, teamId
   const scopeRef = useRef(null);
   const requestSequenceRef = useRef(0);
   const [topology, setTopology] = useState(null);
+  const [fetchedAt, setFetchedAt] = useState(null);
   const [universeNodes, setUniverseNodes] = useState(null);
   const [isFetching, setIsFetching] = useState(false);
   const [selectionVersion, setSelectionVersion] = useState(0);
@@ -23,6 +24,7 @@ export default function useTrafficSession({ isOpen, container, contestId, teamId
   if (seenScope !== sessionScope) {
     setSeenScope(sessionScope);
     setTopology(null);
+    setFetchedAt(null);
     setUniverseNodes(null);
     setIsFetching(false);
     setFetchError(false);
@@ -82,6 +84,7 @@ export default function useTrafficSession({ isOpen, container, contestId, teamId
       if (!isCurrent()) return;
       if (response.code !== 200) throw new Error(t('admin.contests.trafficGraph.toast.fetchFailed'));
       setTopology(response.data);
+      setFetchedAt(new Date());
       void fetchUniverseNodes(response.data?.total_duration || 0);
     } catch {
       if (!isCurrent()) return;
@@ -117,6 +120,7 @@ export default function useTrafficSession({ isOpen, container, contestId, teamId
   return {
     scopeKey,
     topology,
+    fetchedAt,
     universeNodes,
     isFetching,
     selectionVersion,

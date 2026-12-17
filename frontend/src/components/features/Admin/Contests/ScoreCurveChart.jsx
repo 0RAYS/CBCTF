@@ -198,8 +198,8 @@ function ScoreCurveChart({ scoreType = 0, score = 1000, decay = 50, minScore = 1
           const p = params[0];
           return (
             `<div style="font-family:'Maple Mono','Source Han Sans SC',ui-monospace,monospace;font-size:11px">` +
-            `<span style="color:${AXIS_LABEL}">Solvers:</span> ${p.value[0]}<br/>` +
-            `<span style="color:${AXIS_LABEL}">Score:</span> <span style="color:${ACCENT};font-weight:bold">${p.value[1]}</span>` +
+            `<span style="color:${AXIS_LABEL}">${t('admin.challengeModal.labels.solvers')}:</span> ${p.value[0]}<br/>` +
+            `<span style="color:${AXIS_LABEL}">${t('common.score')}:</span> <span style="color:${ACCENT};font-weight:bold">${p.value[1]}</span>` +
             `</div>`
           );
         },

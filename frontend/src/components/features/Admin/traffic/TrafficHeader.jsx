@@ -36,7 +36,7 @@ export default function TrafficHeader({ topology, container }) {
             {t('admin.contests.trafficGraph.hero.kicker')}
           </div>
           <div className="mt-1 text-lg font-['Maple_UI'] text-white">
-            {topology?.center?.label || `Victim #${container?.id || '-'}`}
+            {topology?.center?.label || t('admin.contests.trafficGraph.hero.victim', { id: container?.id || '-' })}
           </div>
           <div className="mt-1 max-w-[64ch] text-xs leading-5 text-neutral-400">
             {t('admin.contests.trafficGraph.hero.subtitle', {

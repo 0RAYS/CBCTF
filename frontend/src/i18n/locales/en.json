@@ -496,6 +496,7 @@
           }
         },
         "hero": {
+          "victim": "Victim #{{id}}",
           "kicker": "Traffic Topology",
           "subtitle": "Live traffic topology for {{challenge}}.",
           "windowAt": "Window {{start}} - {{end}}"
@@ -534,6 +535,7 @@
           "external": "External"
         },
         "panel": {
+          "protocol": "Protocol",
           "selectedFlow": "Selected Flow",
           "selectedFlowHint": "Click a line to inspect the hottest path.",
           "edgeBytes": "Traffic",
@@ -548,6 +550,7 @@
           "at": "T+{{value}}"
         },
         "rankings": {
+          "connections": "{{count}} conn",
           "topTalkers": "Top Talkers",
           "topEdges": "Top Edges"
         },
@@ -2577,6 +2580,7 @@
         "host": "Host",
         "port": "Port",
         "token": "Token",
+        "excludePortsInline": "(excluded {{ports}})",
         "clearToken": "Clear saved token",
         "portRange": "From → To",
         "fromPort": "From",

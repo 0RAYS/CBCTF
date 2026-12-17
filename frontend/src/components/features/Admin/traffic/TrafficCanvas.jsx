@@ -260,7 +260,9 @@ export default function TrafficCanvas({
               const x = pos.x - pos.w / 2;
               const y = pos.y - pos.h / 2;
               const title = buildCompactNodeLabel(node);
-              const meta = buildCompactNodeMeta(node);
+              const meta = buildCompactNodeMeta(node, (count) =>
+                t('admin.contests.trafficGraph.rankings.connections', { count })
+              );
               return (
                 <g
                   key={node.id}

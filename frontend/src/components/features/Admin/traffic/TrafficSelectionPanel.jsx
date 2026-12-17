@@ -66,7 +66,7 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
                   <div className="mt-1 text-neutral-100">{selectedEdge.packets || 0}</div>
                 </div>
                 <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">Proto</div>
+                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.protocol')}</div>
                   <div className="mt-1 truncate text-neutral-100">
                     {selectedEdge.dominant_proto || selectedEdge.dominant_app || '--'}
                   </div>
@@ -109,7 +109,7 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
                   <div className="mt-1 text-neutral-100">{selectedNode.connections || 0}</div>
                 </div>
                 <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">Proto</div>
+                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.protocol')}</div>
                   <div className="mt-1 truncate text-neutral-100">
                     {(selectedNode.protocols || []).slice(0, 2).join(' / ') || '--'}
                   </div>
