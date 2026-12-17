@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"maps"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -81,7 +82,8 @@ func buildChallengeTemplate(dockerCompose string) (model.ChallengeTemplate, []mo
 		Pods: make([]model.ChallengePodTemplate, 0, len(project.Services)),
 	}
 	flags := make([]model.ChallengeFlag, 0)
-	for _, app := range project.Services {
+	for _, name := range slices.Sorted(maps.Keys(project.Services)) {
+		app := project.Services[name]
 		pod, serviceFlags, ret := buildChallengePodTemplate(app, mode, networkDefinitions)
 		if !ret.OK {
 			return model.ChallengeTemplate{}, nil, nil, ret
@@ -222,7 +224,8 @@ func collectServiceFlags(app types.ServiceConfig, containerTemplate model.Challe
 	}
 	// 虚拟机没有环境变量,里面的 flag 不成立。
 	if !containerTemplate.KubeVirt {
-		for k, v := range app.Environment {
+		for _, k := range slices.Sorted(maps.Keys(app.Environment)) {
+			v := app.Environment[k]
 			if v != nil && strings.HasPrefix(k, model.EnvFlagPrefix) {
 				flags = append(flags, model.NewChallengeFlag(0, *v, model.FlagBinding{
 					PodKey:       podKey,
@@ -266,7 +269,8 @@ func parseChallengeNetworks(networks types.Networks, prefix string) (map[string]
 
 func buildChallengeNetworks(attachments map[string]*types.ServiceNetworkConfig, definitions map[string]model.NetworkDefinition, sharedPod bool) (model.Networks, model.RetVal) {
 	networks := make(model.Networks, 0, len(attachments))
-	for name, attachment := range attachments {
+	for _, name := range slices.Sorted(maps.Keys(attachments)) {
+		attachment := attachments[name]
 		if name == "default" {
 			continue
 		}
