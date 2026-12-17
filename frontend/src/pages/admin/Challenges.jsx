@@ -39,6 +39,7 @@ function ChallengesManagement() {
   const fileInputRef = useRef(null);
   const uploadTargetRef = useRef(null);
   const listScope = useRequestScope();
+  const categoryScope = useRequestScope();
   const pageSize = 20;
   const { t } = useTranslation();
 
@@ -89,8 +90,12 @@ function ChallengesManagement() {
         if (selectedType !== 'all') params.type = selectedType;
         if (selectedCategory !== 'all') params.category = selectedCategory;
         const response = await getChallengeList(params);
-        if (!cancelled && response.code === 200) {
+        if (cancelled) return;
+        if (response.code === 200) {
           setSearchResults(response.data.challenges || []);
+        } else {
+          notifySearchFailed({ message: response.msg });
+          setSearchResults([]);
         }
       } catch (error) {
         if (!cancelled) {
@@ -107,9 +112,11 @@ function ChallengesManagement() {
     };
   }, [debouncedName, debouncedDesc, debouncedContest, selectedType, selectedCategory, searchSignature, hasQuery]);
 
-  const fetchCategories = useEffectEvent(() =>
-    getChallengeCategories(contestParams())
+  const fetchCategories = useEffectEvent(() => {
+    const request = categoryScope.begin();
+    return getChallengeCategories(contestParams())
       .then((response) => {
+        if (!categoryScope.isCurrent(request)) return;
         if (response.code === 200) {
           setCategories(mergeChallengeCategories(response.data));
         } else {
@@ -117,12 +124,13 @@ function ChallengesManagement() {
         }
       })
       .catch((error) => {
+        if (!categoryScope.isCurrent(request)) return;
         toast.danger({
           description: error.message || t('admin.challenge.toast.fetchCategoriesFailed'),
         });
         setCategories(DEFAULT_CHALLENGE_CATEGORIES);
-      })
-  );
+      });
+  });
 
   const fetchChallenges = () => {
     const request = listScope.begin();
@@ -149,6 +157,9 @@ function ChallengesManagement() {
             })
           );
           setListResult({ key: listKey, challenges: response.data.challenges, count: response.data.count });
+        } else {
+          toast.danger({ description: response.msg || t('admin.challenge.toast.fetchListFailed') });
+          setListResult({ key: listKey, challenges: [], count: 0 });
         }
       })
       .catch((error) => {
@@ -164,7 +175,7 @@ function ChallengesManagement() {
 
   useEffect(() => {
     fetchCategories();
-  }, [debouncedContest, selectedType]);
+  }, [debouncedContest]);
 
   const loadChallenges = useEffectEvent(() => fetchChallenges());
 
