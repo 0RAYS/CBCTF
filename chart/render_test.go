@@ -305,6 +305,32 @@ func TestRuntimeAndApplicationShareTheNamespaceClaim(t *testing.T) {
 	}
 }
 
+func TestApplicationStoresDataAndLogsInFixedDirectories(t *testing.T) {
+	documents := render(t)
+	if _, ok := appConfig(t, documents)["data_dir"]; ok {
+		t.Fatal("the application configuration carries data_dir")
+	}
+	spec := appDeployment(t, documents)["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+	mounts := map[string]string{}
+	for _, raw := range spec["containers"].([]any)[0].(map[string]any)["volumeMounts"].([]any) {
+		mount := raw.(map[string]any)
+		mounts[mount["name"].(string)] = mount["mountPath"].(string)
+	}
+	if mounts["data"] != "/app/data" || mounts["logs"] != "/app/logs" {
+		t.Fatalf("application mounts: %v", mounts)
+	}
+	found := false
+	for _, raw := range spec["volumes"].([]any) {
+		volume := raw.(map[string]any)
+		if volume["name"] == "logs" {
+			_, found = volume["emptyDir"]
+		}
+	}
+	if !found {
+		t.Fatal("logs are not mounted on a volume separate from the shared data volume")
+	}
+}
+
 func TestVictimTimeoutsReachTheConfig(t *testing.T) {
 	documents := render(t,
 		"cbctf.k8s.victim.timeout.pod=300",

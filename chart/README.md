@@ -9,7 +9,6 @@ These fields are deployment-only:
 - PostgreSQL connection: `database.postgres.*`
 - Cache and task queue connection: `valkey.*` in the generated `/app/config.yaml`,
   populated from `valkey.*` (see below)
-- Data path: `path`
 - Gin listen address and port: `gin.host`, `gin.port`
 - Runtime shared PVC: `{namespace}-shared-volume`, named after the namespace
 - Runtime ServiceAccount: `{namespace}-runtime`, named after the namespace
@@ -112,6 +111,7 @@ through the kubelet, which uses the proxy configuration of the node.
 - Disable `postgres.enabled` / `valkey.enabled` and set the corresponding `externalHost` to use external services. Hostnames and IPs are used verbatim; credentials and ports remain under `auth` and `service.ports.postgresql` / `service.port`.
 - Disabling the bundled PostgreSQL's persistence uses `emptyDir`; so does `valkey.persistence.enabled: false` together with an empty `valkey.persistence.size`. Their data is lost on Pod replacement.
 - The shared PVC is always named `{namespace}-shared-volume` and the runtime ServiceAccount `{namespace}-runtime`. The backend resolves both by name, so they are not configurable.
+- The platform stores its data in `/app/data` on the shared PVC and writes the daily log files to `/app/logs` on a separate `emptyDir` volume.
 - `imagePullSecrets` applies to the chart-managed application Pod. The bundled Valkey and PostgreSQL are rendered by their upstream charts and read `valkey.imagePullSecrets` (plus `valkey.global.*`) and `postgres.global.imagePullSecrets` instead. The runtime workloads the backend creates — victims, generators, FRPC pods and the image jobs — run under the ServiceAccount `cbctf.runtimeServiceAccountName` (`{namespace}-runtime`), which carries the same pull secrets and mounts no token.
 - `cbctf.k8s.image_pull_secret` names a Secret of the release namespace that the operator provides. The backend reads it to resolve the digests the registries serve, and the Role grants access to that Secret alone. The only Secret the chart creates holds the application configuration; the named Secret also joins the pull secrets of the application Pod and of the runtime ServiceAccount.
 - The `cbctf.log.level` / `cbctf.log.save` values are gone; the application always records at `DEBUG` and the admin log page filters by level. Collect container output for persistent application logs.

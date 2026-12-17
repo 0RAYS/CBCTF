@@ -136,6 +136,8 @@ spec:
               readOnly: true
             - name: data
               mountPath: /app/data
+            - name: logs
+              mountPath: /app/logs
 
       volumes:
         - name: config
@@ -148,6 +150,8 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        - name: logs
+          emptyDir: {}
 
       {{- with .Values.nodeSelector }}
       nodeSelector:
