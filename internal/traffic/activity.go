@@ -3,6 +3,7 @@ package traffic
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"time"
@@ -127,7 +128,8 @@ func (a *analyzer) observe(c Connection) {
 }
 
 func (a *analyzer) finishActivity() {
-	for key, session := range a.sessions {
+	for _, key := range slices.Sorted(maps.Keys(a.sessions)) {
+		session := a.sessions[key]
 		a.report.Sessions = append(a.report.Sessions, *session)
 		if a.outbound[key] >= 1<<20 {
 			a.indicator("large_outbound_transfer", "info", fmt.Sprintf("%d captured bytes leaving target network", a.outbound[key]), session.Evidence)
