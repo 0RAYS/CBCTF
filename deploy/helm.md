@@ -54,26 +54,26 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 ## 常用 Values
 
-| 配置项                           | 说明                                      | 示例                    |
-| ----------------------------- | --------------------------------------- | --------------------- |
-| `image.repository`            | 应用镜像仓库                                  | `ghcr.io/0rays/cbctf` |
-| `image.tag`                   | 应用镜像标签，留空则用 Chart 的 `appVersion`        | `v0.1.0`              |
-| `imagePullSecrets`            | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
-| `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据            | `regcred`             |
-| `timezone`                    | 容器时区                                    | `Asia/Shanghai`       |
-| `service.type`                | Service 类型                              | `ClusterIP`           |
-| `service.port`                | Service 端口                              | `8000`                |
-| `ingress.enabled`             | 是否启用 Ingress                            | `true`                |
-| `ingress.className`           | IngressClass                            | `nginx`               |
-| `ingress.hosts`               | 域名和路径                                   | `ctf.example.com`     |
-| `ingress.tls`                 | TLS Secret 配置                           | `cbctf-tls`           |
-| `resources`                   | 应用 Pod 资源限制                             | `requests.cpu: 500m`  |
-| `persistence.enabled`         | 是否创建共享 PVC                              | `true`                |
-| `persistence.storageClass`    | 共享 PVC 的 StorageClass                   | `nfs-client`          |
-| `persistence.accessMode`      | 访问模式                                    | `ReadWriteMany`       |
-| `persistence.size`            | 共享 PVC 容量                               | `20Gi`                |
-| `proxy.httpsProxy`            | 平台访问镜像仓库的代理                             | `http://proxy:3128`   |
-| `proxy.noProxy`               | 不走代理的地址                                 | `localhost,127.0.0.1` |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `image.repository` | 应用镜像仓库 | `ghcr.io/0rays/cbctf` |
+| `image.tag` | 应用镜像标签，留空则用 Chart 的 `appVersion` | `v0.1.0` |
+| `imagePullSecrets` | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]` |
+| `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据 | `regcred` |
+| `timezone` | 容器时区 | `Asia/Shanghai` |
+| `service.type` | Service 类型 | `ClusterIP` |
+| `service.port` | Service 端口 | `8000` |
+| `ingress.enabled` | 是否启用 Ingress | `true` |
+| `ingress.className` | IngressClass | `nginx` |
+| `ingress.hosts` | 域名和路径 | `ctf.example.com` |
+| `ingress.tls` | TLS Secret 配置 | `cbctf-tls` |
+| `resources` | 应用 Pod 资源限制 | `requests.cpu: 500m` |
+| `persistence.enabled` | 是否创建共享 PVC | `true` |
+| `persistence.storageClass` | 共享 PVC 的 StorageClass | `nfs-client` |
+| `persistence.accessMode` | 访问模式 | `ReadWriteMany` |
+| `persistence.size` | 共享 PVC 容量 | `20Gi` |
+| `proxy.httpsProxy` | 平台访问镜像仓库的代理 | `http://proxy:3128` |
+| `proxy.noProxy` | 不走代理的地址 | `localhost,127.0.0.1` |
 
 ## 出站代理
 
@@ -87,25 +87,25 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture_mib`、`cbctf.gin.upload.challenge_mib`、`cbctf.gin.upload.writeup_mib`。
 
-| 配置项                                 | 说明                                | 示例                        |
-| ----------------------------------- | --------------------------------- | ------------------------- |
-| `cbctf.public_url`                  | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
-| `cbctf.database.log.slow_threshold` | 慢查询阈值                             | `500ms`                   |
-| `cbctf.gin.mode`                    | Gin 运行模式                          | `release`                 |
-| `cbctf.gin.host`                    | 容器内监听地址                           | `0.0.0.0`                 |
-| `cbctf.gin.port`                    | 容器内监听端口                           | `8000`                    |
-| `cbctf.gin.upload.picture_mib`      | 图片上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.upload.challenge_mib`    | 题目附件上传大小限制，单位 MiB                 | `8`                       |
-| `cbctf.gin.upload.writeup_mib`      | 题解上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.trusted_proxies`         | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
-| `cbctf.gin.allowed_origins`         | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
-| `cbctf.gin.metrics.allow_ips`       | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
-| `cbctf.gin.pprof.allow_ips`         | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
-| `cbctf.asynq.concurrency.traffic`   | 靶机流量解析任务并发                        | `2`                       |
-| `cbctf.registration.enabled`        | 是否允许公开注册                          | `true`                    |
-| `cbctf.registration.default_group`  | 新用户默认分组 ID，`0` 表示不指定              | `0`                       |
-| `cbctf.cheat.ip.exclude`            | 作弊检测排除的 IP                        | `10.0.0.0/8`              |
-| `cbctf.webhook.allowed_targets`     | Webhook 允许的目标                     | `example.com`             |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `cbctf.public_url` | 平台公开访问地址，不带尾部 `/` | `https://ctf.example.com` |
+| `cbctf.database.log.slow_threshold` | 慢查询阈值 | `500ms` |
+| `cbctf.gin.mode` | Gin 运行模式 | `release` |
+| `cbctf.gin.host` | 容器内监听地址 | `0.0.0.0` |
+| `cbctf.gin.port` | 容器内监听端口 | `8000` |
+| `cbctf.gin.upload.picture_mib` | 图片上传大小限制，单位 MiB | `8` |
+| `cbctf.gin.upload.challenge_mib` | 题目附件上传大小限制，单位 MiB | `8` |
+| `cbctf.gin.upload.writeup_mib` | 题解上传大小限制，单位 MiB | `8` |
+| `cbctf.gin.trusted_proxies` | 可信代理 IP 或 CIDR | `10.244.0.0/16` |
+| `cbctf.gin.allowed_origins` | 允许的浏览器请求 Origin | `https://ctf.example.com` |
+| `cbctf.gin.metrics.allow_ips` | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8` |
+| `cbctf.gin.pprof.allow_ips` | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1` |
+| `cbctf.asynq.concurrency.traffic` | 靶机流量解析任务并发 | `2` |
+| `cbctf.registration.enabled` | 是否允许公开注册 | `true` |
+| `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定 | `0` |
+| `cbctf.cheat.ip.exclude` | 作弊检测排除的 IP | `10.0.0.0/8` |
+| `cbctf.webhook.allowed_targets` | Webhook 允许的目标 | `example.com` |
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
@@ -113,31 +113,31 @@ PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在�
 
 ## PostgreSQL 和 Valkey
 
-| 配置项                                      | 说明                        | 示例                          |
-| ---------------------------------------- | ------------------------- | --------------------------- |
-| `postgres.enabled`                       | 是否部署内置 PostgreSQL         | `true`                      |
-| `postgres.auth.database`                 | 数据库名                      | `cbctf`                     |
-| `postgres.auth.username`                 | 用户名                       | `cbctf`                     |
-| `postgres.auth.password`                 | PostgreSQL 密码             | `example-postgres-password` |
-| `postgres.primary.persistence.enabled`   | PostgreSQL 数据持久化          | `true`                      |
-| `postgres.primary.persistence.size`      | PostgreSQL PVC 容量         | `5Gi`                       |
-| `postgres.primary.extendedConfiguration` | 追加到 `postgresql.conf` 的配置 | `max_connections = 500`     |
-| `postgres.service.ports.postgresql`      | PostgreSQL 端口             | `5432`                      |
-| `postgres.image.*`                       | PostgreSQL 镜像仓库、标签和拉取策略   | `bitnami/postgresql:latest` |
-| `postgres.global.imagePullSecrets`       | PostgreSQL 镜像拉取 Secret    | `[regcred]`                 |
-| `valkey.enabled`                         | 是否部署内置 Valkey             | `true`                      |
-| `valkey.externalHost`                    | 外部 Valkey 地址，关闭内置时必填      | `valkey.example.com`        |
-| `valkey.password`                        | 写入平台配置的 Valkey 密码         | `example-valkey-password`   |
-| `valkey.auth.aclUsers.default.password`  | 内置 Valkey 的内联密码           | `example-valkey-password`   |
-| `valkey.service.port`                    | Valkey 端口                 | `6379`                      |
-| `valkey.persistence.enabled`             | Valkey 数据持久化              | `true`                      |
-| `valkey.persistence.size`                | Valkey PVC 容量             | `1Gi`                       |
-| `valkey.persistence.storageClass`        | Valkey PVC 的 StorageClass | `nfs-client`                |
-| `valkey.persistence.keepOnUninstall`     | 卸载时保留 Valkey PVC          | `true`                      |
-| `valkey.image.*`                         | Valkey 镜像仓库、标签和拉取策略       | `valkey/valkey:9.1.3`       |
-| `valkey.resources`                       | Valkey 资源限制               | `requests.cpu: 500m`        |
-| `valkey.imagePullSecrets`                | Valkey 镜像拉取 Secret        | `[regcred]`                 |
-| `valkey.extraConfig`                     | 追加到 `valkey.conf` 的配置     | `maxmemory 512mb`           |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `postgres.enabled` | 是否部署内置 PostgreSQL | `true` |
+| `postgres.auth.database` | 数据库名 | `cbctf` |
+| `postgres.auth.username` | 用户名 | `cbctf` |
+| `postgres.auth.password` | PostgreSQL 密码 | `example-postgres-password` |
+| `postgres.primary.persistence.enabled` | PostgreSQL 数据持久化 | `true` |
+| `postgres.primary.persistence.size` | PostgreSQL PVC 容量 | `5Gi` |
+| `postgres.primary.extendedConfiguration` | 追加到 `postgresql.conf` 的配置 | `max_connections = 500` |
+| `postgres.service.ports.postgresql` | PostgreSQL 端口 | `5432` |
+| `postgres.image.*` | PostgreSQL 镜像仓库、标签和拉取策略 | `bitnami/postgresql:latest` |
+| `postgres.global.imagePullSecrets` | PostgreSQL 镜像拉取 Secret | `[regcred]` |
+| `valkey.enabled` | 是否部署内置 Valkey | `true` |
+| `valkey.externalHost` | 外部 Valkey 地址，关闭内置时必填 | `valkey.example.com` |
+| `valkey.password` | 写入平台配置的 Valkey 密码 | `example-valkey-password` |
+| `valkey.auth.aclUsers.default.password` | 内置 Valkey 的内联密码 | `example-valkey-password` |
+| `valkey.service.port` | Valkey 端口 | `6379` |
+| `valkey.persistence.enabled` | Valkey 数据持久化 | `true` |
+| `valkey.persistence.size` | Valkey PVC 容量 | `1Gi` |
+| `valkey.persistence.storageClass` | Valkey PVC 的 StorageClass | `nfs-client` |
+| `valkey.persistence.keepOnUninstall` | 卸载时保留 Valkey PVC | `true` |
+| `valkey.image.*` | Valkey 镜像仓库、标签和拉取策略 | `valkey/valkey:9.1.3` |
+| `valkey.resources` | Valkey 资源限制 | `requests.cpu: 500m` |
+| `valkey.imagePullSecrets` | Valkey 镜像拉取 Secret | `[regcred]` |
+| `valkey.extraConfig` | 追加到 `valkey.conf` 的配置 | `maxmemory 512mb` |
 
 `postgres` 下的键即 Bitnami postgresql Chart 自身的 values，`valkey` 下的键即官方 Valkey Chart 自身的 values；
 未列出的配置（复制与 Sentinel、TLS、metrics exporter、备份、网络策略等）同样可用，说明见各自的 Chart 文档。
@@ -197,42 +197,42 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 
 ## Kubernetes 靶机配置
 
-| 配置项                             | 说明                                   | 示例                                     |
-| ------------------------------- | ------------------------------------ | -------------------------------------- |
-| `serviceAccount.create`         | 是否创建应用 ServiceAccount                | `true`                                 |
-| `cbctf.k8s.capture.image`       | 流量捕获镜像                               | `ghcr.io/domcyrus/rustnet:latest`      |
-| `cbctf.k8s.capture.enabled`     | 是否开启抓包容器                             | `true`                                 |
-| `cbctf.k8s.generator.image`     | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
-| `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量                      | `2`                                    |
-| `cbctf.k8s.frp.enabled`         | 是否启用 FRP 端口暴露                        | `false`                                |
-| `cbctf.k8s.frp.frpc_image`      | FRP client 镜像                        | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `cbctf.k8s.frp.nginx_image`     | FRP 转发辅助 Nginx 镜像                    | `nginx:latest`                         |
-| `cbctf.k8s.frp.frps`            | FRPS 服务端、token 和端口池                  | `host: frps.example.com`               |
-| `cbctf.k8s.victim.timeout.pod`  | Pod 形态靶机的就绪时限，秒                      | `240`                                  |
-| `cbctf.k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机的就绪时限，秒                   | `600`                                  |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `serviceAccount.create` | 是否创建应用 ServiceAccount | `true` |
+| `cbctf.k8s.capture.image` | 流量捕获镜像 | `ghcr.io/domcyrus/rustnet:latest` |
+| `cbctf.k8s.capture.enabled` | 是否开启抓包容器 | `true` |
+| `cbctf.k8s.generator.image` | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量 | `2` |
+| `cbctf.k8s.frp.enabled` | 是否启用 FRP 端口暴露 | `false` |
+| `cbctf.k8s.frp.frpc_image` | FRP client 镜像 | `ghcr.io/fatedier/frpc:v0.72.0` |
+| `cbctf.k8s.frp.nginx_image` | FRP 转发辅助 Nginx 镜像 | `nginx:latest` |
+| `cbctf.k8s.frp.frps` | FRPS 服务端、token 和端口池 | `host: frps.example.com` |
+| `cbctf.k8s.victim.timeout.pod` | Pod 形态靶机的就绪时限，秒 | `240` |
+| `cbctf.k8s.victim.timeout.vpc` | VPC 与靶场形态靶机的就绪时限，秒 | `600` |
 
 FRPS 服务端的最小配置见 [example/frp/frps.toml](https://github.com/0RAYS/CBCTF/blob/main/example/frp/frps.toml)。
 
 Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、ConfigMap、Multus NAD 和 VM，使用 ClusterRole 管理节点读取及 Kube-OVN 集群级资源。Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
-| API group              | Resources                        | Verbs                                                          | 用途                           |
-| ---------------------- | -------------------------------- | -------------------------------------------------------------- | ---------------------------- |
-| core                   | `pods`                           | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 创建靶机、生成器、FRPC Pod，并等待状态和清理   |
-| core                   | `pods/log`                       | `get`                                                          | 读取 Pod 日志                    |
-| core                   | `services`                       | `create`, `list`, `delete`                                     | 创建 ClusterIP / NodePort 暴露   |
-| core                   | `configmaps`                     | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 题目文件配置与资源清理                  |
-| core                   | `persistentvolumeclaims`         | `get`                                                          | 启动时检查共享 PVC                  |
-| core                   | `namespaces`                     | `get`                                                          | 启动时检查靶机命名空间                  |
-| core                   | `nodes`                          | `list`                                                         | 枚举节点镜像和预拉取目标节点               |
-| `batch`                | `jobs`                           | `create`                                                       | 创建镜像预拉取 Job                  |
-| `networking.k8s.io`    | `networkpolicies`                | `create`, `deletecollection`                                   | 创建和清理靶机网络策略                  |
-| `discovery.k8s.io`     | `endpointslices`                 | `deletecollection`                                             | 清理 Service 产生的 EndpointSlice |
-| `authorization.k8s.io` | `selfsubjectaccessreviews`       | `create`                                                       | 启动时执行权限自检                    |
-| `k8s.cni.cncf.io`      | `network-attachment-definitions` | `create`, `get`, `deletecollection`                            | VPC 模式下创建和清理 Multus NAD      |
-| `kubevirt.io`          | `virtualmachines`                | `create`, `get`, `list`, `watch`, `deletecollection`           | VM 创建、状态检查及清理                |
-| `kubeovn.io`           | `subnets`                        | `create`, `get`, `deletecollection`                            | VPC 模式下创建和清理 Kube-OVN 子网     |
-| `kubeovn.io`           | `vpcs`                           | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | VPC 资源树及级联删除确认               |
-| `kubeovn.io`           | `ips`                            | `deletecollection`                                             | 清理 Kube-OVN IP 分配            |
+| API group | Resources | Verbs | 用途 |
+| - | - | - | - |
+| core | `pods` | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 创建靶机、生成器、FRPC Pod，并等待状态和清理 |
+| core | `pods/log` | `get` | 读取 Pod 日志 |
+| core | `services` | `create`, `list`, `delete` | 创建 ClusterIP / NodePort 暴露 |
+| core | `configmaps` | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 题目文件配置与资源清理 |
+| core | `persistentvolumeclaims` | `get` | 启动时检查共享 PVC |
+| core | `namespaces` | `get` | 启动时检查靶机命名空间 |
+| core | `nodes` | `list` | 枚举节点镜像和预拉取目标节点 |
+| `batch` | `jobs` | `create` | 创建镜像预拉取 Job |
+| `networking.k8s.io` | `networkpolicies` | `create`, `deletecollection` | 创建和清理靶机网络策略 |
+| `discovery.k8s.io` | `endpointslices` | `deletecollection` | 清理 Service 产生的 EndpointSlice |
+| `authorization.k8s.io` | `selfsubjectaccessreviews` | `create` | 启动时执行权限自检 |
+| `k8s.cni.cncf.io` | `network-attachment-definitions` | `create`, `get`, `deletecollection` | VPC 模式下创建和清理 Multus NAD |
+| `kubevirt.io` | `virtualmachines` | `create`, `get`, `list`, `watch`, `deletecollection` | VM 创建、状态检查及清理 |
+| `kubeovn.io` | `subnets` | `create`, `get`, `deletecollection` | VPC 模式下创建和清理 Kube-OVN 子网 |
+| `kubeovn.io` | `vpcs` | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | VPC 资源树及级联删除确认 |
+| `kubeovn.io` | `ips` | `deletecollection` | 清理 Kube-OVN IP 分配 |
 
 如果使用自定义 ServiceAccount 或外部 RBAC，可以用下面的命令提前检查关键权限：
 

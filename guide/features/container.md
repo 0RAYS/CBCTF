@@ -10,23 +10,23 @@
 
 容器题必须用 Compose 顶层的 `x-mode` 显式声明形态，缺失时平台拒绝保存题目：
 
-| `x-mode` | 说明                                                 |
-| -------- | -------------------------------------------------- |
-| `pod`    | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
-| `vpc`    | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP                 |
+| `x-mode` | 说明 |
+| - | - |
+| `pod` | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
+| `vpc` | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP |
 
 `pod` 形态不允许自定义网段，`vpc` 形态要求每个 service 都选网段并填 IP。`vpc` 形态下单个 service 可以再声明 `x-isvm: true` 变成虚拟机。
 
 ## 基础要求
 
-| 要求         | 说明                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| Kubernetes | 动态靶机由 Kubernetes 调度                                                                         |
-| 命名空间       | `k8s.namespace` 必须存在，Helm 部署时为 Release namespace                                            |
-| RBAC       | 应用需要创建/删除 Pod、Service、NetworkPolicy、Job、Multus、Kube-OVN 和 KubeVirt `VirtualMachine` 相关资源的权限 |
-| 镜像拉取       | 集群节点必须能拉取题目镜像、流量捕获镜像和 FRP 镜像                                                                |
-| 存储         | 题目附件、流量文件、动态附件依赖 `/app/data` 数据卷                                                            |
-| 可选网络组件     | VPC 模式需要 Kube-OVN 和 Multus CNI，VM 模式额外需要 KubeVirt                                           |
+| 要求 | 说明 |
+| - | - |
+| Kubernetes | 动态靶机由 Kubernetes 调度 |
+| 命名空间 | `k8s.namespace` 必须存在，Helm 部署时为 Release namespace |
+| RBAC | 应用需要创建/删除 Pod、Service、NetworkPolicy、Job、Multus、Kube-OVN 和 KubeVirt `VirtualMachine` 相关资源的权限 |
+| 镜像拉取 | 集群节点必须能拉取题目镜像、流量捕获镜像和 FRP 镜像 |
+| 存储 | 题目附件、流量文件、动态附件依赖 `/app/data` 数据卷 |
+| 可选网络组件 | VPC 模式需要 Kube-OVN 和 Multus CNI，VM 模式额外需要 KubeVirt |
 
 ## Pod 网络模式
 
@@ -88,16 +88,16 @@ Pod。
 
 VM 模式只在 `x-mode: vpc` 形态下可用，写 `x-isvm: true` 的 service 按虚拟机创建，其余 service 仍是普通容器。
 
-| 字段                        | 要求                                   |
-| ------------------------- | ------------------------------------ |
-| `networks`                | 必须选择自定义 VPC 网络，不能只使用默认网络             |
-| `networks.*.ipv4_address` | 必填，且必须在对应网络 `subnet` 范围内             |
-| `networks.*.mac_address`  | VM 模式必填，格式必须是合法且单播的 MAC 地址           |
-| `mem_limit`               | VM 模式必填，会映射到 VM 内存限制                 |
-| `cpus`                    | 可选，会换算为 CPU milli limit              |
-| `x-boot.bootloader`       | 可选，只支持 `bios` 或 `efi`                |
-| `x-boot.secure_boot`      | 可选，仅 `bootloader: efi` 时有意义          |
-| `x-cloudinit`             | 可选，会渲染为 `CloudInitNoCloud` user data |
+| 字段 | 要求 |
+| - | - |
+| `networks` | 必须选择自定义 VPC 网络，不能只使用默认网络 |
+| `networks.*.ipv4_address` | 必填，且必须在对应网络 `subnet` 范围内 |
+| `networks.*.mac_address` | VM 模式必填，格式必须是合法且单播的 MAC 地址 |
+| `mem_limit` | VM 模式必填，会映射到 VM 内存限制 |
+| `cpus` | 可选，会换算为 CPU milli limit |
+| `x-boot.bootloader` | 可选，只支持 `bios` 或 `efi` |
+| `x-boot.secure_boot` | 可选，仅 `bootloader: efi` 时有意义 |
+| `x-cloudinit` | 可选，会渲染为 `CloudInitNoCloud` user data |
 
 最小示例：
 
@@ -152,11 +152,11 @@ VM 必须接入至少一个 VPC 网络
 
 ## 端口暴露
 
-| 模式         | 说明                                                              |
-| ---------- | --------------------------------------------------------------- |
-| 默认暴露       | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点                   |
-| FRP 暴露     | 当 `k8s.frp.enabled` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
-| VM service | 不创建 Service、NodePort、FRP 转发或访问端点                                |
+| 模式 | 说明 |
+| - | - |
+| 默认暴露 | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点 |
+| FRP 暴露 | 当 `k8s.frp.enabled` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
+| VM service | 不创建 Service、NodePort、FRP 转发或访问端点 |
 
 ## 流量捕获
 
@@ -186,16 +186,16 @@ Helm 的层级为 `cbctf.k8s.frp`。FRPS 服务器的配置和防火墙需允许
 
 ## 常见问题
 
-| 问题          | 排查方向                                                                 |
-| ----------- | -------------------------------------------------------------------- |
-| 靶机启动失败      | 查看应用日志、任务日志和对应 Kubernetes Pod/Event                                  |
-| 提示权限不足      | 检查 ServiceAccount、ClusterRole、ClusterRoleBinding 是否存在                |
-| 镜像拉取失败      | 检查镜像名、tag、架构、网络、私有仓库凭据和 `imagePullSecrets`                           |
-| Pod Pending | 检查节点资源、调度约束、PVC、镜像拉取和资源限制                                            |
-| VM 创建失败     | 检查 KubeVirt 是否安装、`virtualmachines` RBAC、节点虚拟化能力和 containerDisk 镜像    |
-| 页面没有访问地址    | 普通 Pod 题检查暴露端口、Service、FRP 配置；VM 题不会由 `ports` 自动生成访问地址               |
-| VPC/VM 模式失败 | 检查 Kube-OVN、Multus、KubeVirt、静态 IP 和 MAC 地址                           |
-| 靶场节点之间不通    | 检查这两个网段是否有一侧声明了 `x-peers`，互通是显式声明的，见[渗透靶场](/guide/features/range.md) |
+| 问题 | 排查方向 |
+| - | - |
+| 靶机启动失败 | 查看应用日志、任务日志和对应 Kubernetes Pod/Event |
+| 提示权限不足 | 检查 ServiceAccount、ClusterRole、ClusterRoleBinding 是否存在 |
+| 镜像拉取失败 | 检查镜像名、tag、架构、网络、私有仓库凭据和 `imagePullSecrets` |
+| Pod Pending | 检查节点资源、调度约束、PVC、镜像拉取和资源限制 |
+| VM 创建失败 | 检查 KubeVirt 是否安装、`virtualmachines` RBAC、节点虚拟化能力和 containerDisk 镜像 |
+| 页面没有访问地址 | 普通 Pod 题检查暴露端口、Service、FRP 配置；VM 题不会由 `ports` 自动生成访问地址 |
+| VPC/VM 模式失败 | 检查 Kube-OVN、Multus、KubeVirt、静态 IP 和 MAC 地址 |
+| 靶场节点之间不通 | 检查这两个网段是否有一侧声明了 `x-peers`，互通是显式声明的，见[渗透靶场](/guide/features/range.md) |
 
 ## 运维建议
 

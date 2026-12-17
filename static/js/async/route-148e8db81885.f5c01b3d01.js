@@ -1,0 +1,31 @@
+"use strict";(self.rspackChunkcbctf_docs=self.rspackChunkcbctf_docs||[]).push([["h"],{Dm(e,s,r){r.N(s);var n=r.r("A"),c=r.r("R");function d(e){let s={a:"a",code:"code",h1:"h1",h2:"h2",li:"li",p:"p",pre:"pre",span:"span",table:"table",tbody:"tbody",td:"td",th:"th",thead:"thead",tr:"tr",ul:"ul",...c.R(),...e.components};return(0,n.jsxs)(n.Fragment,{children:[(0,n.jsxs)(s.h1,{id:"发布与版本",children:[(0,n.jsx)(s.a,{className:"rp-header-anchor","aria-hidden":"true",tabIndex:"-1",href:"#发布与版本",children:"#"}),"发布与版本"]}),`
+`,(0,n.jsxs)(s.p,{children:["CBCTF 的镜像只在发布时构建：一次发布会产出平台镜像与生成器镜像两份不可变镜像，让两者的 ",(0,n.jsx)(s.code,{children:"latest"}),` 都指向它们，
+同时发布一个带版本号的 Chart，让部署方可以固定在某个确定的版本上。`]}),`
+`,(0,n.jsxs)(s.h2,{id:"版本产物",children:[(0,n.jsx)(s.a,{className:"rp-header-anchor","aria-hidden":"true",tabIndex:"-1",href:"#版本产物",children:"#"}),"版本产物"]}),`
+`,(0,n.jsx)(s.p,{children:"一次发布会包含："}),`
+`,(0,n.jsxs)(s.table,{children:[(0,n.jsx)(s.thead,{children:(0,n.jsxs)(s.tr,{children:[(0,n.jsx)(s.th,{children:"产物"}),(0,n.jsx)(s.th,{children:"位置"})]})}),(0,n.jsxs)(s.tbody,{children:[(0,n.jsxs)(s.tr,{children:[(0,n.jsx)(s.td,{children:"不可变镜像"}),(0,n.jsx)(s.td,{children:(0,n.jsx)(s.code,{children:"ghcr.io/0rays/cbctf:v<版本号>"})})]}),(0,n.jsxs)(s.tr,{children:[(0,n.jsx)(s.td,{children:"不可变生成器镜像"}),(0,n.jsx)(s.td,{children:(0,n.jsx)(s.code,{children:"ghcr.io/0rays/cbctf-generator:v<版本号>"})})]}),(0,n.jsxs)(s.tr,{children:[(0,n.jsx)(s.td,{children:"Chart 包"}),(0,n.jsxs)(s.td,{children:["Helm 仓库 ",(0,n.jsx)(s.code,{children:"https://cbctf.0rays.club"})]})]}),(0,n.jsxs)(s.tr,{children:[(0,n.jsx)(s.td,{children:"版本说明"}),(0,n.jsxs)(s.td,{children:["GitHub Release ",(0,n.jsx)(s.code,{children:"cbctf-<版本号>"})]})]}),(0,n.jsxs)(s.tr,{children:[(0,n.jsx)(s.td,{children:"Chart 包附件"}),(0,n.jsxs)(s.td,{children:["Release ",(0,n.jsx)(s.code,{children:"cbctf-<版本号>"})," 的附件"]})]})]})]}),`
+`,(0,n.jsxs)(s.p,{children:["Chart 默认使用 ",(0,n.jsx)(s.code,{children:"appVersion"}),` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
+发布后 `,(0,n.jsx)(s.code,{children:"latest"})," 与 ",(0,n.jsx)(s.code,{children:"v<版本号>"}),` 指向同一份镜像，跟随最新版本的部署方拿到的就是这次发布的内容。
+生成器镜像 `,(0,n.jsx)(s.code,{children:"ghcr.io/0rays/cbctf-generator"})," 在每次发布时同样打上版本标签，",(0,n.jsx)(s.code,{children:"latest"}),` 指向该版本的镜像清单，
+Chart 仍使用 `,(0,n.jsx)(s.code,{children:"latest"}),"，拿到的就是最近一次发布的生成器镜像。"]}),`
+`,(0,n.jsxs)(s.p,{children:["版本号遵循语义化版本 ",(0,n.jsx)(s.code,{children:"0.MINOR.PATCH"}),"。删除或改名了配置项、数据库列、设置键、接口字段的版本会递增 ",(0,n.jsx)(s.code,{children:"MINOR"}),`，
+这类破坏性变更会在版本说明中单独列出，升级前请先阅读对应版本的 Release 说明。`]}),`
+`,(0,n.jsxs)(s.h2,{id:"选择版本",children:[(0,n.jsx)(s.a,{className:"rp-header-anchor","aria-hidden":"true",tabIndex:"-1",href:"#选择版本",children:"#"}),"选择版本"]}),`
+`,(0,n.jsxs)(s.p,{children:["不指定版本时安装的是仓库里最新的 Chart：平台镜像固定在该 Chart 的 ",(0,n.jsx)(s.code,{children:"appVersion"})," 上，生成器镜像取 ",(0,n.jsx)(s.code,{children:"latest"}),`，
+也就是最近一次发布的生成器镜像。需要可固定、可回滚的版本时，在升级命令中指定 `,(0,n.jsx)(s.code,{children:"--version"}),"，例如 ",(0,n.jsx)(s.code,{children:"--version 0.6.1"}),"。"]}),`
+`,(0,n.jsxs)(s.h2,{id:"数据迁移",children:[(0,n.jsx)(s.a,{className:"rp-header-anchor","aria-hidden":"true",tabIndex:"-1",href:"#数据迁移",children:"#"}),"数据迁移"]}),`
+`,(0,n.jsx)(s.p,{children:"平台在启动时按版本号顺序执行尚未执行的数据迁移，执行过的版本记录在数据库的迁移记录表中，每个迁移只执行一次。"}),`
+`,(0,n.jsxs)(s.ul,{children:[`
+`,(0,n.jsx)(s.li,{children:"迁移的版本号即它所属的发布版本。版本号高于运行中版本的迁移会等待对应的发布，不会提前执行。"}),`
+`,(0,n.jsx)(s.li,{children:"升级完成后，数据库结构、设置项与该版本的全新部署保持一致：多余的列、表、索引和设置项都会被清理。"}),`
+`,(0,n.jsxs)(s.li,{children:["只向前升级。平台不支持降级，也不提供数据回滚；",(0,n.jsx)(s.code,{children:"helm rollback"})," 只会把镜像和 Chart 换回旧版本，数据库保持在新版本的结构上。"]}),`
+`,(0,n.jsx)(s.li,{children:"迁移失败时平台不会启动，日志中会记录失败的迁移与原因。修复后重新启动即可，已完成的迁移不会重复执行。"}),`
+`]}),`
+`,(0,n.jsxs)(s.h2,{id:"升级与回滚",children:[(0,n.jsx)(s.a,{className:"rp-header-anchor","aria-hidden":"true",tabIndex:"-1",href:"#升级与回滚",children:"#"}),"升级与回滚"]}),`
+`,(0,n.jsx)(s.p,{children:"升级到指定版本，Chart 会拉取对应的不可变镜像："}),`
+`,(0,n.jsx)(n.Fragment,{children:(0,n.jsx)(s.pre,{className:"shiki css-variables",tabIndex:"0",lang:"bash",children:(0,n.jsxs)(s.code,{children:[(0,n.jsxs)(s.span,{className:"line",children:[(0,n.jsx)(s.span,{children:"helm"}),(0,n.jsx)(s.span,{children:" repo"}),(0,n.jsx)(s.span,{children:" update"})]}),`
+`,(0,n.jsxs)(s.span,{className:"line",children:[(0,n.jsx)(s.span,{children:"helm"}),(0,n.jsx)(s.span,{children:" upgrade"}),(0,n.jsx)(s.span,{children:" cbctf"}),(0,n.jsx)(s.span,{children:" cbctf/cbctf"}),(0,n.jsx)(s.span,{children:" -n"}),(0,n.jsx)(s.span,{children:" cbctf"}),(0,n.jsx)(s.span,{children:" -f"}),(0,n.jsx)(s.span,{children:" values.yaml"}),(0,n.jsx)(s.span,{children:" --version"}),(0,n.jsx)(s.span,{children:" 0.6.1"}),(0,n.jsx)(s.span,{children:" --wait"}),(0,n.jsx)(s.span,{children:" --timeout"}),(0,n.jsx)(s.span,{children:" 10m"})]})]})})}),`
+`,(0,n.jsx)(s.p,{children:"回滚到上一个版本："}),`
+`,(0,n.jsx)(n.Fragment,{children:(0,n.jsx)(s.pre,{className:"shiki css-variables",tabIndex:"0",lang:"bash",children:(0,n.jsxs)(s.code,{children:[(0,n.jsxs)(s.span,{className:"line",children:[(0,n.jsx)(s.span,{children:"helm"}),(0,n.jsx)(s.span,{children:" history"}),(0,n.jsx)(s.span,{children:" cbctf"}),(0,n.jsx)(s.span,{children:" -n"}),(0,n.jsx)(s.span,{children:" cbctf"})]}),`
+`,(0,n.jsxs)(s.span,{className:"line",children:[(0,n.jsx)(s.span,{children:"helm"}),(0,n.jsx)(s.span,{children:" rollback"}),(0,n.jsx)(s.span,{children:" cbctf"}),(0,n.jsx)(s.span,{children:" <"}),(0,n.jsx)(s.span,{children:"修订"}),(0,n.jsx)(s.span,{children:"号"}),(0,n.jsx)(s.span,{children:">"}),(0,n.jsx)(s.span,{children:" -n"}),(0,n.jsx)(s.span,{children:" cbctf"}),(0,n.jsx)(s.span,{children:" --wait"}),(0,n.jsx)(s.span,{children:" --timeout"}),(0,n.jsx)(s.span,{children:" 10m"})]})]})})}),`
+`,(0,n.jsx)(s.p,{children:"回滚只切换镜像和 Chart，数据库不会回退；跨版本的数据库改动需要人工处理。"})]})}function h(){let e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:{},{wrapper:s}={...c.R(),...e.components};return s?(0,n.jsx)(s,{...e,children:(0,n.jsx)(d,{...e})}):d(e)}h.__RSPRESS_PAGE_META={},h.__RSPRESS_PAGE_META["deploy%2Frelease.md"]={toc:[{id:"版本产物",text:"版本产物",depth:2},{id:"选择版本",text:"选择版本",depth:2},{id:"数据迁移",text:"数据迁移",depth:2},{id:"升级与回滚",text:"升级与回滚",depth:2}],title:"发布与版本",headingTitle:"发布与版本",frontmatter:{title:"发布与版本",description:"CBCTF 的版本产物、版本选择方式，以及升级与回滚时的数据处理。"}},r.d(s,{},{default:h})}}]);

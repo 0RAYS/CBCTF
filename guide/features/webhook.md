@@ -23,15 +23,15 @@ Helm 初次部署写入 `cbctf.webhook.allowed_targets`；已有数据库通过�
 
 填写名称、目标 URL、方法、超时、重试次数、请求头，选择订阅事件并勾选启用。创建和编辑均支持启用开关。
 
-| 字段             | 含义                                          |
-| -------------- | ------------------------------------------- |
-| `name` / `url` | 名称与目标完整 URL                                 |
-| `method`       | 仅 `POST` 或 `GET`，两者都携带 JSON 请求体             |
-| `headers`      | 请求头对象，默认发送 `Content-Type: application/json` |
-| `timeout`      | **秒**，`0` 使用 HTTP 客户端默认 30 秒                |
-| `retry`        | 失败后的最大重试次数，`0` 不重试                          |
-| `events`       | 事件名称字符串列表；空列表订阅所有事件                         |
-| `on`           | 是否启用                                        |
+| 字段 | 含义 |
+| - | - |
+| `name` / `url` | 名称与目标完整 URL |
+| `method` | 仅 `POST` 或 `GET`，两者都携带 JSON 请求体 |
+| `headers` | 请求头对象，默认发送 `Content-Type: application/json` |
+| `timeout` | **秒**，`0` 使用 HTTP 客户端默认 30 秒 |
+| `retry` | 失败后的最大重试次数，`0` 不重试 |
+| `events` | 事件名称字符串列表；空列表订阅所有事件 |
+| `on` | 是否启用 |
 
 ## 事件名称和负载
 

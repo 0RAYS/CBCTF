@@ -20,27 +20,27 @@ JWT 签名密钥在首次启动时自动生成随机值并写入数据库，此�
 
 ### OAuth 配置字段
 
-| 字段                  | 说明                       |
-| ------------------- | ------------------------ |
-| `provider`          | 提供商名称                    |
-| `protocol`          | 登录协议，选择 `oauth2` 或 `cas` |
-| `scopes`            | OAuth2 scope 字符串列表       |
-| `auth_url`          | 授权端点                     |
-| `token_url`         | Token 端点                 |
-| `user_info_url`     | 用户信息端点                   |
-| `callback_url`      | 第三方回调地址                  |
-| `client_id`         | 客户端 ID                   |
-| `client_secret`     | 客户端密钥                    |
-| `uri`               | 平台路由标识，对应 `/oauth/{uri}` |
-| `id_claim`          | 用户 ID 提取表达式              |
-| `name_claim`        | 用户名提取表达式                 |
-| `email_claim`       | 邮箱提取表达式                  |
-| `picture_claim`     | 头像提取表达式                  |
-| `description_claim` | 简介提取表达式                  |
-| `groups_claim`      | 用户组字段                    |
-| `admin_group`       | 命中后自动加入 `admin` 用户组的组名   |
-| `default_group`     | 首次登录后自动加入的默认分组           |
-| `on`                | 是否启用该提供商                 |
+| 字段 | 说明 |
+| - | - |
+| `provider` | 提供商名称 |
+| `protocol` | 登录协议，选择 `oauth2` 或 `cas` |
+| `scopes` | OAuth2 scope 字符串列表 |
+| `auth_url` | 授权端点 |
+| `token_url` | Token 端点 |
+| `user_info_url` | 用户信息端点 |
+| `callback_url` | 第三方回调地址 |
+| `client_id` | 客户端 ID |
+| `client_secret` | 客户端密钥 |
+| `uri` | 平台路由标识，对应 `/oauth/{uri}` |
+| `id_claim` | 用户 ID 提取表达式 |
+| `name_claim` | 用户名提取表达式 |
+| `email_claim` | 邮箱提取表达式 |
+| `picture_claim` | 头像提取表达式 |
+| `description_claim` | 简介提取表达式 |
+| `groups_claim` | 用户组字段 |
+| `admin_group` | 命中后自动加入 `admin` 用户组的组名 |
+| `default_group` | 首次登录后自动加入的默认分组 |
+| `on` | 是否启用该提供商 |
 
 ### GitHub 示例
 
@@ -71,11 +71,11 @@ GitHub OAuth App 回调地址示例：`https://your.domain.com/oauth/github/call
 
 ## 注册控制
 
-| 配置                            | 说明                            |
-| ----------------------------- | ----------------------------- |
-| `registration.enabled: true`  | 开放公开注册                        |
+| 配置 | 说明 |
+| - | - |
+| `registration.enabled: true` | 开放公开注册 |
 | `registration.enabled: false` | 禁止本地自助注册；已启用的第三方登录仍有自己的用户创建流程 |
-| `registration.default_group`  | 注册用户自动加入的分组 ID                |
+| `registration.default_group` | 注册用户自动加入的分组 ID |
 
 ## 多提供商并存
 

@@ -57,24 +57,24 @@
 
 对应的接口按资源划分，无需查询参数：
 
-| 接口                                                 | 内容              |
-| -------------------------------------------------- | --------------- |
-| `GET /admin/victims/run-logs`                      | 最近的靶机与测试实例运行记录  |
-| `GET /admin/victims/:victimID/run-logs`            | 指定靶机实例的启停日志     |
+| 接口 | 内容 |
+| - | - |
+| `GET /admin/victims/run-logs` | 最近的靶机与测试实例运行记录 |
+| `GET /admin/victims/:victimID/run-logs` | 指定靶机实例的启停日志 |
 | `GET /admin/challenges/:challengeID/test/run-logs` | 指定题目的后台测试实例启停日志 |
-| `GET /admin/generators/run-logs`                   | 最近的生成器运行记录      |
-| `GET /admin/generators/:generatorID/run-logs`      | 指定生成器实例的启停日志    |
+| `GET /admin/generators/run-logs` | 最近的生成器运行记录 |
+| `GET /admin/generators/:generatorID/run-logs` | 指定生成器实例的启停日志 |
 
 比赛范围内的实例另有对应的比赛级接口，权限见[角色权限](/admin/rbac.md)。
 
 ## 靶机创建与就绪
 
-| 状态            | 含义与操作                           |
-| ------------- | ------------------------------- |
-| `waiting`     | 启动任务正在排队，可查看任务队列是否积压            |
-| `pending`     | 正在准备网络、拉取镜像或启动服务，可打开实例状态和日志查看进度 |
-| `running`     | 实例已就绪，使用页面提供的地址访问               |
-| `terminating` | 正在停止并释放资源，等待清理完成                |
+| 状态 | 含义与操作 |
+| - | - |
+| `waiting` | 启动任务正在排队，可查看任务队列是否积压 |
+| `pending` | 正在准备网络、拉取镜像或启动服务，可打开实例状态和日志查看进度 |
+| `running` | 实例已就绪，使用页面提供的地址访问 |
+| `terminating` | 正在停止并释放资源，等待清理完成 |
 
 启动失败或等待超过就绪时限后，平台会停止该实例。就绪时限按实例形态区分：Pod 形态取 `k8s.victim.timeout.pod`，默认 240 秒；VPC 与靶场形态取 `k8s.victim.timeout.vpc`，默认 600 秒。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
 
@@ -97,12 +97,12 @@
 
 动态附件题加入比赛或发布时，会提前启动生成器。选手初始化题目后，由空闲生成器制作该队附件；繁忙时任务排队等待。
 
-| 设置                             | 用途                                            |
-| ------------------------------ | --------------------------------------------- |
-| `k8s.generator.pool_size`      | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
-| `asynq.concurrency.generator`  | 生成器启停任务并发数，默认 `3`                             |
-| `asynq.concurrency.attachment` | 平台同时处理附件生成任务的上限，默认 `32`                       |
-| `k8s.generator.image`          | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
+| 设置 | 用途 |
+| - | - |
+| `k8s.generator.pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动 |
+| `asynq.concurrency.generator` | 生成器启停任务并发数，默认 `3` |
+| `asynq.concurrency.attachment` | 平台同时处理附件生成任务的上限，默认 `32` |
+| `k8s.generator.image` | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
 
 比赛前在「比赛 → 生成器」确认实例已就绪，并根据脚本耗时和参赛队伍数增加实例。全局生成器用于题库测试，不能代替比赛专用生成器。
 

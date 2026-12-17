@@ -11,12 +11,12 @@ CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原�
 
 ### 题目类型
 
-| 类型                | 说明                                  |
-| ----------------- | ----------------------------------- |
-| **静态题目**          | 所有队伍共用附件，flag 相同                    |
-| **动态附件**          | 容器为每个队伍独立生成附件，flag 各不相同             |
+| 类型 | 说明 |
+| - | - |
+| **静态题目** | 所有队伍共用附件，flag 相同 |
+| **动态附件** | 容器为每个队伍独立生成附件，flag 各不相同 |
 | **动态容器 · Pod 模式** | 多容器共享同一 Pod 网络，容器间通过 `localhost` 通信 |
-| **动态容器 · VPC 模式** | 每个容器独立 Pod，须分配静态 IP，适合渗透场景          |
+| **动态容器 · VPC 模式** | 每个容器独立 Pod，须分配静态 IP，适合渗透场景 |
 
 每道题目均可配置多个 flag，每个 flag 独立计分。
 
@@ -26,11 +26,11 @@ CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原�
 
 flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
-| 类型       | 原始值                      | 实际 Flag                                       |
-| -------- | ------------------------ | --------------------------------------------- |
-| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}`                       |
-| `leet`   | `leet{this_is_a_flag}`   | `CBCTF{ThiS-ls_4-fIaG}`                       |
-| `uuid`   | `uuid{}`                 | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
+| 类型 | 原始值 | 实际 Flag |
+| - | - | - |
+| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}` |
+| `leet` | `leet{this_is_a_flag}` | `CBCTF{ThiS-ls_4-fIaG}` |
+| `uuid` | `uuid{}` | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
 
 ### 平台能力
 
@@ -72,9 +72,9 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
 创建容器题时，通过 Compose 配置选择网络模式：
 
-| 模式      | 声明方式          | 说明                              |
-| ------- | ------------- | ------------------------------- |
-| **Pod** | `x-mode: pod` | 所有容器在同一个 Pod 内运行，共享网络命名空间       |
+| 模式 | 声明方式 | 说明 |
+| - | - | - |
+| **Pod** | `x-mode: pod` | 所有容器在同一个 Pod 内运行，共享网络命名空间 |
 | **VPC** | `x-mode: vpc` | 基于 Kube-OVN 的 VPC 网络隔离，需手动指定 IP |
 
 形态由 Compose 顶层的 `x-mode` 显式声明，缺失时平台拒绝保存题目。
@@ -150,11 +150,11 @@ networks:
 
 平台部署在 Kubernetes 集群内，额外组件按题型选择：
 
-| 组件                                                               | 用途              |
-| ---------------------------------------------------------------- | --------------- |
-| [Kube-OVN](https://kubeovn.github.io/docs/stable/start/prepare/) | VPC 题目的网络隔离     |
+| 组件 | 用途 |
+| - | - |
+| [Kube-OVN](https://kubeovn.github.io/docs/stable/start/prepare/) | VPC 题目的网络隔离 |
 | [Multus CNI](https://github.com/k8snetworkplumbingwg/multus-cni) | VPC/VM 题目的多网络接口 |
-| [KubeVirt](https://kubevirt.io/)                                 | VM 题目的虚拟机调度     |
+| [KubeVirt](https://kubevirt.io/) | VM 题目的虚拟机调度 |
 
 ## 许可证
 

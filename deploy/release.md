@@ -9,13 +9,13 @@ CBCTF 的镜像只在发布时构建：一次发布会产出平台镜像与生�
 
 一次发布会包含：
 
-| 产物        | 位置                                     |
-| --------- | -------------------------------------- |
-| 不可变镜像     | `ghcr.io/0rays/cbctf:v<版本号>`           |
-| 不可变生成器镜像  | `ghcr.io/0rays/cbctf-generator:v<版本号>` |
-| Chart 包   | Helm 仓库 `https://cbctf.0rays.club`     |
-| 版本说明      | GitHub Release `cbctf-<版本号>`           |
-| Chart 包附件 | Release `cbctf-<版本号>` 的附件              |
+| 产物 | 位置 |
+| - | - |
+| 不可变镜像 | `ghcr.io/0rays/cbctf:v<版本号>` |
+| 不可变生成器镜像 | `ghcr.io/0rays/cbctf-generator:v<版本号>` |
+| Chart 包 | Helm 仓库 `https://cbctf.0rays.club` |
+| 版本说明 | GitHub Release `cbctf-<版本号>` |
+| Chart 包附件 | Release `cbctf-<版本号>` 的附件 |
 
 Chart 默认使用 `appVersion` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
 发布后 `latest` 与 `v<版本号>` 指向同一份镜像，跟随最新版本的部署方拿到的就是这次发布的内容。

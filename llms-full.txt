@@ -15,12 +15,12 @@ CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原�
 
 ### 题目类型
 
-| 类型                | 说明                                  |
-| ----------------- | ----------------------------------- |
-| **静态题目**          | 所有队伍共用附件，flag 相同                    |
-| **动态附件**          | 容器为每个队伍独立生成附件，flag 各不相同             |
+| 类型 | 说明 |
+| - | - |
+| **静态题目** | 所有队伍共用附件，flag 相同 |
+| **动态附件** | 容器为每个队伍独立生成附件，flag 各不相同 |
 | **动态容器 · Pod 模式** | 多容器共享同一 Pod 网络，容器间通过 `localhost` 通信 |
-| **动态容器 · VPC 模式** | 每个容器独立 Pod，须分配静态 IP，适合渗透场景          |
+| **动态容器 · VPC 模式** | 每个容器独立 Pod，须分配静态 IP，适合渗透场景 |
 
 每道题目均可配置多个 flag，每个 flag 独立计分。
 
@@ -30,11 +30,11 @@ CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原�
 
 flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
-| 类型       | 原始值                      | 实际 Flag                                       |
-| -------- | ------------------------ | --------------------------------------------- |
-| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}`                       |
-| `leet`   | `leet{this_is_a_flag}`   | `CBCTF{ThiS-ls_4-fIaG}`                       |
-| `uuid`   | `uuid{}`                 | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
+| 类型 | 原始值 | 实际 Flag |
+| - | - | - |
+| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}` |
+| `leet` | `leet{this_is_a_flag}` | `CBCTF{ThiS-ls_4-fIaG}` |
+| `uuid` | `uuid{}` | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
 
 ### 平台能力
 
@@ -76,9 +76,9 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
 创建容器题时，通过 Compose 配置选择网络模式：
 
-| 模式      | 声明方式          | 说明                              |
-| ------- | ------------- | ------------------------------- |
-| **Pod** | `x-mode: pod` | 所有容器在同一个 Pod 内运行，共享网络命名空间       |
+| 模式 | 声明方式 | 说明 |
+| - | - | - |
+| **Pod** | `x-mode: pod` | 所有容器在同一个 Pod 内运行，共享网络命名空间 |
 | **VPC** | `x-mode: vpc` | 基于 Kube-OVN 的 VPC 网络隔离，需手动指定 IP |
 
 形态由 Compose 顶层的 `x-mode` 显式声明，缺失时平台拒绝保存题目。
@@ -154,11 +154,11 @@ networks:
 
 平台部署在 Kubernetes 集群内，额外组件按题型选择：
 
-| 组件                                                               | 用途              |
-| ---------------------------------------------------------------- | --------------- |
-| [Kube-OVN](https://kubeovn.github.io/docs/stable/start/prepare/) | VPC 题目的网络隔离     |
+| 组件 | 用途 |
+| - | - |
+| [Kube-OVN](https://kubeovn.github.io/docs/stable/start/prepare/) | VPC 题目的网络隔离 |
 | [Multus CNI](https://github.com/k8snetworkplumbingwg/multus-cni) | VPC/VM 题目的多网络接口 |
-| [KubeVirt](https://kubevirt.io/)                                 | VM 题目的虚拟机调度     |
+| [KubeVirt](https://kubevirt.io/) | VM 题目的虚拟机调度 |
 
 ## 许可证
 
@@ -534,26 +534,26 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 ## 常用 Values
 
-| 配置项                           | 说明                                      | 示例                    |
-| ----------------------------- | --------------------------------------- | --------------------- |
-| `image.repository`            | 应用镜像仓库                                  | `ghcr.io/0rays/cbctf` |
-| `image.tag`                   | 应用镜像标签，留空则用 Chart 的 `appVersion`        | `v0.1.0`              |
-| `imagePullSecrets`            | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]`   |
-| `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据            | `regcred`             |
-| `timezone`                    | 容器时区                                    | `Asia/Shanghai`       |
-| `service.type`                | Service 类型                              | `ClusterIP`           |
-| `service.port`                | Service 端口                              | `8000`                |
-| `ingress.enabled`             | 是否启用 Ingress                            | `true`                |
-| `ingress.className`           | IngressClass                            | `nginx`               |
-| `ingress.hosts`               | 域名和路径                                   | `ctf.example.com`     |
-| `ingress.tls`                 | TLS Secret 配置                           | `cbctf-tls`           |
-| `resources`                   | 应用 Pod 资源限制                             | `requests.cpu: 500m`  |
-| `persistence.enabled`         | 是否创建共享 PVC                              | `true`                |
-| `persistence.storageClass`    | 共享 PVC 的 StorageClass                   | `nfs-client`          |
-| `persistence.accessMode`      | 访问模式                                    | `ReadWriteMany`       |
-| `persistence.size`            | 共享 PVC 容量                               | `20Gi`                |
-| `proxy.httpsProxy`            | 平台访问镜像仓库的代理                             | `http://proxy:3128`   |
-| `proxy.noProxy`               | 不走代理的地址                                 | `localhost,127.0.0.1` |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `image.repository` | 应用镜像仓库 | `ghcr.io/0rays/cbctf` |
+| `image.tag` | 应用镜像标签，留空则用 Chart 的 `appVersion` | `v0.1.0` |
+| `imagePullSecrets` | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]` |
+| `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据 | `regcred` |
+| `timezone` | 容器时区 | `Asia/Shanghai` |
+| `service.type` | Service 类型 | `ClusterIP` |
+| `service.port` | Service 端口 | `8000` |
+| `ingress.enabled` | 是否启用 Ingress | `true` |
+| `ingress.className` | IngressClass | `nginx` |
+| `ingress.hosts` | 域名和路径 | `ctf.example.com` |
+| `ingress.tls` | TLS Secret 配置 | `cbctf-tls` |
+| `resources` | 应用 Pod 资源限制 | `requests.cpu: 500m` |
+| `persistence.enabled` | 是否创建共享 PVC | `true` |
+| `persistence.storageClass` | 共享 PVC 的 StorageClass | `nfs-client` |
+| `persistence.accessMode` | 访问模式 | `ReadWriteMany` |
+| `persistence.size` | 共享 PVC 容量 | `20Gi` |
+| `proxy.httpsProxy` | 平台访问镜像仓库的代理 | `http://proxy:3128` |
+| `proxy.noProxy` | 不走代理的地址 | `localhost,127.0.0.1` |
 
 ## 出站代理
 
@@ -567,25 +567,25 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 图片、题目附件和题解的大小限制分别使用 `cbctf.gin.upload.picture_mib`、`cbctf.gin.upload.challenge_mib`、`cbctf.gin.upload.writeup_mib`。
 
-| 配置项                                 | 说明                                | 示例                        |
-| ----------------------------------- | --------------------------------- | ------------------------- |
-| `cbctf.public_url`                  | 平台公开访问地址，不带尾部 `/`                 | `https://ctf.example.com` |
-| `cbctf.database.log.slow_threshold` | 慢查询阈值                             | `500ms`                   |
-| `cbctf.gin.mode`                    | Gin 运行模式                          | `release`                 |
-| `cbctf.gin.host`                    | 容器内监听地址                           | `0.0.0.0`                 |
-| `cbctf.gin.port`                    | 容器内监听端口                           | `8000`                    |
-| `cbctf.gin.upload.picture_mib`      | 图片上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.upload.challenge_mib`    | 题目附件上传大小限制，单位 MiB                 | `8`                       |
-| `cbctf.gin.upload.writeup_mib`      | 题解上传大小限制，单位 MiB                   | `8`                       |
-| `cbctf.gin.trusted_proxies`         | 可信代理 IP 或 CIDR                    | `10.244.0.0/16`           |
-| `cbctf.gin.allowed_origins`         | 允许的浏览器请求 Origin                   | `https://ctf.example.com` |
-| `cbctf.gin.metrics.allow_ips`       | 允许访问 `/metrics` 的 IP 或 CIDR       | `10.0.0.0/8`              |
-| `cbctf.gin.pprof.allow_ips`         | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`               |
-| `cbctf.asynq.concurrency.traffic`   | 靶机流量解析任务并发                        | `2`                       |
-| `cbctf.registration.enabled`        | 是否允许公开注册                          | `true`                    |
-| `cbctf.registration.default_group`  | 新用户默认分组 ID，`0` 表示不指定              | `0`                       |
-| `cbctf.cheat.ip.exclude`            | 作弊检测排除的 IP                        | `10.0.0.0/8`              |
-| `cbctf.webhook.allowed_targets`     | Webhook 允许的目标                     | `example.com`             |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `cbctf.public_url` | 平台公开访问地址，不带尾部 `/` | `https://ctf.example.com` |
+| `cbctf.database.log.slow_threshold` | 慢查询阈值 | `500ms` |
+| `cbctf.gin.mode` | Gin 运行模式 | `release` |
+| `cbctf.gin.host` | 容器内监听地址 | `0.0.0.0` |
+| `cbctf.gin.port` | 容器内监听端口 | `8000` |
+| `cbctf.gin.upload.picture_mib` | 图片上传大小限制，单位 MiB | `8` |
+| `cbctf.gin.upload.challenge_mib` | 题目附件上传大小限制，单位 MiB | `8` |
+| `cbctf.gin.upload.writeup_mib` | 题解上传大小限制，单位 MiB | `8` |
+| `cbctf.gin.trusted_proxies` | 可信代理 IP 或 CIDR | `10.244.0.0/16` |
+| `cbctf.gin.allowed_origins` | 允许的浏览器请求 Origin | `https://ctf.example.com` |
+| `cbctf.gin.metrics.allow_ips` | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8` |
+| `cbctf.gin.pprof.allow_ips` | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1` |
+| `cbctf.asynq.concurrency.traffic` | 靶机流量解析任务并发 | `2` |
+| `cbctf.registration.enabled` | 是否允许公开注册 | `true` |
+| `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定 | `0` |
+| `cbctf.cheat.ip.exclude` | 作弊检测排除的 IP | `10.0.0.0/8` |
+| `cbctf.webhook.allowed_targets` | Webhook 允许的目标 | `example.com` |
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
@@ -593,31 +593,31 @@ PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在�
 
 ## PostgreSQL 和 Valkey
 
-| 配置项                                      | 说明                        | 示例                          |
-| ---------------------------------------- | ------------------------- | --------------------------- |
-| `postgres.enabled`                       | 是否部署内置 PostgreSQL         | `true`                      |
-| `postgres.auth.database`                 | 数据库名                      | `cbctf`                     |
-| `postgres.auth.username`                 | 用户名                       | `cbctf`                     |
-| `postgres.auth.password`                 | PostgreSQL 密码             | `example-postgres-password` |
-| `postgres.primary.persistence.enabled`   | PostgreSQL 数据持久化          | `true`                      |
-| `postgres.primary.persistence.size`      | PostgreSQL PVC 容量         | `5Gi`                       |
-| `postgres.primary.extendedConfiguration` | 追加到 `postgresql.conf` 的配置 | `max_connections = 500`     |
-| `postgres.service.ports.postgresql`      | PostgreSQL 端口             | `5432`                      |
-| `postgres.image.*`                       | PostgreSQL 镜像仓库、标签和拉取策略   | `bitnami/postgresql:latest` |
-| `postgres.global.imagePullSecrets`       | PostgreSQL 镜像拉取 Secret    | `[regcred]`                 |
-| `valkey.enabled`                         | 是否部署内置 Valkey             | `true`                      |
-| `valkey.externalHost`                    | 外部 Valkey 地址，关闭内置时必填      | `valkey.example.com`        |
-| `valkey.password`                        | 写入平台配置的 Valkey 密码         | `example-valkey-password`   |
-| `valkey.auth.aclUsers.default.password`  | 内置 Valkey 的内联密码           | `example-valkey-password`   |
-| `valkey.service.port`                    | Valkey 端口                 | `6379`                      |
-| `valkey.persistence.enabled`             | Valkey 数据持久化              | `true`                      |
-| `valkey.persistence.size`                | Valkey PVC 容量             | `1Gi`                       |
-| `valkey.persistence.storageClass`        | Valkey PVC 的 StorageClass | `nfs-client`                |
-| `valkey.persistence.keepOnUninstall`     | 卸载时保留 Valkey PVC          | `true`                      |
-| `valkey.image.*`                         | Valkey 镜像仓库、标签和拉取策略       | `valkey/valkey:9.1.3`       |
-| `valkey.resources`                       | Valkey 资源限制               | `requests.cpu: 500m`        |
-| `valkey.imagePullSecrets`                | Valkey 镜像拉取 Secret        | `[regcred]`                 |
-| `valkey.extraConfig`                     | 追加到 `valkey.conf` 的配置     | `maxmemory 512mb`           |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `postgres.enabled` | 是否部署内置 PostgreSQL | `true` |
+| `postgres.auth.database` | 数据库名 | `cbctf` |
+| `postgres.auth.username` | 用户名 | `cbctf` |
+| `postgres.auth.password` | PostgreSQL 密码 | `example-postgres-password` |
+| `postgres.primary.persistence.enabled` | PostgreSQL 数据持久化 | `true` |
+| `postgres.primary.persistence.size` | PostgreSQL PVC 容量 | `5Gi` |
+| `postgres.primary.extendedConfiguration` | 追加到 `postgresql.conf` 的配置 | `max_connections = 500` |
+| `postgres.service.ports.postgresql` | PostgreSQL 端口 | `5432` |
+| `postgres.image.*` | PostgreSQL 镜像仓库、标签和拉取策略 | `bitnami/postgresql:latest` |
+| `postgres.global.imagePullSecrets` | PostgreSQL 镜像拉取 Secret | `[regcred]` |
+| `valkey.enabled` | 是否部署内置 Valkey | `true` |
+| `valkey.externalHost` | 外部 Valkey 地址，关闭内置时必填 | `valkey.example.com` |
+| `valkey.password` | 写入平台配置的 Valkey 密码 | `example-valkey-password` |
+| `valkey.auth.aclUsers.default.password` | 内置 Valkey 的内联密码 | `example-valkey-password` |
+| `valkey.service.port` | Valkey 端口 | `6379` |
+| `valkey.persistence.enabled` | Valkey 数据持久化 | `true` |
+| `valkey.persistence.size` | Valkey PVC 容量 | `1Gi` |
+| `valkey.persistence.storageClass` | Valkey PVC 的 StorageClass | `nfs-client` |
+| `valkey.persistence.keepOnUninstall` | 卸载时保留 Valkey PVC | `true` |
+| `valkey.image.*` | Valkey 镜像仓库、标签和拉取策略 | `valkey/valkey:9.1.3` |
+| `valkey.resources` | Valkey 资源限制 | `requests.cpu: 500m` |
+| `valkey.imagePullSecrets` | Valkey 镜像拉取 Secret | `[regcred]` |
+| `valkey.extraConfig` | 追加到 `valkey.conf` 的配置 | `maxmemory 512mb` |
 
 `postgres` 下的键即 Bitnami postgresql Chart 自身的 values，`valkey` 下的键即官方 Valkey Chart 自身的 values；
 未列出的配置（复制与 Sentinel、TLS、metrics exporter、备份、网络策略等）同样可用，说明见各自的 Chart 文档。
@@ -677,42 +677,42 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 
 ## Kubernetes 靶机配置
 
-| 配置项                             | 说明                                   | 示例                                     |
-| ------------------------------- | ------------------------------------ | -------------------------------------- |
-| `serviceAccount.create`         | 是否创建应用 ServiceAccount                | `true`                                 |
-| `cbctf.k8s.capture.image`       | 流量捕获镜像                               | `ghcr.io/domcyrus/rustnet:latest`      |
-| `cbctf.k8s.capture.enabled`     | 是否开启抓包容器                             | `true`                                 |
-| `cbctf.k8s.generator.image`     | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
-| `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量                      | `2`                                    |
-| `cbctf.k8s.frp.enabled`         | 是否启用 FRP 端口暴露                        | `false`                                |
-| `cbctf.k8s.frp.frpc_image`      | FRP client 镜像                        | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `cbctf.k8s.frp.nginx_image`     | FRP 转发辅助 Nginx 镜像                    | `nginx:latest`                         |
-| `cbctf.k8s.frp.frps`            | FRPS 服务端、token 和端口池                  | `host: frps.example.com`               |
-| `cbctf.k8s.victim.timeout.pod`  | Pod 形态靶机的就绪时限，秒                      | `240`                                  |
-| `cbctf.k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机的就绪时限，秒                   | `600`                                  |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `serviceAccount.create` | 是否创建应用 ServiceAccount | `true` |
+| `cbctf.k8s.capture.image` | 流量捕获镜像 | `ghcr.io/domcyrus/rustnet:latest` |
+| `cbctf.k8s.capture.enabled` | 是否开启抓包容器 | `true` |
+| `cbctf.k8s.generator.image` | 独立生成器镜像地址，默认 `latest` 指向最近一次发布的生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `cbctf.k8s.generator.pool_size` | 每比赛、每动态题的生成器池容量 | `2` |
+| `cbctf.k8s.frp.enabled` | 是否启用 FRP 端口暴露 | `false` |
+| `cbctf.k8s.frp.frpc_image` | FRP client 镜像 | `ghcr.io/fatedier/frpc:v0.72.0` |
+| `cbctf.k8s.frp.nginx_image` | FRP 转发辅助 Nginx 镜像 | `nginx:latest` |
+| `cbctf.k8s.frp.frps` | FRPS 服务端、token 和端口池 | `host: frps.example.com` |
+| `cbctf.k8s.victim.timeout.pod` | Pod 形态靶机的就绪时限，秒 | `240` |
+| `cbctf.k8s.victim.timeout.vpc` | VPC 与靶场形态靶机的就绪时限，秒 | `600` |
 
 FRPS 服务端的最小配置见 [example/frp/frps.toml](https://github.com/0RAYS/CBCTF/blob/main/example/frp/frps.toml)。
 
 Chart 使用命名空间 Role 管理 Pod、Service、Job、NetworkPolicy、ConfigMap、Multus NAD 和 VM，使用 ClusterRole 管理节点读取及 Kube-OVN 集群级资源。Chart 不会安装 KubeVirt、Kube-OVN 或 Multus，需要时请先在集群层面安装这些组件。
 
-| API group              | Resources                        | Verbs                                                          | 用途                           |
-| ---------------------- | -------------------------------- | -------------------------------------------------------------- | ---------------------------- |
-| core                   | `pods`                           | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 创建靶机、生成器、FRPC Pod，并等待状态和清理   |
-| core                   | `pods/log`                       | `get`                                                          | 读取 Pod 日志                    |
-| core                   | `services`                       | `create`, `list`, `delete`                                     | 创建 ClusterIP / NodePort 暴露   |
-| core                   | `configmaps`                     | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 题目文件配置与资源清理                  |
-| core                   | `persistentvolumeclaims`         | `get`                                                          | 启动时检查共享 PVC                  |
-| core                   | `namespaces`                     | `get`                                                          | 启动时检查靶机命名空间                  |
-| core                   | `nodes`                          | `list`                                                         | 枚举节点镜像和预拉取目标节点               |
-| `batch`                | `jobs`                           | `create`                                                       | 创建镜像预拉取 Job                  |
-| `networking.k8s.io`    | `networkpolicies`                | `create`, `deletecollection`                                   | 创建和清理靶机网络策略                  |
-| `discovery.k8s.io`     | `endpointslices`                 | `deletecollection`                                             | 清理 Service 产生的 EndpointSlice |
-| `authorization.k8s.io` | `selfsubjectaccessreviews`       | `create`                                                       | 启动时执行权限自检                    |
-| `k8s.cni.cncf.io`      | `network-attachment-definitions` | `create`, `get`, `deletecollection`                            | VPC 模式下创建和清理 Multus NAD      |
-| `kubevirt.io`          | `virtualmachines`                | `create`, `get`, `list`, `watch`, `deletecollection`           | VM 创建、状态检查及清理                |
-| `kubeovn.io`           | `subnets`                        | `create`, `get`, `deletecollection`                            | VPC 模式下创建和清理 Kube-OVN 子网     |
-| `kubeovn.io`           | `vpcs`                           | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | VPC 资源树及级联删除确认               |
-| `kubeovn.io`           | `ips`                            | `deletecollection`                                             | 清理 Kube-OVN IP 分配            |
+| API group | Resources | Verbs | 用途 |
+| - | - | - | - |
+| core | `pods` | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 创建靶机、生成器、FRPC Pod，并等待状态和清理 |
+| core | `pods/log` | `get` | 读取 Pod 日志 |
+| core | `services` | `create`, `list`, `delete` | 创建 ClusterIP / NodePort 暴露 |
+| core | `configmaps` | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | 题目文件配置与资源清理 |
+| core | `persistentvolumeclaims` | `get` | 启动时检查共享 PVC |
+| core | `namespaces` | `get` | 启动时检查靶机命名空间 |
+| core | `nodes` | `list` | 枚举节点镜像和预拉取目标节点 |
+| `batch` | `jobs` | `create` | 创建镜像预拉取 Job |
+| `networking.k8s.io` | `networkpolicies` | `create`, `deletecollection` | 创建和清理靶机网络策略 |
+| `discovery.k8s.io` | `endpointslices` | `deletecollection` | 清理 Service 产生的 EndpointSlice |
+| `authorization.k8s.io` | `selfsubjectaccessreviews` | `create` | 启动时执行权限自检 |
+| `k8s.cni.cncf.io` | `network-attachment-definitions` | `create`, `get`, `deletecollection` | VPC 模式下创建和清理 Multus NAD |
+| `kubevirt.io` | `virtualmachines` | `create`, `get`, `list`, `watch`, `deletecollection` | VM 创建、状态检查及清理 |
+| `kubeovn.io` | `subnets` | `create`, `get`, `deletecollection` | VPC 模式下创建和清理 Kube-OVN 子网 |
+| `kubeovn.io` | `vpcs` | `create`, `get`, `list`, `watch`, `delete`, `deletecollection` | VPC 资源树及级联删除确认 |
+| `kubeovn.io` | `ips` | `deletecollection` | 清理 Kube-OVN IP 分配 |
 
 如果使用自定义 ServiceAccount 或外部 RBAC，可以用下面的命令提前检查关键权限：
 
@@ -814,13 +814,13 @@ CBCTF 的镜像只在发布时构建：一次发布会产出平台镜像与生�
 
 一次发布会包含：
 
-| 产物        | 位置                                     |
-| --------- | -------------------------------------- |
-| 不可变镜像     | `ghcr.io/0rays/cbctf:v<版本号>`           |
-| 不可变生成器镜像  | `ghcr.io/0rays/cbctf-generator:v<版本号>` |
-| Chart 包   | Helm 仓库 `https://cbctf.0rays.club`     |
-| 版本说明      | GitHub Release `cbctf-<版本号>`           |
-| Chart 包附件 | Release `cbctf-<版本号>` 的附件              |
+| 产物 | 位置 |
+| - | - |
+| 不可变镜像 | `ghcr.io/0rays/cbctf:v<版本号>` |
+| 不可变生成器镜像 | `ghcr.io/0rays/cbctf-generator:v<版本号>` |
+| Chart 包 | Helm 仓库 `https://cbctf.0rays.club` |
+| 版本说明 | GitHub Release `cbctf-<版本号>` |
+| Chart 包附件 | Release `cbctf-<版本号>` 的附件 |
 
 Chart 默认使用 `appVersion` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
 发布后 `latest` 与 `v<版本号>` 指向同一份镜像，跟随最新版本的部署方拿到的就是这次发布的内容。
@@ -898,12 +898,12 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 
 在「系统管理」保存后，不同设置的生效时机如下：
 
-| 设置                                         | 生效时机                                 |
-| ------------------------------------------ | ------------------------------------ |
-| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP        | 当前平台实例的后续操作使用新值                      |
-| 抓包开关、生成器镜像、生成器池容量、FRP 镜像等                  | 后续新建工作负载使用；已有实例不自动重建                 |
-| Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」                          |
-| 固定部署配置                                     | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
+| 设置 | 生效时机 |
+| - | - |
+| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP | 当前平台实例的后续操作使用新值 |
+| 抓包开关、生成器镜像、生成器池容量、FRP 镜像等 | 后续新建工作负载使用；已有实例不自动重建 |
+| Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」 |
+| 固定部署配置 | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
 
 迁移命名空间时，请同时准备目标命名空间的授权、PVC，并安排已有靶机与生成器的清理；Helm 部署通常使用 Release 所在命名空间。
 
@@ -911,67 +911,67 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 
 ## 常用配置项
 
-| 配置项                           | 说明                                                 | 示例                          |
-| ----------------------------- | -------------------------------------------------- | --------------------------- |
-| `public_url`                  | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`           | `https://ctf.example.com`   |
-| `data_dir`                    | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库、平台日志文件等             | `./data`                    |
-| `gin.mode`                    | Gin 模式                                             | `release`                   |
-| `gin.host`                    | HTTP 监听地址                                          | `0.0.0.0`                   |
-| `gin.port`                    | HTTP 监听端口                                          | `8000`                      |
-| `gin.trusted_proxies`         | 可信代理 IP 或 CIDR                                     | `10.244.0.0/16`             |
-| `gin.upload.picture_mib`      | 图片上传大小限制，单位 MiB                                    | `8`                         |
-| `gin.upload.challenge_mib`    | 题目附件上传大小限制，单位 MiB                                  | `8`                         |
-| `gin.upload.writeup_mib`      | 题解上传大小限制，单位 MiB                                    | `8`                         |
-| `gin.allowed_origins`         | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断                | `https://ctf.example.com`   |
-| `gin.jwt.secret`              | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成）                      |
-| `gin.metrics.allow_ips`       | 允许访问 `/metrics` 的 IP 或 CIDR                        | `10.0.0.0/8`                |
-| `gin.pprof.allow_ips`         | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR                  | `127.0.0.1`                 |
-| `database.log.level`          | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT`          | `silent`                    |
-| `database.log.slow_threshold` | 慢查询阈值，超时的 SQL 按警告输出                                | `500ms`                     |
-| `database.postgres.host`      | PostgreSQL 地址                                      | `postgres.cbctf.svc`        |
-| `database.postgres.port`      | PostgreSQL 端口                                      | `5432`                      |
-| `database.postgres.user`      | PostgreSQL 用户名                                     | `cbctf`                     |
-| `database.postgres.pwd`       | PostgreSQL 密码                                      | `example-postgres-password` |
-| `database.postgres.db`        | PostgreSQL 数据库名                                    | `cbctf`                     |
-| `database.postgres.sslmode`   | 布尔值，`false` 为 `disable`，`true` 为 `require`         | `false`                     |
-| `valkey.host`                 | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染                  | `cbctf-valkey.cbctf.svc`    |
-| `valkey.port`                 | 缓存与任务队列端口                                          | `6379`                      |
-| `valkey.pwd`                  | 缓存与任务队列密码                                          | `example-valkey-password`   |
-| `registration.enabled`        | 是否允许公开注册                                           | `true`                      |
-| `registration.default_group`  | 新用户默认分组 ID，`0` 表示不指定                               | `0`                         |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `public_url` | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/` | `https://ctf.example.com` |
+| `data_dir` | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库、平台日志文件等 | `./data` |
+| `gin.mode` | Gin 模式 | `release` |
+| `gin.host` | HTTP 监听地址 | `0.0.0.0` |
+| `gin.port` | HTTP 监听端口 | `8000` |
+| `gin.trusted_proxies` | 可信代理 IP 或 CIDR | `10.244.0.0/16` |
+| `gin.upload.picture_mib` | 图片上传大小限制，单位 MiB | `8` |
+| `gin.upload.challenge_mib` | 题目附件上传大小限制，单位 MiB | `8` |
+| `gin.upload.writeup_mib` | 题解上传大小限制，单位 MiB | `8` |
+| `gin.allowed_origins` | 允许的浏览器请求 Origin，用于跨域请求与认证 cookie 判断 | `https://ctf.example.com` |
+| `gin.jwt.secret` | JWT 签名密钥。首次启动自动生成随机值写入数据库，此后一律以数据库为准；轮换请使用「系统管理」页面 | （自动生成） |
+| `gin.metrics.allow_ips` | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8` |
+| `gin.pprof.allow_ips` | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1` |
+| `database.log.level` | 数据库日志级别，`INFO`/`WARNING`/`ERROR`/`SILENT` | `silent` |
+| `database.log.slow_threshold` | 慢查询阈值，超时的 SQL 按警告输出 | `500ms` |
+| `database.postgres.host` | PostgreSQL 地址 | `postgres.cbctf.svc` |
+| `database.postgres.port` | PostgreSQL 端口 | `5432` |
+| `database.postgres.user` | PostgreSQL 用户名 | `cbctf` |
+| `database.postgres.pwd` | PostgreSQL 密码 | `example-postgres-password` |
+| `database.postgres.db` | PostgreSQL 数据库名 | `cbctf` |
+| `database.postgres.sslmode` | 布尔值，`false` 为 `disable`，`true` 为 `require` | `false` |
+| `valkey.host` | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染 | `cbctf-valkey.cbctf.svc` |
+| `valkey.port` | 缓存与任务队列端口 | `6379` |
+| `valkey.pwd` | 缓存与任务队列密码 | `example-valkey-password` |
+| `registration.enabled` | 是否允许公开注册 | `true` |
+| `registration.default_group` | 新用户默认分组 ID，`0` 表示不指定 | `0` |
 
 ## 异步任务配置
 
 Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务并发：
 
-| 配置项                            | 说明             | 示例        |
-| ------------------------------ | -------------- | --------- |
-| `asynq.log.level`              | 后台任务日志级别       | `warning` |
-| `asynq.concurrency.victim`     | 靶机启动、停止各自的任务并发 | `8`       |
-| `asynq.concurrency.traffic`    | 靶机流量解析任务并发     | `2`       |
-| `asynq.concurrency.generator`  | 动态附件生成器启停任务并发  | `3`       |
-| `asynq.concurrency.attachment` | 附件任务分发并发上限     | `32`      |
-| `asynq.concurrency.email`      | 邮件任务并发         | `10`      |
-| `asynq.concurrency.webhook`    | Webhook 任务并发   | `15`      |
-| `asynq.concurrency.image`      | 图片处理任务并发       | `10`      |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `asynq.log.level` | 后台任务日志级别 | `warning` |
+| `asynq.concurrency.victim` | 靶机启动、停止各自的任务并发 | `8` |
+| `asynq.concurrency.traffic` | 靶机流量解析任务并发 | `2` |
+| `asynq.concurrency.generator` | 动态附件生成器启停任务并发 | `3` |
+| `asynq.concurrency.attachment` | 附件任务分发并发上限 | `32` |
+| `asynq.concurrency.email` | 邮件任务并发 | `10` |
+| `asynq.concurrency.webhook` | Webhook 任务并发 | `15` |
+| `asynq.concurrency.image` | 图片处理任务并发 | `10` |
 
 当靶机启动、附件生成或邮件发送堆积时，先检查 Valkey 状态和任务日志，再根据资源情况调整对应队列并发。
 
 ## Kubernetes 配置
 
-| 配置项                       | 说明                          | 示例                                     |
-| ------------------------- | --------------------------- | -------------------------------------- |
-| `k8s.namespace`           | 靶机、生成器等资源所在命名空间             | `cbctf`                                |
-| `k8s.capture.image`       | 流量捕获 sidecar 镜像             | `ghcr.io/domcyrus/rustnet:latest`      |
-| `k8s.capture.enabled`     | 是否创建抓包容器及相关挂载               | `true`                                 |
-| `k8s.generator.image`     | 含 `/app/generator` 的独立生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
-| `k8s.generator.pool_size` | 每比赛、每动态题的 generator 目标池容量   | `2`                                    |
-| `k8s.victim.timeout.pod`  | Pod 形态靶机从启动到就绪的时限，秒         | `240`                                  |
-| `k8s.victim.timeout.vpc`  | VPC 与靶场形态靶机从启动到就绪的时限，秒      | `600`                                  |
-| `k8s.frp.enabled`         | 是否启用 FRP 暴露靶机端口             | `false`                                |
-| `k8s.frp.frpc_image`      | FRP client 镜像               | `ghcr.io/fatedier/frpc:v0.72.0`        |
-| `k8s.frp.nginx_image`     | FRP 辅助 Nginx 镜像             | `nginx:latest`                         |
-| `k8s.frp.frps`            | FRPS 地址、端口、token、端口池        | `host: frps.example.com`               |
+| 配置项 | 说明 | 示例 |
+| - | - | - |
+| `k8s.namespace` | 靶机、生成器等资源所在命名空间 | `cbctf` |
+| `k8s.capture.image` | 流量捕获 sidecar 镜像 | `ghcr.io/domcyrus/rustnet:latest` |
+| `k8s.capture.enabled` | 是否创建抓包容器及相关挂载 | `true` |
+| `k8s.generator.image` | 含 `/app/generator` 的独立生成器镜像 | `ghcr.io/0rays/cbctf-generator:latest` |
+| `k8s.generator.pool_size` | 每比赛、每动态题的 generator 目标池容量 | `2` |
+| `k8s.victim.timeout.pod` | Pod 形态靶机从启动到就绪的时限，秒 | `240` |
+| `k8s.victim.timeout.vpc` | VPC 与靶场形态靶机从启动到就绪的时限，秒 | `600` |
+| `k8s.frp.enabled` | 是否启用 FRP 暴露靶机端口 | `false` |
+| `k8s.frp.frpc_image` | FRP client 镜像 | `ghcr.io/fatedier/frpc:v0.72.0` |
+| `k8s.frp.nginx_image` | FRP 辅助 Nginx 镜像 | `nginx:latest` |
+| `k8s.frp.frps` | FRPS 地址、端口、token、端口池 | `host: frps.example.com` |
 
 抓包开关、生成器镜像与生成器池容量均可在「系统管理 → Kubernetes 配置」中查看和修改，保存到数据库后供后续新建实例使用。已有实例不会自动重建或缩容。
 
@@ -983,12 +983,12 @@ Valkey 同时用于缓存和后台任务队列。以下配置影响后台任务�
 
 Helm 会把以下值渲染进应用配置 Secret：
 
-| Values                                  | 说明                                       |
-| --------------------------------------- | ---------------------------------------- |
-| `postgres.auth.password`                | 数据库密码                                    |
-| `valkey.auth.aclUsers.default.password` | 内置 Valkey 密码                             |
-| `valkey.password`                       | 外部 Valkey 或使用 `usersExistingSecret` 时的密码 |
-| `cbctf.k8s.service_account`             | 运行时工作负载使用的 ServiceAccount                |
+| Values | 说明 |
+| - | - |
+| `postgres.auth.password` | 数据库密码 |
+| `valkey.auth.aclUsers.default.password` | 内置 Valkey 密码 |
+| `valkey.password` | 外部 Valkey 或使用 `usersExistingSecret` 时的密码 |
+| `cbctf.k8s.service_account` | 运行时工作负载使用的 ServiceAccount |
 
 上述值保存在应用配置 Secret 中，请妥善限制其访问权限。镜像仓库拉取凭据另由 Secret 管理。
 
@@ -1083,24 +1083,24 @@ url: /deploy/workloads.md
 
 对应的接口按资源划分，无需查询参数：
 
-| 接口                                                 | 内容              |
-| -------------------------------------------------- | --------------- |
-| `GET /admin/victims/run-logs`                      | 最近的靶机与测试实例运行记录  |
-| `GET /admin/victims/:victimID/run-logs`            | 指定靶机实例的启停日志     |
+| 接口 | 内容 |
+| - | - |
+| `GET /admin/victims/run-logs` | 最近的靶机与测试实例运行记录 |
+| `GET /admin/victims/:victimID/run-logs` | 指定靶机实例的启停日志 |
 | `GET /admin/challenges/:challengeID/test/run-logs` | 指定题目的后台测试实例启停日志 |
-| `GET /admin/generators/run-logs`                   | 最近的生成器运行记录      |
-| `GET /admin/generators/:generatorID/run-logs`      | 指定生成器实例的启停日志    |
+| `GET /admin/generators/run-logs` | 最近的生成器运行记录 |
+| `GET /admin/generators/:generatorID/run-logs` | 指定生成器实例的启停日志 |
 
 比赛范围内的实例另有对应的比赛级接口，权限见[角色权限](/admin/rbac.md)。
 
 ## 靶机创建与就绪
 
-| 状态            | 含义与操作                           |
-| ------------- | ------------------------------- |
-| `waiting`     | 启动任务正在排队，可查看任务队列是否积压            |
-| `pending`     | 正在准备网络、拉取镜像或启动服务，可打开实例状态和日志查看进度 |
-| `running`     | 实例已就绪，使用页面提供的地址访问               |
-| `terminating` | 正在停止并释放资源，等待清理完成                |
+| 状态 | 含义与操作 |
+| - | - |
+| `waiting` | 启动任务正在排队，可查看任务队列是否积压 |
+| `pending` | 正在准备网络、拉取镜像或启动服务，可打开实例状态和日志查看进度 |
+| `running` | 实例已就绪，使用页面提供的地址访问 |
+| `terminating` | 正在停止并释放资源，等待清理完成 |
 
 启动失败或等待超过就绪时限后，平台会停止该实例。就绪时限按实例形态区分：Pod 形态取 `k8s.victim.timeout.pod`，默认 240 秒；VPC 与靶场形态取 `k8s.victim.timeout.vpc`，默认 600 秒。长时间处于 `pending` 时，依次检查镜像拉取、节点剩余资源、存储挂载以及题目进程日志。平台重启后会继续检查未完成的启动。
 
@@ -1123,12 +1123,12 @@ url: /deploy/workloads.md
 
 动态附件题加入比赛或发布时，会提前启动生成器。选手初始化题目后，由空闲生成器制作该队附件；繁忙时任务排队等待。
 
-| 设置                             | 用途                                            |
-| ------------------------------ | --------------------------------------------- |
-| `k8s.generator.pool_size`      | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动    |
-| `asynq.concurrency.generator`  | 生成器启停任务并发数，默认 `3`                             |
-| `asynq.concurrency.attachment` | 平台同时处理附件生成任务的上限，默认 `32`                       |
-| `k8s.generator.image`          | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
+| 设置 | 用途 |
+| - | - |
+| `k8s.generator.pool_size` | 每场比赛、每道动态题预建的生成器数量，默认 `2`；设为 `0` 时由管理员手动启动 |
+| `asynq.concurrency.generator` | 生成器启停任务并发数，默认 `3` |
+| `asynq.concurrency.attachment` | 平台同时处理附件生成任务的上限，默认 `32` |
+| `k8s.generator.image` | 附件执行服务镜像，默认使用 `ghcr.io/0rays/cbctf-generator` |
 
 比赛前在「比赛 → 生成器」确认实例已就绪，并根据脚本耗时和参赛队伍数增加实例。全局生成器用于题库测试，不能代替比赛专用生成器。
 
@@ -1492,11 +1492,11 @@ url: /guide/features/playing.md
 
 比赛开始后，已加入队伍且未被封禁的用户可以进入题目页，按分类筛选、查看提示、初始化题目或提交 Flag。
 
-| 题型    | 操作                               |
-| ----- | -------------------------------- |
-| 静态题   | 下载共享附件，在有初始化提示时先初始化，再提交答案        |
-| 动态附件题 | 初始化后等待生成任务完成，再下载该队专属附件           |
-| 容器题   | 初始化后启动实例，等待 Running，再复制页面提供的访问地址 |
+| 题型 | 操作 |
+| - | - |
+| 静态题 | 下载共享附件，在有初始化提示时先初始化，再提交答案 |
+| 动态附件题 | 初始化后等待生成任务完成，再下载该队专属附件 |
+| 容器题 | 初始化后启动实例，等待 Running，再复制页面提供的访问地址 |
 
 同队共享团队 Flag 和实例。多 Flag 题目需要逐个提交，已解部分与全部完成是不同状态；注意提交次数上限与比赛前缀。
 
@@ -1534,16 +1534,16 @@ CBCTF 支持三种题目类型，覆盖从传统静态题到复杂网络靶机�
 
 ## 类型概览
 
-| 特性        |    静态题   |   动态附件题   |   容器题  |
-| --------- | :------: | :-------: | :----: |
-| 类型标识      | `static` | `dynamic` | `pods` |
-| 静态附件      |     ✓    |     —     |    ✓   |
-| 动态附件      |     —    |     ✓     |    —   |
-| 静态 Flag   |     ✓    |     ✓     |    ✓   |
-| 动态 Flag   |    ✓\*   |     ✓     |    ✓   |
-| UUID Flag |    ✓\*   |     ✓     |    ✓   |
-| 容器靶机      |     —    |     —     |    ✓   |
-| 运行题目实例    |     —    |     ✓     |    ✓   |
+| 特性 | 静态题 | 动态附件题 | 容器题 |
+| - | :-: | :-: | :-: |
+| 类型标识 | `static` | `dynamic` | `pods` |
+| 静态附件 | ✓ | — | ✓ |
+| 动态附件 | — | ✓ | — |
+| 静态 Flag | ✓ | ✓ | ✓ |
+| 动态 Flag | ✓\* | ✓ | ✓ |
+| UUID Flag | ✓\* | ✓ | ✓ |
+| 容器靶机 | — | — | ✓ |
+| 运行题目实例 | — | ✓ | ✓ |
 
 ## 静态题（static）
 
@@ -1601,11 +1601,11 @@ CBCTF 支持三种 flag 类型，每道题可配置多个 flag，每个 flag 独
 
 ## Flag 类型
 
-| 类型   | 配置格式                | 生成结果（前缀 `CBCTF`）                              | 特点                  |
-| ---- | ------------------- | --------------------------------------------- | ------------------- |
-| 静态   | `static{content}`   | `CBCTF{content}`                              | 所有队伍相同              |
-| 动态   | `leet{hello_world}` | `CBCTF{h3LLo-W0rLd}`                          | 按字符随机变体，不保证不同队伍绝不碰撞 |
-| UUID | `uuid{}`            | `CBCTF{550e8400-e29b-41d4-a716-446655440000}` | 每队不同，标准 UUID 格式     |
+| 类型 | 配置格式 | 生成结果（前缀 `CBCTF`） | 特点 |
+| - | - | - | - |
+| 静态 | `static{content}` | `CBCTF{content}` | 所有队伍相同 |
+| 动态 | `leet{hello_world}` | `CBCTF{h3LLo-W0rLd}` | 按字符随机变体，不保证不同队伍绝不碰撞 |
+| UUID | `uuid{}` | `CBCTF{550e8400-e29b-41d4-a716-446655440000}` | 每队不同，标准 UUID 格式 |
 
 :::info
 flag 的实际前缀由比赛配置中的 `prefix` 字段决定，而非固定为 `CBCTF`。
@@ -1729,12 +1729,12 @@ services:
 
 ## Flag 的落点
 
-| 绑定方式             | 落点                 | 生效条件                        |
-| ---------------- | ------------------ | --------------------------- |
-| 环境变量             | 节点的容器环境变量          | 只有 `FLAG` 前缀的键会被渲染并注册成 flag |
-| `x-volumes` 文件   | 挂进容器的文件内容          | 容器节点；内容里的模板按片段替换            |
-| `x-cloudinit` 文件 | 写进虚拟机 guest 的文件    | 只有 `x-isvm` 的节点会渲染并注册成 flag |
-| `x-flag`         | 不注入，只申明环境里已有的 flag | 答案就是申明值                     |
+| 绑定方式 | 落点 | 生效条件 |
+| - | - | - |
+| 环境变量 | 节点的容器环境变量 | 只有 `FLAG` 前缀的键会被渲染并注册成 flag |
+| `x-volumes` 文件 | 挂进容器的文件内容 | 容器节点；内容里的模板按片段替换 |
+| `x-cloudinit` 文件 | 写进虚拟机 guest 的文件 | 只有 `x-isvm` 的节点会渲染并注册成 flag |
+| `x-flag` | 不注入，只申明环境里已有的 flag | 答案就是申明值 |
 
 环境变量的值整体被 flag 覆盖，文件内容里的模板是片段替换，前后的普通文本保留。
 
@@ -1772,19 +1772,19 @@ CBCTF 支持三种计分类型，可在比赛中对每个 flag 独立配置。
 
 ## 计分类型概览
 
-| 类型   | 特点                          |
-| ---- | --------------------------- |
-| 静态分数 | 固定分值，不随解题人数变化               |
-| 线性分数 | 每多一人解题，分数线性递减至下限            |
+| 类型 | 特点 |
+| - | - |
+| 静态分数 | 固定分值，不随解题人数变化 |
+| 线性分数 | 每多一人解题，分数线性递减至下限 |
 | 对数分数 | 界面名称为“对数”，实际公式为指数衰减，逐渐接近最低分 |
 
 ## 参数说明
 
-| 参数          | 默认值    | 说明                        |
-| ----------- | ------ | ------------------------- |
-| `score`     | `1000` | 初始分值；下文公式记为 `Score`       |
-| `min_score` | `100`  | 分数下限；下文记为 `MinScore`      |
-| `decay`     | `100`  | 通过界面加入比赛时的初值；下文记为 `Decay` |
+| 参数 | 默认值 | 说明 |
+| - | - | - |
+| `score` | `1000` | 初始分值；下文公式记为 `Score` |
+| `min_score` | `100` | 分数下限；下文记为 `MinScore` |
+| `decay` | `100` | 通过界面加入比赛时的初值；下文记为 `Decay` |
 
 `score_type` 为 `0`（静态）、`1`（线性）、`2`（对数）。`solvers` 指成功解出该 Flag 的**队伍数**，不是队员人数。所有计算结果先限制到最低分，再截断到小数点后两位；即使静态计分也受最低分约束。
 
@@ -1816,13 +1816,13 @@ score = max(Score - Decay × solvers, MinScore)
 
 **示例**（Score=1000, MinScore=100, Decay=20）：
 
-| 解题人数 |      分数 |
-| ---: | ------: |
-|    0 |    1000 |
-|   10 |     800 |
-|   20 |     600 |
-|   40 |     200 |
-|  50+ | 100（下限） |
+| 解题人数 | 分数 |
+| -: | -: |
+| 0 | 1000 |
+| 10 | 800 |
+| 20 | 600 |
+| 40 | 200 |
+| 50+ | 100（下限） |
 
 适用场景：竞争性较强、参赛人数较少的比赛。
 
@@ -1839,13 +1839,13 @@ score = (Score - MinScore) × exp(-5/Decay × solvers) + MinScore
 **示例**（Score=1000, MinScore=100, Decay=50）：
 
 | 解题人数 | 分数（近似） |
-| ---: | -----: |
-|    0 |   1000 |
-|   10 | 431.09 |
-|   25 | 173.87 |
-|   50 | 106.06 |
-|  100 | 100.04 |
-|  200 | 100.00 |
+| -: | -: |
+| 0 | 1000 |
+| 10 | 431.09 |
+| 25 | 173.87 |
+| 50 | 106.06 |
+| 100 | 100.04 |
+| 200 | 100.00 |
 
 前期降分较快，后期趋于平稳。适用场景：大型 CTF 比赛，题目难度分布合理。
 
@@ -1854,10 +1854,10 @@ score = (Score - MinScore) × exp(-5/Decay × solvers) + MinScore
 当比赛的 `blood` 字段启用时，首血、二血、三血额外获得初始分的奖励：
 
 | 名次 | 奖励比例 | 示例（Score=1000） |
-| -- | :--: | -------------: |
-| 首血 |  +5% |          +50 分 |
-| 二血 |  +3% |          +30 分 |
-| 三血 |  +1% |          +10 分 |
+| - | :-: | -: |
+| 首血 | +5% | +50 分 |
+| 二血 | +3% | +30 分 |
+| 三血 | +1% | +10 分 |
 
 奖励基于 `Score`（初始分值），与当前实际得分无关。
 
@@ -1883,10 +1883,10 @@ url: /guide/features/attachment.md
 
 ## 附件类型
 
-| 类型   | 适用题型    | 说明                   |
-| ---- | ------- | -------------------- |
-| 静态附件 | 静态题、容器题 | 上传一次，所有队伍共享          |
-| 动态附件 | 动态附件题   | 每队单独生成，依赖 Kubernetes |
+| 类型 | 适用题型 | 说明 |
+| - | - | - |
+| 静态附件 | 静态题、容器题 | 上传一次，所有队伍共享 |
+| 动态附件 | 动态附件题 | 每队单独生成，依赖 Kubernetes |
 
 ## 工作流程
 
@@ -1999,23 +1999,23 @@ url: /guide/features/container.md
 
 容器题必须用 Compose 顶层的 `x-mode` 显式声明形态，缺失时平台拒绝保存题目：
 
-| `x-mode` | 说明                                                 |
-| -------- | -------------------------------------------------- |
-| `pod`    | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
-| `vpc`    | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP                 |
+| `x-mode` | 说明 |
+| - | - |
+| `pod` | 所有 service 合并进同一个 Pod，共享网络命名空间，容器间用 `127.0.0.1` 通信 |
+| `vpc` | 每个 service 一个 Pod，挂在自定义网段上，需要静态 IP |
 
 `pod` 形态不允许自定义网段，`vpc` 形态要求每个 service 都选网段并填 IP。`vpc` 形态下单个 service 可以再声明 `x-isvm: true` 变成虚拟机。
 
 ## 基础要求
 
-| 要求         | 说明                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| Kubernetes | 动态靶机由 Kubernetes 调度                                                                         |
-| 命名空间       | `k8s.namespace` 必须存在，Helm 部署时为 Release namespace                                            |
-| RBAC       | 应用需要创建/删除 Pod、Service、NetworkPolicy、Job、Multus、Kube-OVN 和 KubeVirt `VirtualMachine` 相关资源的权限 |
-| 镜像拉取       | 集群节点必须能拉取题目镜像、流量捕获镜像和 FRP 镜像                                                                |
-| 存储         | 题目附件、流量文件、动态附件依赖 `/app/data` 数据卷                                                            |
-| 可选网络组件     | VPC 模式需要 Kube-OVN 和 Multus CNI，VM 模式额外需要 KubeVirt                                           |
+| 要求 | 说明 |
+| - | - |
+| Kubernetes | 动态靶机由 Kubernetes 调度 |
+| 命名空间 | `k8s.namespace` 必须存在，Helm 部署时为 Release namespace |
+| RBAC | 应用需要创建/删除 Pod、Service、NetworkPolicy、Job、Multus、Kube-OVN 和 KubeVirt `VirtualMachine` 相关资源的权限 |
+| 镜像拉取 | 集群节点必须能拉取题目镜像、流量捕获镜像和 FRP 镜像 |
+| 存储 | 题目附件、流量文件、动态附件依赖 `/app/data` 数据卷 |
+| 可选网络组件 | VPC 模式需要 Kube-OVN 和 Multus CNI，VM 模式额外需要 KubeVirt |
 
 ## Pod 网络模式
 
@@ -2077,16 +2077,16 @@ Pod。
 
 VM 模式只在 `x-mode: vpc` 形态下可用，写 `x-isvm: true` 的 service 按虚拟机创建，其余 service 仍是普通容器。
 
-| 字段                        | 要求                                   |
-| ------------------------- | ------------------------------------ |
-| `networks`                | 必须选择自定义 VPC 网络，不能只使用默认网络             |
-| `networks.*.ipv4_address` | 必填，且必须在对应网络 `subnet` 范围内             |
-| `networks.*.mac_address`  | VM 模式必填，格式必须是合法且单播的 MAC 地址           |
-| `mem_limit`               | VM 模式必填，会映射到 VM 内存限制                 |
-| `cpus`                    | 可选，会换算为 CPU milli limit              |
-| `x-boot.bootloader`       | 可选，只支持 `bios` 或 `efi`                |
-| `x-boot.secure_boot`      | 可选，仅 `bootloader: efi` 时有意义          |
-| `x-cloudinit`             | 可选，会渲染为 `CloudInitNoCloud` user data |
+| 字段 | 要求 |
+| - | - |
+| `networks` | 必须选择自定义 VPC 网络，不能只使用默认网络 |
+| `networks.*.ipv4_address` | 必填，且必须在对应网络 `subnet` 范围内 |
+| `networks.*.mac_address` | VM 模式必填，格式必须是合法且单播的 MAC 地址 |
+| `mem_limit` | VM 模式必填，会映射到 VM 内存限制 |
+| `cpus` | 可选，会换算为 CPU milli limit |
+| `x-boot.bootloader` | 可选，只支持 `bios` 或 `efi` |
+| `x-boot.secure_boot` | 可选，仅 `bootloader: efi` 时有意义 |
+| `x-cloudinit` | 可选，会渲染为 `CloudInitNoCloud` user data |
 
 最小示例：
 
@@ -2141,11 +2141,11 @@ VM 必须接入至少一个 VPC 网络
 
 ## 端口暴露
 
-| 模式         | 说明                                                              |
-| ---------- | --------------------------------------------------------------- |
-| 默认暴露       | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点                   |
-| FRP 暴露     | 当 `k8s.frp.enabled` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
-| VM service | 不创建 Service、NodePort、FRP 转发或访问端点                                |
+| 模式 | 说明 |
+| - | - |
+| 默认暴露 | 普通 Pod service 创建 Kubernetes Service，并返回可访问端点 |
+| FRP 暴露 | 当 `k8s.frp.enabled` 为 `true` 时，通过 FRPS 服务端和分配端口暴露普通 Pod service |
+| VM service | 不创建 Service、NodePort、FRP 转发或访问端点 |
 
 ## 流量捕获
 
@@ -2175,16 +2175,16 @@ Helm 的层级为 `cbctf.k8s.frp`。FRPS 服务器的配置和防火墙需允许
 
 ## 常见问题
 
-| 问题          | 排查方向                                                                 |
-| ----------- | -------------------------------------------------------------------- |
-| 靶机启动失败      | 查看应用日志、任务日志和对应 Kubernetes Pod/Event                                  |
-| 提示权限不足      | 检查 ServiceAccount、ClusterRole、ClusterRoleBinding 是否存在                |
-| 镜像拉取失败      | 检查镜像名、tag、架构、网络、私有仓库凭据和 `imagePullSecrets`                           |
-| Pod Pending | 检查节点资源、调度约束、PVC、镜像拉取和资源限制                                            |
-| VM 创建失败     | 检查 KubeVirt 是否安装、`virtualmachines` RBAC、节点虚拟化能力和 containerDisk 镜像    |
-| 页面没有访问地址    | 普通 Pod 题检查暴露端口、Service、FRP 配置；VM 题不会由 `ports` 自动生成访问地址               |
-| VPC/VM 模式失败 | 检查 Kube-OVN、Multus、KubeVirt、静态 IP 和 MAC 地址                           |
-| 靶场节点之间不通    | 检查这两个网段是否有一侧声明了 `x-peers`，互通是显式声明的，见[渗透靶场](/guide/features/range.md) |
+| 问题 | 排查方向 |
+| - | - |
+| 靶机启动失败 | 查看应用日志、任务日志和对应 Kubernetes Pod/Event |
+| 提示权限不足 | 检查 ServiceAccount、ClusterRole、ClusterRoleBinding 是否存在 |
+| 镜像拉取失败 | 检查镜像名、tag、架构、网络、私有仓库凭据和 `imagePullSecrets` |
+| Pod Pending | 检查节点资源、调度约束、PVC、镜像拉取和资源限制 |
+| VM 创建失败 | 检查 KubeVirt 是否安装、`virtualmachines` RBAC、节点虚拟化能力和 containerDisk 镜像 |
+| 页面没有访问地址 | 普通 Pod 题检查暴露端口、Service、FRP 配置；VM 题不会由 `ports` 自动生成访问地址 |
+| VPC/VM 模式失败 | 检查 Kube-OVN、Multus、KubeVirt、静态 IP 和 MAC 地址 |
+| 靶场节点之间不通 | 检查这两个网段是否有一侧声明了 `x-peers`，互通是显式声明的，见[渗透靶场](/guide/features/range.md) |
 
 ## 运维建议
 
@@ -2208,21 +2208,21 @@ url: /guide/features/range.md
 
 靶场的调度与普通容器题一致：每队一份实例，按需创建，镜像预热、批量开题、时长与启停都走同一套流程。与普通容器题的区别只有拓扑与入口：
 
-| 维度   |    普通容器题   |        渗透靶场       |
-| ---- | :--------: | :---------------: |
-| 实例数量 |  每队一份，按需创建 |     每队一份，按需创建     |
-| Flag |   写进实例环境   |   写进实例环境，取值按队伍渲染  |
-| 对外入口 | 每个暴露端口一个端点 |     入口容器暴露的端口     |
-| 使用后  |  停止或超时即销毁  |      停止或超时即销毁     |
-| 网络   |  可选 VPC 模式 | 多网段 + 三层互通 + 静态地址 |
+| 维度 | 普通容器题 | 渗透靶场 |
+| - | :-: | :-: |
+| 实例数量 | 每队一份，按需创建 | 每队一份，按需创建 |
+| Flag | 写进实例环境 | 写进实例环境，取值按队伍渲染 |
+| 对外入口 | 每个暴露端口一个端点 | 入口容器暴露的端口 |
+| 使用后 | 停止或超时即销毁 | 停止或超时即销毁 |
+| 网络 | 可选 VPC 模式 | 多网段 + 三层互通 + 静态地址 |
 
 ## 概念
 
-| 概念   | 载体         | 说明               |
-| ---- | ---------- | ---------------- |
-| 靶场题  | 题目的网段互通配置  | 出题人声明的网段互通关系     |
+| 概念 | 载体 | 说明 |
+| - | - | - |
+| 靶场题 | 题目的网段互通配置 | 出题人声明的网段互通关系 |
 | 靶场实例 | 靶机列表中的靶场条目 | 一套跑起来的拓扑，归属于一个队伍 |
-| 玩家入口 | 题目里的一个普通容器 | 暴露端口，选手从它进入拓扑    |
+| 玩家入口 | 题目里的一个普通容器 | 暴露端口，选手从它进入拓扑 |
 
 靶场题没有平台提供的固定跳板。选手怎么进入拓扑由出题人自己决定：写一个普通的入口容器，用普通端口暴露逻辑，平台按普通容器题的规则为它开 NodePort 或 FRP 隧道。入口容器与题目里的其他容器没有区别，镜像、端口、环境变量都由出题人自己写。
 
@@ -2287,11 +2287,11 @@ networks:
 
 `x-peers` 的规则：
 
-| 规则        | 说明                        |
-| --------- | ------------------------- |
-| 对端网段必须已定义 | 引用未定义的网段会被平台拒绝            |
-| 不能指向自己    | 自环没有意义，会被拒绝               |
-| 互通是双向的    | 两侧都写时只算一条，平台的路由与策略按一对网段处理 |
+| 规则 | 说明 |
+| - | - |
+| 对端网段必须已定义 | 引用未定义的网段会被平台拒绝 |
+| 不能指向自己 | 自环没有意义，会被拒绝 |
+| 互通是双向的 | 两侧都写时只算一条，平台的路由与策略按一对网段处理 |
 
 互通是逐跳的：`mgmt` 只连到 `internal` 时，选手从 `mgmt` 到 `dmz` 要经 `internal` 转发；没有声明互通的网段之间一律不通。
 
@@ -2321,11 +2321,11 @@ services:
 
 guest 里的初始状态由 `x-cloudinit` 声明：
 
-| 字段                    | 作用                          |
-| --------------------- | --------------------------- |
-| `users` / `groups`    | guest 里的用户、用户组、sudo 权限与登录口令 |
-| `write_files`         | 写进 guest 的文件，路径、内容、权限与属主    |
-| `ssh_authorized_keys` | guest 用户的公钥                 |
+| 字段 | 作用 |
+| - | - |
+| `users` / `groups` | guest 里的用户、用户组、sudo 权限与登录口令 |
+| `write_files` | 写进 guest 的文件，路径、内容、权限与属主 |
+| `ssh_authorized_keys` | guest 用户的公钥 |
 
 平台按出题人规划的静态地址与路由渲染 cloud-init 的 network-data：网卡按 MAC 匹配，地址与拓扑一致，到互通网段的下一跳是本网段网关。guest 里只有靶场网卡，没有集群默认路由可用，跨网段可达性完全取决于这些静态路由。
 
@@ -2453,12 +2453,12 @@ networks:
 
 靶场题的 Flag 落在实例环境里，注入规则与普通容器题一致：
 
-| 绑定方式             | 落点                           |
-| ---------------- | ---------------------------- |
-| 环境变量             | 节点的容器环境变量                    |
-| `x-volumes` 文件   | 挂进容器的文件内容                    |
-| `x-cloudinit` 文件 | 写进虚拟机 guest 的文件              |
-| `x-flag`         | 只申明环境里已有的 Flag，平台不注入，答案就是申明值 |
+| 绑定方式 | 落点 |
+| - | - |
+| 环境变量 | 节点的容器环境变量 |
+| `x-volumes` 文件 | 挂进容器的文件内容 |
+| `x-cloudinit` 文件 | 写进虚拟机 guest 的文件 |
+| `x-flag` | 只申明环境里已有的 Flag，平台不注入，答案就是申明值 |
 
 取值在队伍创建答案时渲染并写进实例：`static{}` 所有队伍相同，`leet{}` 按队伍变形，`uuid{}` 每队不同。队伍提交的答案与实例环境里看到的文本始终一致。
 
@@ -2487,9 +2487,9 @@ services:
 
 靶场实例的每个网段是一个 Kube-OVN 子网，每个节点在网段里有一个静态地址。跨网段的可达性由两层机制共同决定：
 
-| 机制            | 作用                                   |
-| ------------- | ------------------------------------ |
-| 静态路由          | 节点到互通网段的下一跳是本网段的网关（VPC 逻辑路由器）        |
+| 机制 | 作用 |
+| - | - |
+| 静态路由 | 节点到互通网段的下一跳是本网段的网关（VPC 逻辑路由器） |
 | NetworkPolicy | 闸门在策略层：只有声明互通的网段 CIDR 才会被双向放行，其余一律拒绝 |
 
 平台不给靶场子网设置 ACL，跨网段转发由 VPC 逻辑路由器完成；真正挡住不该互通的方向是平台生成的 NetworkPolicy。删掉 `x-peers` 里的声明后重建实例，节点之间就不再互通。
@@ -2498,8 +2498,8 @@ services:
 
 ## 容量与调参
 
-| 配置                       | 默认值 | 说明                  |
-| ------------------------ | --- | ------------------- |
+| 配置 | 默认值 | 说明 |
+| - | - | - |
 | `k8s.victim.timeout.vpc` | 600 | 实例就绪超时（秒），含 VM 启动时间 |
 
 Helm 对应 `cbctf.k8s.victim.timeout.vpc`。
@@ -2508,15 +2508,15 @@ Helm 对应 `cbctf.k8s.victim.timeout.vpc`。
 
 ## 排查
 
-| 问题            | 排查方向                                                                        |
-| ------------- | --------------------------------------------------------------------------- |
-| 队伍启动后一直排队     | 实例按需创建，节点多或带虚拟机时启动慢，检查就绪超时与节点资源                                             |
-| 入口地址打不开       | 检查入口容器的 Pod 是否就绪；未启用 FRP 时检查 NodePort 是否被节点放行、集群 CNI 是否支持 NodePort 到靶场网段的转发 |
-| 节点之间不通        | 检查两个网段是否有一侧声明了 `x-peers`；互通是显式声明的，不是自动的                                     |
-| 实例启动失败        | 检查应用日志中的地址校验结果，静态地址没被 CNI 采纳时实例不会进入就绪态                                      |
-| Flag 拿不到      | Flag 落在实例环境里，检查节点容器的环境变量、挂载文件与 guest 文件；固定 Flag 核对申明值                       |
-| 虚拟机节点起不来      | 查虚拟机 Pod 的 `guest-console-log` 容器日志，guest 的启动过程都在这里                         |
-| guest 里用户没建出来 | 查 guest 的 `/var/log/cloud-init.log`，确认 `x-cloudinit` 的用户与文件声明格式正确           |
+| 问题 | 排查方向 |
+| - | - |
+| 队伍启动后一直排队 | 实例按需创建，节点多或带虚拟机时启动慢，检查就绪超时与节点资源 |
+| 入口地址打不开 | 检查入口容器的 Pod 是否就绪；未启用 FRP 时检查 NodePort 是否被节点放行、集群 CNI 是否支持 NodePort 到靶场网段的转发 |
+| 节点之间不通 | 检查两个网段是否有一侧声明了 `x-peers`；互通是显式声明的，不是自动的 |
+| 实例启动失败 | 检查应用日志中的地址校验结果，静态地址没被 CNI 采纳时实例不会进入就绪态 |
+| Flag 拿不到 | Flag 落在实例环境里，检查节点容器的环境变量、挂载文件与 guest 文件；固定 Flag 核对申明值 |
+| 虚拟机节点起不来 | 查虚拟机 Pod 的 `guest-console-log` 容器日志，guest 的启动过程都在这里 |
+| guest 里用户没建出来 | 查 guest 的 `/var/log/cloud-init.log`，确认 `x-cloudinit` 的用户与文件声明格式正确 |
 
 
 
@@ -2532,25 +2532,25 @@ url: /guide/features/contest.md
 
 ## 比赛状态
 
-| 状态  | 时间        | 说明                  |
-| --- | --------- | ------------------- |
-| 未开始 | 开始时间之前    | 参赛者可加入队伍，尚不能查看题目    |
+| 状态 | 时间 | 说明 |
+| - | - | - |
+| 未开始 | 开始时间之前 | 参赛者可加入队伍，尚不能查看题目 |
 | 进行中 | 开始时间至结束时间 | 可进入公开比赛查看题目和提交 Flag |
-| 已结束 | 结束时间之后    | 不再接受 Flag 提交        |
+| 已结束 | 结束时间之后 | 不再接受 Flag 提交 |
 
 ## 基本设置
 
-| 设置        | 说明                                    |
-| --------- | ------------------------------------- |
-| 名称与介绍     | 比赛展示内容，介绍支持 Markdown                  |
-| Flag 前缀   | 选手提交的 Flag 前缀，例如 `flag`、`CTF`、`CBCTF` |
-| 队伍人数      | 每队最多可加入的人数                            |
-| 开始与结束时间   | 控制题目开放和 Flag 提交时段                     |
-| 三血奖励      | 为前三支解出 Flag 的队伍提供额外分数                 |
-| 隐藏比赛      | 隐藏后普通选手无法访问，准备完成后再公开                  |
-| 比赛验证码     | 创建队伍时需填写，留空则不校验                       |
-| 靶机上限      | 每队同时运行的靶机数量，至少为 1                     |
-| 规则、奖励、时间线 | 在比赛详情展示的参赛说明                          |
+| 设置 | 说明 |
+| - | - |
+| 名称与介绍 | 比赛展示内容，介绍支持 Markdown |
+| Flag 前缀 | 选手提交的 Flag 前缀，例如 `flag`、`CTF`、`CBCTF` |
+| 队伍人数 | 每队最多可加入的人数 |
+| 开始与结束时间 | 控制题目开放和 Flag 提交时段 |
+| 三血奖励 | 为前三支解出 Flag 的队伍提供额外分数 |
+| 隐藏比赛 | 隐藏后普通选手无法访问，准备完成后再公开 |
+| 比赛验证码 | 创建队伍时需填写，留空则不校验 |
+| 靶机上限 | 每队同时运行的靶机数量，至少为 1 |
+| 规则、奖励、时间线 | 在比赛详情展示的参赛说明 |
 
 ## Flag 前缀
 
@@ -2596,12 +2596,12 @@ uuid{}           →  {prefix}{uuid}
 
 比赛题目可以直接在本场比赛新建，也可以从题库中复制已有题目。复制得到的是一道独立题目，与源题目没有关联。
 
-| 设置    | 说明                 |
-| ----- | ------------------ |
-| 名称与描述 | 比赛中显示的题目内容         |
-| 标签与提示 | 题目标签和解题提示          |
-| 隐藏题目  | 准备完成后取消隐藏          |
-| 提交次数  | 每队尝试次数限制，`0` 表示无限制 |
+| 设置 | 说明 |
+| - | - |
+| 名称与描述 | 比赛中显示的题目内容 |
+| 标签与提示 | 题目标签和解题提示 |
+| 隐藏题目 | 准备完成后取消隐藏 |
+| 提交次数 | 每队尝试次数限制，`0` 表示无限制 |
 
 归属比赛在创建后不能更改，换比赛请复制一份。每个 Flag 的计分方式、初始分值、最低分值和衰减参数也可单独配置。新建或复制来的题目默认隐藏，准备完成后再发布。
 
@@ -2633,27 +2633,27 @@ JWT 签名密钥在首次启动时自动生成随机值并写入数据库，此�
 
 ### OAuth 配置字段
 
-| 字段                  | 说明                       |
-| ------------------- | ------------------------ |
-| `provider`          | 提供商名称                    |
-| `protocol`          | 登录协议，选择 `oauth2` 或 `cas` |
-| `scopes`            | OAuth2 scope 字符串列表       |
-| `auth_url`          | 授权端点                     |
-| `token_url`         | Token 端点                 |
-| `user_info_url`     | 用户信息端点                   |
-| `callback_url`      | 第三方回调地址                  |
-| `client_id`         | 客户端 ID                   |
-| `client_secret`     | 客户端密钥                    |
-| `uri`               | 平台路由标识，对应 `/oauth/{uri}` |
-| `id_claim`          | 用户 ID 提取表达式              |
-| `name_claim`        | 用户名提取表达式                 |
-| `email_claim`       | 邮箱提取表达式                  |
-| `picture_claim`     | 头像提取表达式                  |
-| `description_claim` | 简介提取表达式                  |
-| `groups_claim`      | 用户组字段                    |
-| `admin_group`       | 命中后自动加入 `admin` 用户组的组名   |
-| `default_group`     | 首次登录后自动加入的默认分组           |
-| `on`                | 是否启用该提供商                 |
+| 字段 | 说明 |
+| - | - |
+| `provider` | 提供商名称 |
+| `protocol` | 登录协议，选择 `oauth2` 或 `cas` |
+| `scopes` | OAuth2 scope 字符串列表 |
+| `auth_url` | 授权端点 |
+| `token_url` | Token 端点 |
+| `user_info_url` | 用户信息端点 |
+| `callback_url` | 第三方回调地址 |
+| `client_id` | 客户端 ID |
+| `client_secret` | 客户端密钥 |
+| `uri` | 平台路由标识，对应 `/oauth/{uri}` |
+| `id_claim` | 用户 ID 提取表达式 |
+| `name_claim` | 用户名提取表达式 |
+| `email_claim` | 邮箱提取表达式 |
+| `picture_claim` | 头像提取表达式 |
+| `description_claim` | 简介提取表达式 |
+| `groups_claim` | 用户组字段 |
+| `admin_group` | 命中后自动加入 `admin` 用户组的组名 |
+| `default_group` | 首次登录后自动加入的默认分组 |
+| `on` | 是否启用该提供商 |
 
 ### GitHub 示例
 
@@ -2684,11 +2684,11 @@ GitHub OAuth App 回调地址示例：`https://your.domain.com/oauth/github/call
 
 ## 注册控制
 
-| 配置                            | 说明                            |
-| ----------------------------- | ----------------------------- |
-| `registration.enabled: true`  | 开放公开注册                        |
+| 配置 | 说明 |
+| - | - |
+| `registration.enabled: true` | 开放公开注册 |
 | `registration.enabled: false` | 禁止本地自助注册；已启用的第三方登录仍有自己的用户创建流程 |
-| `registration.default_group`  | 注册用户自动加入的分组 ID                |
+| `registration.default_group` | 注册用户自动加入的分组 ID |
 
 ## 多提供商并存
 
@@ -2712,10 +2712,10 @@ url: /guide/features/cronjobs.md
 
 ## 可配置项
 
-| 配置           | 说明                              |
-| ------------ | ------------------------------- |
-| 运行间隔         | 可按小时、分钟、秒填写，最短为 1 秒；保存后按新间隔重新计时 |
-| 服务器启动时立即执行一次 | 开启后，每次服务器启动时执行一次，之后继续按运行间隔执行    |
+| 配置 | 说明 |
+| - | - |
+| 运行间隔 | 可按小时、分钟、秒填写，最短为 1 秒；保存后按新间隔重新计时 |
+| 服务器启动时立即执行一次 | 开启后，每次服务器启动时执行一次，之后继续按运行间隔执行 |
 
 启动时执行设置在**下一次服务器启动**时生效，包括后台触发的服务重启。保存或重新加载任务配置不会触发这次执行；仅修改此开关也不会重置当前任务的周期计时。关闭开关只取消启动时的额外执行，不会停用周期任务。
 
@@ -2733,23 +2733,23 @@ url: /guide/features/cronjobs.md
 
 以下为新建任务记录时的默认值。管理员保存的启动时执行设置会保留，服务器重启不会用默认值覆盖它。
 
-| 任务名称                   | 用途                                  | 默认间隔  | 启动时执行 |
-| ---------------------- | ----------------------------------- | ----- | ----- |
-| `WarmChallengeImages`  | 预热未结束比赛题目的镜像，复查拉取失败节点               | 15 分钟 | 关闭    |
-| `CloseTimeoutVictims`  | 关闭超时靶机                              | 1 分钟  | 开启    |
-| `CloseUnCtrlVictims`   | 清理失控靶机                              | 10 分钟 | 开启    |
-| `SyncFrpsPortLocks`    | 校准 FRPS 端口占用缓存                      | 10 分钟 | 关闭    |
-| `ClearEmptyTeam`       | 清理没有成员的空队伍                          | 5 分钟  | 开启    |
-| `UpdateFlagScore`      | 重算 Flag 分数与解题人数                     | 5 分钟  | 开启    |
-| `UpdateUserRanking`    | 刷新用户得分与排名                           | 3 小时  | 开启    |
-| `UpdateTeamRanking`    | 刷新队伍得分与排名                           | 5 分钟  | 开启    |
-| `StopUnCtrlGenerator`  | 清理失控附件生成器 Pod                       | 10 分钟 | 开启    |
-| `ClearSubmissionMutex` | 清理解题提交锁缓存                           | 10 分钟 | 关闭    |
-| `CheckCheat`           | 扫描比赛作弊事件                            | 10 分钟 | 开启    |
-| `ClearCheatMutex`      | 清理作弊检测锁缓存                           | 10 分钟 | 关闭    |
-| `ClearJoinTeamMutes`   | 清理队伍加入锁缓存                           | 10 分钟 | 关闭    |
-| `ReindexPostgres`      | 并发重建 PostgreSQL 索引                  | 24 小时 | 关闭    |
-| `DetectImages`         | 检测题库与未结束比赛题目的镜像状态，比较镜像仓库摘要，刷新镜像检测缓存 | 30 分钟 | 关闭    |
+| 任务名称 | 用途 | 默认间隔 | 启动时执行 |
+| - | - | - | - |
+| `WarmChallengeImages` | 预热未结束比赛题目的镜像，复查拉取失败节点 | 15 分钟 | 关闭 |
+| `CloseTimeoutVictims` | 关闭超时靶机 | 1 分钟 | 开启 |
+| `CloseUnCtrlVictims` | 清理失控靶机 | 10 分钟 | 开启 |
+| `SyncFrpsPortLocks` | 校准 FRPS 端口占用缓存 | 10 分钟 | 关闭 |
+| `ClearEmptyTeam` | 清理没有成员的空队伍 | 5 分钟 | 开启 |
+| `UpdateFlagScore` | 重算 Flag 分数与解题人数 | 5 分钟 | 开启 |
+| `UpdateUserRanking` | 刷新用户得分与排名 | 3 小时 | 开启 |
+| `UpdateTeamRanking` | 刷新队伍得分与排名 | 5 分钟 | 开启 |
+| `StopUnCtrlGenerator` | 清理失控附件生成器 Pod | 10 分钟 | 开启 |
+| `ClearSubmissionMutex` | 清理解题提交锁缓存 | 10 分钟 | 关闭 |
+| `CheckCheat` | 扫描比赛作弊事件 | 10 分钟 | 开启 |
+| `ClearCheatMutex` | 清理作弊检测锁缓存 | 10 分钟 | 关闭 |
+| `ClearJoinTeamMutes` | 清理队伍加入锁缓存 | 10 分钟 | 关闭 |
+| `ReindexPostgres` | 并发重建 PostgreSQL 索引 | 24 小时 | 关闭 |
+| `DetectImages` | 检测题库与未结束比赛题目的镜像状态，比较镜像仓库摘要，刷新镜像检测缓存 | 30 分钟 | 关闭 |
 
 系统指标和日志采集自动运行，无需在此页面设置。
 
@@ -2792,15 +2792,15 @@ Helm 初次部署写入 `cbctf.webhook.allowed_targets`；已有数据库通过�
 
 填写名称、目标 URL、方法、超时、重试次数、请求头，选择订阅事件并勾选启用。创建和编辑均支持启用开关。
 
-| 字段             | 含义                                          |
-| -------------- | ------------------------------------------- |
-| `name` / `url` | 名称与目标完整 URL                                 |
-| `method`       | 仅 `POST` 或 `GET`，两者都携带 JSON 请求体             |
-| `headers`      | 请求头对象，默认发送 `Content-Type: application/json` |
-| `timeout`      | **秒**，`0` 使用 HTTP 客户端默认 30 秒                |
-| `retry`        | 失败后的最大重试次数，`0` 不重试                          |
-| `events`       | 事件名称字符串列表；空列表订阅所有事件                         |
-| `on`           | 是否启用                                        |
+| 字段 | 含义 |
+| - | - |
+| `name` / `url` | 名称与目标完整 URL |
+| `method` | 仅 `POST` 或 `GET`，两者都携带 JSON 请求体 |
+| `headers` | 请求头对象，默认发送 `Content-Type: application/json` |
+| `timeout` | **秒**，`0` 使用 HTTP 客户端默认 30 秒 |
+| `retry` | 失败后的最大重试次数，`0` 不重试 |
+| `events` | 事件名称字符串列表；空列表订阅所有事件 |
+| `on` | 是否启用 |
 
 ## 事件名称和负载
 
@@ -2901,49 +2901,49 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 
 **系统后台**
 
-| 页面         | 说明                                   |
-| ---------- | ------------------------------------ |
-| Dashboard  | 查看系统状态                               |
-| Contests   | 创建和管理比赛                              |
-| RBAC       | 管理用户、分组、角色和权限                        |
-| Challenges | 管理题库、附件、Flag、动态附件和容器题测试              |
-| Victims    | 查看和停止运行中的靶机，查看流量                     |
-| Generators | 查看和控制动态附件生成器                         |
-| Images     | 检测节点镜像并预热题目镜像                        |
-| OAuth      | 管理 OAuth2（含手动配置的 OIDC 端点）和 CAS 登录提供商 |
-| SMTP       | 管理邮件发送配置和邮件记录                        |
-| CronJobs   | 查看、更新和立即执行后台定时任务                     |
-| Webhook    | 管理出站 Webhook 和历史记录                   |
-| Branding   | 配置站点名称、Logo、首页文案等品牌信息                |
-| Files      | 查看、下载、删除平台文件                         |
-| Tasks      | 查看后台任务和实时任务状态                        |
-| System     | 更新系统配置，上传 GeoIP 数据库，重启重载配置           |
-| Routes     | 调整各 API 路由的请求频率限制                    |
-| Logs       | 查看平台日志                               |
+| 页面 | 说明 |
+| - | - |
+| Dashboard | 查看系统状态 |
+| Contests | 创建和管理比赛 |
+| RBAC | 管理用户、分组、角色和权限 |
+| Challenges | 管理题库、附件、Flag、动态附件和容器题测试 |
+| Victims | 查看和停止运行中的靶机，查看流量 |
+| Generators | 查看和控制动态附件生成器 |
+| Images | 检测节点镜像并预热题目镜像 |
+| OAuth | 管理 OAuth2（含手动配置的 OIDC 端点）和 CAS 登录提供商 |
+| SMTP | 管理邮件发送配置和邮件记录 |
+| CronJobs | 查看、更新和立即执行后台定时任务 |
+| Webhook | 管理出站 Webhook 和历史记录 |
+| Branding | 配置站点名称、Logo、首页文案等品牌信息 |
+| Files | 查看、下载、删除平台文件 |
+| Tasks | 查看后台任务和实时任务状态 |
+| System | 更新系统配置，上传 GeoIP 数据库，重启重载配置 |
+| Routes | 调整各 API 路由的请求频率限制 |
+| Logs | 查看平台日志 |
 
 **比赛管理**
 
-| 页面          | 说明                         |
-| ----------- | -------------------------- |
-| Settings    | 比赛基础信息、时间、规则、奖项等           |
-| Notices     | 比赛公告                       |
-| Challenges  | 比赛题目和比赛内 Flag              |
-| Leaderboard | 排行榜和排名时间线                  |
-| Teams       | 队伍、成员、提交、Flag、Writeup、靶机历史 |
-| Images      | 检测比赛题目镜像并预热                |
-| Victims     | 比赛内靶机预热、查看和停止              |
-| Generators  | 比赛内动态附件生成器管理               |
-| Cheats      | 作弊检测记录                     |
+| 页面 | 说明 |
+| - | - |
+| Settings | 比赛基础信息、时间、规则、奖项等 |
+| Notices | 比赛公告 |
+| Challenges | 比赛题目和比赛内 Flag |
+| Leaderboard | 排行榜和排名时间线 |
+| Teams | 队伍、成员、提交、Flag、Writeup、靶机历史 |
+| Images | 检测比赛题目镜像并预热 |
+| Victims | 比赛内靶机预热、查看和停止 |
+| Generators | 比赛内动态附件生成器管理 |
+| Cheats | 作弊检测记录 |
 
 ## 角色和权限
 
 系统初始化默认角色：
 
-| 角色          | 说明                                  |
-| ----------- | ----------------------------------- |
-| `admin`     | 系统管理员，拥有全部权限                        |
-| `organizer` | 赛事主办方，拥有比赛、题目、队伍、公告、作弊、比赛内靶机等管理权限   |
-| `user`      | 普通选手，拥有参赛、队伍、题目、提交、靶机控制和 Writeup 权限 |
+| 角色 | 说明 |
+| - | - |
+| `admin` | 系统管理员，拥有全部权限 |
+| `organizer` | 赛事主办方，拥有比赛、题目、队伍、公告、作弊、比赛内靶机等管理权限 |
+| `user` | 普通选手，拥有参赛、队伍、题目、提交、靶机控制和 Writeup 权限 |
 
 :::tip
 后台导航按用户权限显示。授权后如果页面仍不可见，请重新登录，并在 RBAC 页面核对用户所属分组及角色权限。
@@ -2972,11 +2972,11 @@ url: /admin/rbac.md
 
 ## 内置角色与分组
 
-| 名称          | 默认用途                                    |
-| ----------- | --------------------------------------- |
-| `admin`     | 全部平台管理和选手权限                             |
+| 名称 | 默认用途 |
+| - | - |
+| `admin` | 全部平台管理和选手权限 |
 | `organizer` | 赛事、题目、队伍、公告、作弊以及比赛内镜像/靶机/生成器管理，同时具备选手权限 |
-| `user`      | 个人设置、参赛、队伍、题目、提交、靶机和题解权限                |
+| `user` | 个人设置、参赛、队伍、题目、提交、靶机和题解权限 |
 
 平台提供与内置角色同名的默认分组。内置角色的权限会在启动时补齐；如需精细控制授权，请创建自定义角色和分组。
 
@@ -2996,20 +2996,20 @@ url: /admin/rbac.md
 
 以下 `*` 只是说明一组权限，不是可提交的通配符：
 
-| 场景        | 主要权限                                                                                                                                                                                                        |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 个人信息与邮箱验证 | `self:read`、`self:update`、`self:activate`                                                                                                                                                                   |
-| 参赛        | `user:contest:*`、`user:team:*`、`user:notice:list`、`user:rank:read`                                                                                                                                          |
-| 解题与题解     | `user:challenge:*`、`user:victim:control`、`user:writeup:*`                                                                                                                                                   |
-| 题目与测试     | `admin:challenge:*`、`admin:challenge:flag:*`                                                                                                                                                                |
-| 比赛        | `admin:contest:*`                                                                                                                                                                                           |
-| 队伍与题解     | `admin:team:*`、`admin:team_writeup:list/read`、`admin:contest_writeup:export`                                                                                                                                |
-| 全局资源      | `admin:image:pull`、`admin:image:detect`、`admin:image:log`、`admin:runlog:read`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read`                                                         |
-| 比赛资源      | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_image:log`、`admin:contest_runlog:read`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
-| SMTP      | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test`                                                                                                                                                                   |
-| 定时任务      | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run`                                                                                                                                             |
-| 系统配置      | `admin:system:read/update/restart`                                                                                                                                                                          |
-| 路由频率限制    | `admin:route:ratelimit:read/update`                                                                                                                                                                         |
+| 场景 | 主要权限 |
+| - | - |
+| 个人信息与邮箱验证 | `self:read`、`self:update`、`self:activate` |
+| 参赛 | `user:contest:*`、`user:team:*`、`user:notice:list`、`user:rank:read` |
+| 解题与题解 | `user:challenge:*`、`user:victim:control`、`user:writeup:*` |
+| 题目与测试 | `admin:challenge:*`、`admin:challenge:flag:*` |
+| 比赛 | `admin:contest:*` |
+| 队伍与题解 | `admin:team:*`、`admin:team_writeup:list/read`、`admin:contest_writeup:export` |
+| 全局资源 | `admin:image:pull`、`admin:image:detect`、`admin:image:log`、`admin:runlog:read`、`admin:victim:control`、`admin:generator:control`、`admin:traffic:read` |
+| 比赛资源 | `admin:contest_image:pull`、`admin:contest_image:detect`、`admin:contest_image:log`、`admin:contest_runlog:read`、`admin:contest_victim:control`、`admin:contest_generator:control`、`admin:contest_traffic:read` |
+| SMTP | `admin:smtp:*`，其中发测试邮件为 `admin:smtp:test` |
+| 定时任务 | `admin:cronjob:list`、`admin:cronjob:update`、`admin:cronjob:run` |
+| 系统配置 | `admin:system:read/update/restart` |
+| 路由频率限制 | `admin:route:ratelimit:read/update` |
 
 完整权限名称和用途可在后台「权限」页查看。登录用户需保留 `self:read`，用于读取个人信息和正常使用平台。
 
@@ -3044,14 +3044,14 @@ url: /admin/users.md
 
 ## 用户状态
 
-| 信息    | 含义               |
-| ----- | ---------------- |
-| 用户名   | 本地登录使用的账号        |
-| 邮箱    | 接收验证、密码找回及通知邮件   |
-| 已验证   | 邮箱验证状态，参赛前需完成验证  |
-| 隐藏    | 隐藏展示，账号仍可按原有权限操作 |
-| 封禁    | 限制账号使用           |
-| 头像与简介 | 用户展示信息           |
+| 信息 | 含义 |
+| - | - |
+| 用户名 | 本地登录使用的账号 |
+| 邮箱 | 接收验证、密码找回及通知邮件 |
+| 已验证 | 邮箱验证状态，参赛前需完成验证 |
+| 隐藏 | 隐藏展示，账号仍可按原有权限操作 |
+| 封禁 | 限制账号使用 |
+| 头像与简介 | 用户展示信息 |
 
 修改邮箱会清除已验证状态；若管理员需重新确认新邮箱，可在邮箱保存后再设置已验证。
 
@@ -3104,10 +3104,10 @@ url: /admin/challenges.md
 
 ## 附件
 
-| 题型        | 上传内容与下载行为                                                                    |
-| --------- | ---------------------------------------------------------------------------- |
-| 静态题 / 容器题 | 所有队伍共享一个附件，下载时使用上传文件名                                                        |
-| 动态附件题     | 可选上传 ZIP 源文件，保存为 `generator.zip`，由生成器运行时解压到 `/root`；每队下载按 Flag 和源文件版本生成的 ZIP |
+| 题型 | 上传内容与下载行为 |
+| - | - |
+| 静态题 / 容器题 | 所有队伍共享一个附件，下载时使用上传文件名 |
+| 动态附件题 | 可选上传 ZIP 源文件，保存为 `generator.zip`，由生成器运行时解压到 `/root`；每队下载按 Flag 和源文件版本生成的 ZIP |
 
 静态附件可按题目需要选择文件格式，动态生成器源文件需打包为有效 ZIP。上传大小由「系统管理」中的题目附件限制控制（`gin.upload.challenge_mib`）。上传完成即保存，取消编辑不会撤销附件上传。
 
@@ -3128,12 +3128,12 @@ url: /admin/challenges.md
 
 在「比赛 → 题目」页可以直接新建题目，或从题库中复制已有题目。复制来的题目默认隐藏，先检查 Flag 和分数，再取消隐藏。可调整：
 
-| 设置    | 说明                    |
-| ----- | --------------------- |
+| 设置 | 说明 |
+| - | - |
 | 名称与描述 | 比赛内展示内容，描述支持 Markdown |
-| 标签与提示 | 题目分类标签及解题提示           |
-| 隐藏题目  | 准备完成后取消隐藏             |
-| 提交次数  | 每队提交次数上限，`0` 不限制      |
+| 标签与提示 | 题目分类标签及解题提示 |
+| 隐藏题目 | 准备完成后取消隐藏 |
+| 提交次数 | 每队提交次数上限，`0` 不限制 |
 
 归属比赛创建后不可更改；需要把题目放到其他比赛时，从题库复制一份。
 
@@ -3219,11 +3219,11 @@ url: /admin/contests.md
 
 这三种操作的作用不同：
 
-| 页面  | 实际行为                                               |
-| --- | -------------------------------------------------- |
-| 镜像  | 选择镜像与拉取策略，向可调度节点提交预拉取 Job                          |
-| 生成器 | 为所选动态附件题启动比赛专用生成器；平台也会按池容量自动预建                     |
-| 靶机  | 选择容器题、队伍比例（1–100%）和持续秒数，为随机选择的已有队伍初始化 Flag 并提交启动任务 |
+| 页面 | 实际行为 |
+| - | - |
+| 镜像 | 选择镜像与拉取策略，向可调度节点提交预拉取 Job |
+| 生成器 | 为所选动态附件题启动比赛专用生成器；平台也会按池容量自动预建 |
+| 靶机 | 选择容器题、队伍比例（1–100%）和持续秒数，为随机选择的已有队伍初始化 Flag 并提交启动任务 |
 
 批量启动按所选题目和队伍比例随机抽取已有队伍，已解题或已有实例的项目可能跳过。提交后查看运行状态，等待实例就绪再访问。部分失败时提示消息给出失败数量，具体原因可在任务日志查看；再次启动会重新随机选择队伍。
 
@@ -3275,11 +3275,11 @@ CBCTF 内置多维度自动作弊检测，管理员可查看、确认或驳回�
 
 每条记录都保存一份与检测类型对应的证据链，记录详情页按类型展开：
 
-| 检测类型             | 证据内容                                                                            |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `same_web_ip`    | 共用该 IP 的账号及其所属队伍、请求明细（方法、路径、状态码、耗时、User-Agent）、从该 IP 发起的 flag 提交及其题目、请求总量与观测时间窗 |
-| `same_victim_ip` | 命中各队靶机的访问明细（时间、队伍、靶机、抓包来源）、涉及的靶机与题目、访问总量与观测时间窗                                  |
-| `wrong_flag`     | flag 的合法持有队伍及其解题时间、冒用者的提交记录（时间、队伍、账号、IP）、涉及的题目                                  |
+| 检测类型 | 证据内容 |
+| - | - |
+| `same_web_ip` | 共用该 IP 的账号及其所属队伍、请求明细（方法、路径、状态码、耗时、User-Agent）、从该 IP 发起的 flag 提交及其题目、请求总量与观测时间窗 |
+| `same_victim_ip` | 命中各队靶机的访问明细（时间、队伍、靶机、抓包来源）、涉及的靶机与题目、访问总量与观测时间窗 |
+| `wrong_flag` | flag 的合法持有队伍及其解题时间、冒用者的提交记录（时间、队伍、账号、IP）、涉及的题目 |
 
 证据链还给出统一的度量：参与角色数量、观测事件总数、首末出现时间、时间跨度，以及不同角色相邻事件之间的最小与最大间隔。间隔越小，说明共用行为越紧密。
 
@@ -3293,11 +3293,11 @@ CBCTF 内置多维度自动作弊检测，管理员可查看、确认或驳回�
 
 ## 作弊状态
 
-| 状态           | 说明           |
-| ------------ | ------------ |
+| 状态 | 说明 |
+| - | - |
 | `suspicious` | 系统自动检测，待人工确认 |
-| `cheater`    | 确认为作弊        |
-| `pass`       | 确认为误报        |
+| `cheater` | 确认为作弊 |
+| `pass` | 确认为误报 |
 
 ## 管理员处理流程
 
@@ -3338,11 +3338,11 @@ cheat:
 
 以下场景可能导致误报，管理员应结合实际情况判断：
 
-| 场景           | 可能误报的类型                        |
-| ------------ | ------------------------------ |
+| 场景 | 可能误报的类型 |
+| - | - |
 | 大学/公司内网（NAT） | `same_web_ip`、`same_victim_ip` |
-| 商业 VPN 服务    | `same_web_ip`                  |
-| 比赛现场同一 WiFi  | `same_web_ip`                  |
+| 商业 VPN 服务 | `same_web_ip` |
+| 比赛现场同一 WiFi | `same_web_ip` |
 
 :::tip
 建议将竞赛现场的出口 IP 加入排除列表；Helm 初始配置对应 `cbctf.cheat.ip.exclude`，已有数据库不会因升级 values 自动覆盖。
@@ -3389,13 +3389,13 @@ url: /admin/traffic.md
 
 ## 内容与 flag
 
-| 标签页  | 查看内容                         |
-| ---- | ---------------------------- |
+| 标签页 | 查看内容 |
+| - | - |
 | Flag | 发现的值、编码方式、是否匹配已知 Flag，以及对应流量 |
-| HTTP | 请求方法、域名、路径、响应状态和内容类型         |
-| DNS  | 查询域名、记录类型及请求或响应              |
-| 会话   | 通信双方、流量、报文数和连接状态信息           |
-| 攻击线索 | 命中的特征、摘要及对应证据                |
+| HTTP | 请求方法、域名、路径、响应状态和内容类型 |
+| DNS | 查询域名、记录类型及请求或响应 |
+| 会话 | 通信双方、流量、报文数和连接状态信息 |
+| 攻击线索 | 命中的特征、摘要及对应证据 |
 
 平台会尝试识别明文以及常见编码、压缩内容中的 Flag。「与已知 flag 精确匹配」表示内容与该队伍的 Flag 或题库静态 Flag 一致；「候选 flag」还需人工确认。是否成功解题，以提交记录为准。
 
@@ -3435,13 +3435,13 @@ url: /admin/smtp.md
 
 ## 账号设置
 
-| 设置  | 说明                                           |
-| --- | -------------------------------------------- |
-| 邮箱  | 发件邮箱，同时用作 SMTP 登录账号，例如 `noreply@example.com` |
-| 服务器 | SMTP 服务器主机名，例如 `smtp.example.com`            |
-| 端口  | 通常为 465 或 587，按服务商要求填写                       |
-| 密码  | 邮箱密码或服务商提供的应用授权码；编辑时留空保留原密码                  |
-| 启用  | 允许此账号参与平台自动发信                                |
+| 设置 | 说明 |
+| - | - |
+| 邮箱 | 发件邮箱，同时用作 SMTP 登录账号，例如 `noreply@example.com` |
+| 服务器 | SMTP 服务器主机名，例如 `smtp.example.com` |
+| 端口 | 通常为 465 或 587，按服务商要求填写 |
+| 密码 | 邮箱密码或服务商提供的应用授权码；编辑时留空保留原密码 |
+| 启用 | 允许此账号参与平台自动发信 |
 
 ## 验证与密码找回
 
@@ -3478,14 +3478,14 @@ url: /admin/routes.md
 
 列表列出平台服务的每一条 API 路由：
 
-| 列    | 说明                   |
-| ---- | -------------------- |
-| 方法   | 路由的 HTTP 方法          |
-| 路径   | 路由的路径，路径参数以 `:名称` 表示 |
-| 限制   | 时间窗内允许的请求数，`0` 表示不限流 |
-| 时间窗  | 计数窗口的长度              |
-| 计数维度 | 按客户端 IP 计数，或自动选择     |
-| 来源   | 内置默认，或管理员自定义         |
+| 列 | 说明 |
+| - | - |
+| 方法 | 路由的 HTTP 方法 |
+| 路径 | 路由的路径，路径参数以 `:名称` 表示 |
+| 限制 | 时间窗内允许的请求数，`0` 表示不限流 |
+| 时间窗 | 计数窗口的长度 |
+| 计数维度 | 按客户端 IP 计数，或自动选择 |
+| 来源 | 内置默认，或管理员自定义 |
 
 「来源」为「默认」时，平台使用代码中声明的限流规则；为「自定义」时，管理员修改过的规则覆盖默认规则。
 
@@ -3505,19 +3505,19 @@ url: /admin/routes.md
 
 路由管理的接口位于 `/admin/route/ratelimits`：
 
-| 方法       | 路径                               | 说明          |
-| -------- | -------------------------------- | ----------- |
-| `GET`    | `/admin/route/ratelimits`        | 查看全局与各路由的限流 |
-| `PUT`    | `/admin/route/ratelimits`        | 修改一条路由的限流   |
-| `DELETE` | `/admin/route/ratelimits`        | 恢复一条路由的默认限流 |
-| `PUT`    | `/admin/route/ratelimits/global` | 修改全局限流      |
-| `DELETE` | `/admin/route/ratelimits/global` | 恢复全局默认限流    |
+| 方法 | 路径 | 说明 |
+| - | - | - |
+| `GET` | `/admin/route/ratelimits` | 查看全局与各路由的限流 |
+| `PUT` | `/admin/route/ratelimits` | 修改一条路由的限流 |
+| `DELETE` | `/admin/route/ratelimits` | 恢复一条路由的默认限流 |
+| `PUT` | `/admin/route/ratelimits/global` | 修改全局限流 |
+| `DELETE` | `/admin/route/ratelimits/global` | 恢复全局默认限流 |
 
 ## 权限
 
-| 权限                             | 说明          |
-| ------------------------------ | ----------- |
-| `admin:route:ratelimit:read`   | 查看路由频率限制    |
+| 权限 | 说明 |
+| - | - |
+| `admin:route:ratelimit:read` | 查看路由频率限制 |
 | `admin:route:ratelimit:update` | 修改和重置路由频率限制 |
 
 
@@ -3566,87 +3566,87 @@ gin:
 
 #### 服务状态
 
-| 指标                                                                                                                                     | 说明                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `cbctf_build_info{version,commit,go_version}`                                                                                          | 构建版本信息，`version`/`commit` 由镜像构建时注入                               |
-| `cbctf_uptime_seconds`                                                                                                                 | 进程运行时长                                                           |
-| `cbctf_dependency_ready{dependency}`                                                                                                   | 依赖就绪状态，`dependency` 取 `postgres`、`valkey`、`kubernetes`，值为 1 表示可用 |
-| `cbctf_ctf_collection_success{section}`、`postgres_collection_success`、`cbctf_redis_collection_success`、`cbctf_task_collection_success` | 各采集器最近一次采集是否成功，值为 0 时对应面板数据已过期                                   |
+| 指标 | 说明 |
+| - | - |
+| `cbctf_build_info{version,commit,go_version}` | 构建版本信息，`version`/`commit` 由镜像构建时注入 |
+| `cbctf_uptime_seconds` | 进程运行时长 |
+| `cbctf_dependency_ready{dependency}` | 依赖就绪状态，`dependency` 取 `postgres`、`valkey`、`kubernetes`，值为 1 表示可用 |
+| `cbctf_ctf_collection_success{section}`、`postgres_collection_success`、`cbctf_redis_collection_success`、`cbctf_task_collection_success` | 各采集器最近一次采集是否成功，值为 0 时对应面板数据已过期 |
 
 #### HTTP 请求
 
-| 指标                                                              | 说明                                                                                                                   |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `cbctf_http_requests_total{method,path,code,status_class}`      | 请求计数。`code` 是平台业务响应码（业务码与 HTTP 语义对齐），但响应行始终是 HTTP 200，不能当作 HTTP 状态码使用；`status_class` 是由 `code` 派生的 `2xx`/`4xx`/`5xx` |
-| `cbctf_http_request_duration_seconds{method,path,status_class}` | 请求处理耗时分布                                                                                                             |
-| `cbctf_http_response_size_bytes{method,path,status_class}`      | 响应体大小分布                                                                                                              |
-| `cbctf_http_request_size_bytes{method,path}`                    | 请求体大小分布                                                                                                              |
-| `cbctf_http_in_flight_requests`                                 | 当前正在处理的请求数                                                                                                           |
-| `cbctf_http_panics_total{path}`                                 | 平台捕获的 panic 次数，任何增长都需要排查                                                                                             |
+| 指标 | 说明 |
+| - | - |
+| `cbctf_http_requests_total{method,path,code,status_class}` | 请求计数。`code` 是平台业务响应码（业务码与 HTTP 语义对齐），但响应行始终是 HTTP 200，不能当作 HTTP 状态码使用；`status_class` 是由 `code` 派生的 `2xx`/`4xx`/`5xx` |
+| `cbctf_http_request_duration_seconds{method,path,status_class}` | 请求处理耗时分布 |
+| `cbctf_http_response_size_bytes{method,path,status_class}` | 响应体大小分布 |
+| `cbctf_http_request_size_bytes{method,path}` | 请求体大小分布 |
+| `cbctf_http_in_flight_requests` | 当前正在处理的请求数 |
+| `cbctf_http_panics_total{path}` | 平台捕获的 panic 次数，任何增长都需要排查 |
 
 #### CTF 业务
 
-| 指标                                                                         | 说明                                            |
-| -------------------------------------------------------------------------- | --------------------------------------------- |
-| `cbctf_flag_submissions_total{contest_id,challenge_type,status}`           | Flag 提交计数                                     |
-| `cbctf_flag_solve_duration_seconds{contest_id,challenge_type}`             | 从比赛开始到解出该题的耗时，反映赛题难度                          |
-| `cbctf_blood_total{contest_id,blood_order}`                                | 一血/二血/三血事件计数                                  |
-| `cbctf_contest_teams{contest_id}`、`cbctf_contest_participants{contest_id}` | 各比赛的战队数与参赛人数                                  |
-| `cbctf_contests{status}`                                                   | 按状态（`coming`/`running`/`paused`/`over`）统计比赛数量 |
-| `cbctf_challenges{contest_id,challenge_type}`                              | 各比赛的题目数量                                      |
-| `cbctf_victims{status}`、`cbctf_victims_active`                             | 靶机容器状态分布与活跃数量                                 |
-| `cbctf_generators{status}`                                                 | 生成器池状态分布                                      |
-| `cbctf_cheat_detections_total{contest_id,reason_type}`                     | 作弊检测事件计数                                      |
-| `cbctf_cheat_reviews_total{contest_id,action}`                             | 管理员复核作弊线索的动作计数                                |
-| `cbctf_cheats_pending`                                                     | 待复核的作弊线索数量                                    |
+| 指标 | 说明 |
+| - | - |
+| `cbctf_flag_submissions_total{contest_id,challenge_type,status}` | Flag 提交计数 |
+| `cbctf_flag_solve_duration_seconds{contest_id,challenge_type}` | 从比赛开始到解出该题的耗时，反映赛题难度 |
+| `cbctf_blood_total{contest_id,blood_order}` | 一血/二血/三血事件计数 |
+| `cbctf_contest_teams{contest_id}`、`cbctf_contest_participants{contest_id}` | 各比赛的战队数与参赛人数 |
+| `cbctf_contests{status}` | 按状态（`coming`/`running`/`paused`/`over`）统计比赛数量 |
+| `cbctf_challenges{contest_id,challenge_type}` | 各比赛的题目数量 |
+| `cbctf_victims{status}`、`cbctf_victims_active` | 靶机容器状态分布与活跃数量 |
+| `cbctf_generators{status}` | 生成器池状态分布 |
+| `cbctf_cheat_detections_total{contest_id,reason_type}` | 作弊检测事件计数 |
+| `cbctf_cheat_reviews_total{contest_id,action}` | 管理员复核作弊线索的动作计数 |
+| `cbctf_cheats_pending` | 待复核的作弊线索数量 |
 
 #### 靶机生命周期与 Kubernetes
 
-| 指标                                                | 说明                                                  |
-| ------------------------------------------------- | --------------------------------------------------- |
-| `cbctf_victim_transitions_total{action,result}`   | 靶机状态跃迁计数，`action` 取 `start`/`stop`/`expire`/`ready` |
-| `cbctf_victim_lifecycle_duration_seconds{result}` | 从创建到容器就绪的耗时，即调度与镜像拉取的真实延迟                           |
-| `cbctf_victim_readiness_failures_total{reason}`   | 靶机始终未能就绪的数量与原因                                      |
-| `cbctf_k8s_operation_errors_total{operation}`     | 失败的 Kubernetes 操作计数                                 |
+| 指标 | 说明 |
+| - | - |
+| `cbctf_victim_transitions_total{action,result}` | 靶机状态跃迁计数，`action` 取 `start`/`stop`/`expire`/`ready` |
+| `cbctf_victim_lifecycle_duration_seconds{result}` | 从创建到容器就绪的耗时，即调度与镜像拉取的真实延迟 |
+| `cbctf_victim_readiness_failures_total{reason}` | 靶机始终未能就绪的数量与原因 |
+| `cbctf_k8s_operation_errors_total{operation}` | 失败的 Kubernetes 操作计数 |
 
 #### 用户、文件、邮件与安全
 
-| 指标                                                                                                               | 说明              |
-| ---------------------------------------------------------------------------------------------------------------- | --------------- |
-| `cbctf_user_registrations_total{oauth_provider}`                                                                 | 注册计数            |
-| `cbctf_user_logins_total{oauth_provider,status}`                                                                 | 登录尝试计数          |
-| `cbctf_password_resets_total{status}`                                                                            | 密码重置计数          |
-| `cbctf_file_uploads_total{file_type}`、`cbctf_file_upload_size_bytes{file_type}`                                  | 文件上传计数与大小分布     |
-| `cbctf_email_sent_total{email_kind,status}`                                                                      | 邮件发送计数          |
+| 指标 | 说明 |
+| - | - |
+| `cbctf_user_registrations_total{oauth_provider}` | 注册计数 |
+| `cbctf_user_logins_total{oauth_provider,status}` | 登录尝试计数 |
+| `cbctf_password_resets_total{status}` | 密码重置计数 |
+| `cbctf_file_uploads_total{file_type}`、`cbctf_file_upload_size_bytes{file_type}` | 文件上传计数与大小分布 |
+| `cbctf_email_sent_total{email_kind,status}` | 邮件发送计数 |
 | `cbctf_webhook_deliveries_total{event_type,status}`、`cbctf_webhook_delivery_duration_seconds{event_type,status}` | Webhook 投递计数与耗时 |
-| `cbctf_rate_limit_hits_total{endpoint}`                                                                          | 限流命中计数          |
+| `cbctf_rate_limit_hits_total{endpoint}` | 限流命中计数 |
 
 #### 定时任务与异步任务
 
-| 指标                                                                                           | 说明                        |
-| -------------------------------------------------------------------------------------------- | ------------------------- |
-| `cbctf_cron_job_runs_total{job_name,status}`、`cbctf_cron_job_duration_seconds{job_name}`     | 定时任务运行计数与耗时               |
-| `cbctf_task_enqueued_total{task_type,status}`、`cbctf_task_processed_total{task_type,status}` | 异步任务入队与处理计数               |
-| `cbctf_task_processing_duration_seconds{task_type,status}`                                   | 异步任务处理耗时                  |
-| `cbctf_task_retries_total{task_type}`                                                        | 异步任务重试计数                  |
-| `cbctf_task_queue_depth{queue,state}`                                                        | 队列瞬时深度，按任务状态拆分            |
-| `cbctf_task_queue_latency_seconds{queue}`                                                    | 队列中最老待处理任务的等待时间，积压告警的主要依据 |
-| `cbctf_task_queue_memory_bytes{queue}`                                                       | 队列占用的内存                   |
+| 指标 | 说明 |
+| - | - |
+| `cbctf_cron_job_runs_total{job_name,status}`、`cbctf_cron_job_duration_seconds{job_name}` | 定时任务运行计数与耗时 |
+| `cbctf_task_enqueued_total{task_type,status}`、`cbctf_task_processed_total{task_type,status}` | 异步任务入队与处理计数 |
+| `cbctf_task_processing_duration_seconds{task_type,status}` | 异步任务处理耗时 |
+| `cbctf_task_retries_total{task_type}` | 异步任务重试计数 |
+| `cbctf_task_queue_depth{queue,state}` | 队列瞬时深度，按任务状态拆分 |
+| `cbctf_task_queue_latency_seconds{queue}` | 队列中最老待处理任务的等待时间，积压告警的主要依据 |
+| `cbctf_task_queue_memory_bytes{queue}` | 队列占用的内存 |
 
 #### 依赖组件
 
-| 指标                                                                                          | 说明                                              |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `gorm_dbstats_*`                                                                            | 数据库连接池的连接数、等待次数与等待耗时                            |
-| `cbctf_redis_pool_*`                                                                        | Valkey/Redis 连接池连接数、空闲数、待处理请求、命中与未命中、等待时长       |
-| `cbctf_redis_command_duration_seconds{command}`、`cbctf_redis_command_errors_total{command}` | Redis 命令耗时与错误计数                                 |
-| `postgres_stat_database_*`                                                                  | 事务提交/回滚、死锁与冲突、块命中/读取及块读取耗时、临时文件数与写入量等库级统计       |
-| `postgres_bgwriter_*`                                                                       | Checkpoint 次数与读写耗时，checkpoint、后台写入器与后端直接写出的缓冲区数 |
-| `postgres_server_info{version}`                                                             | PostgreSQL 版本信息                                 |
-| `postgres_stat_activity_backends{datname,state}`                                            | 各数据库的连接状态分布                                     |
-| `postgres_n_live_tup`、`postgres_n_dead_tup`、`postgres_n_mod_since_last_analyze`             | 表的存活行、死元组与未 analyze 的变更量                        |
-| `postgres_*_scan_total`、`postgres_*_blks_*_total`                                           | 表的扫描次数与块命中/读取计数                                 |
-| `postgres_last_*_timestamp_seconds`                                                         | 表最近一次 vacuum / analyze 时间                       |
+| 指标 | 说明 |
+| - | - |
+| `gorm_dbstats_*` | 数据库连接池的连接数、等待次数与等待耗时 |
+| `cbctf_redis_pool_*` | Valkey/Redis 连接池连接数、空闲数、待处理请求、命中与未命中、等待时长 |
+| `cbctf_redis_command_duration_seconds{command}`、`cbctf_redis_command_errors_total{command}` | Redis 命令耗时与错误计数 |
+| `postgres_stat_database_*` | 事务提交/回滚、死锁与冲突、块命中/读取及块读取耗时、临时文件数与写入量等库级统计 |
+| `postgres_bgwriter_*` | Checkpoint 次数与读写耗时，checkpoint、后台写入器与后端直接写出的缓冲区数 |
+| `postgres_server_info{version}` | PostgreSQL 版本信息 |
+| `postgres_stat_activity_backends{datname,state}` | 各数据库的连接状态分布 |
+| `postgres_n_live_tup`、`postgres_n_dead_tup`、`postgres_n_mod_since_last_analyze` | 表的存活行、死元组与未 analyze 的变更量 |
+| `postgres_*_scan_total`、`postgres_*_blks_*_total` | 表的扫描次数与块命中/读取计数 |
+| `postgres_last_*_timestamp_seconds` | 表最近一次 vacuum / analyze 时间 |
 
 PostgreSQL 17 起的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 和 `pg_stat_io`，指标名与语义不变。
 
