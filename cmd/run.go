@@ -90,6 +90,7 @@ func stop() {
 	cron.FlushBufferedLogs()
 	redis.Stop()
 	db.Stop()
+	log.CloseFile()
 }
 
 func shutdownHTTP(s *http.Server) {

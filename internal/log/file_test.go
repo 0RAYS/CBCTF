@@ -105,7 +105,48 @@ func TestFileHookSurvivesAnUnusableDirectory(t *testing.T) {
 	}
 }
 
+func TestFileHookCloseReopensOnNextEntry(t *testing.T) {
+	dir := t.TempDir()
+	hook := newFileHook(t, dir)
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.Local)
+
+	if err := hook.Fire(fileEntry(logrus.InfoLevel, "before close", at)); err != nil {
+		t.Fatal(err)
+	}
+	hook.Close()
+	if hook.file != nil {
+		t.Fatal("Close left the day file open")
+	}
+	if err := hook.Fire(fileEntry(logrus.InfoLevel, "after close", at)); err != nil {
+		t.Fatal(err)
+	}
+	content := readLogFile(t, dir, "2026-01-02.log")
+	if !strings.Contains(content, "before close") || !strings.Contains(content, "after close") {
+		t.Fatalf("content = %q", content)
+	}
+}
+
+func TestAttachFileReattachesAfterLoggerReinit(t *testing.T) {
+	previousLogger, previousMirror, previousMirrorLogger := Logger, mirror, mirrorLogger
+	t.Cleanup(func() { Logger, mirror, mirrorLogger = previousLogger, previousMirror, previousMirrorLogger })
+	Init()
+	dir := t.TempDir()
+	if err := AttachFile(dir); err != nil {
+		t.Fatal(err)
+	}
+	Init()
+	before := len(Logger.Hooks[logrus.InfoLevel])
+	if err := AttachFile(dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(Logger.Hooks[logrus.InfoLevel]) - before; got != 1 {
+		t.Fatalf("installed hooks = %d, want 1", got)
+	}
+}
+
 func TestAttachFileInstallsOneHook(t *testing.T) {
+	previousLogger, previousMirror, previousMirrorLogger := Logger, mirror, mirrorLogger
+	t.Cleanup(func() { Logger, mirror, mirrorLogger = previousLogger, previousMirror, previousMirrorLogger })
 	Init()
 	before := len(Logger.Hooks[logrus.InfoLevel])
 	for range 2 {

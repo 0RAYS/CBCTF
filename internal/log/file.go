@@ -29,20 +29,36 @@ type fileHook struct {
 	failures atomic.Int64
 }
 
-var mirror *fileHook
+var (
+	mirror       *fileHook
+	mirrorLogger *logrus.Logger
+)
 
 // AttachFile mirrors every log line into dir, one file per calendar day. A
-// second call is a no-op: a second hook would write every line twice.
+// second call on the same logger is a no-op: a second hook would write every
+// line twice.
 func AttachFile(dir string) error {
-	if mirror != nil {
+	if mirror != nil && mirrorLogger == Logger {
 		return nil
+	}
+	if mirror != nil {
+		CloseFile()
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create log directory %s: %w", dir, err)
 	}
-	mirror = &fileHook{dir: dir, formatter: NewFormatter()}
-	Logger.AddHook(mirror)
+	hook := &fileHook{dir: dir, formatter: NewFormatter()}
+	mirror, mirrorLogger = hook, Logger
+	Logger.AddHook(hook)
 	return nil
+}
+
+// CloseFile closes the open day file; the next log entry reopens it.
+func CloseFile() {
+	if mirror == nil {
+		return
+	}
+	mirror.Close()
 }
 
 func (*fileHook) Levels() []logrus.Level {
@@ -84,6 +100,12 @@ func (h *fileHook) open(date string) error {
 	h.close()
 	h.file, h.date = file, date
 	return nil
+}
+
+func (h *fileHook) Close() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.close()
 }
 
 func (h *fileHook) close() {
