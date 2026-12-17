@@ -24,7 +24,7 @@ CBCTF 通过 Helm 仓库 `https://cbctf.0rays.club` 发布 Chart，通过 `ghcr.
 
 ```bash
 helm repo update
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.7.0 --wait --timeout 10m
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.8.0 --wait --timeout 10m
 ```
 
 不指定 `--version` 时会安装仓库中的最新版本。生产环境建议固定版本，便于确认升级内容与回滚。
