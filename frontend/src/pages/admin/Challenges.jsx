@@ -345,6 +345,11 @@ function ChallengesManagement() {
     });
   };
 
+  const handleFlagsChanged = () => {
+    setListResult((previous) => ({ ...previous, key: null }));
+    return fetchChallenges();
+  };
+
   const handleCloseModal = () => {
     setIsModalOpen(false);
   };
@@ -433,6 +438,7 @@ function ChallengesManagement() {
         onAddFlag={handleAddFlag}
         onRemoveFlag={handleRemoveFlag}
         onFlagChange={handleFlagChange}
+        onFlagsChanged={handleFlagsChanged}
       />
 
       <ChallengeCopyDialog
