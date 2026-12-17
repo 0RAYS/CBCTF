@@ -11,7 +11,13 @@ export function FrpServerField({ frpsList = [], updateConfig }) {
       if (!Array.isArray(draft.k8s.frp.frps)) {
         draft.k8s.frp.frps = [];
       }
-      draft.k8s.frp.frps.push({ host: '', port: 0, token: '', allowed: [] });
+      draft.k8s.frp.frps.push({
+        host: '',
+        port: 0,
+        token: '',
+        clear_token: false,
+        allowed: [],
+      });
     });
   };
 
@@ -32,7 +38,11 @@ export function FrpServerField({ frpsList = [], updateConfig }) {
       if (!Array.isArray(draft.k8s.frp.frps[frpsIndex].allowed)) {
         draft.k8s.frp.frps[frpsIndex].allowed = [];
       }
-      draft.k8s.frp.frps[frpsIndex].allowed.push({ from: 0, to: 0, exclude: [] });
+      draft.k8s.frp.frps[frpsIndex].allowed.push({
+        from: 0,
+        to: 0,
+        exclude: [],
+      });
     });
   };
 
@@ -111,12 +121,33 @@ export function FrpServerField({ frpsList = [], updateConfig }) {
                 }
               />
               <span className="text-xs font-mono text-neutral-400">{t('admin.system.labels.frpsToken')}</span>
-              <Input
-                size="sm"
-                value={frps.token || ''}
-                placeholder={t('common.leaveBlankToKeep')}
-                onChange={(event) => updateFrpsField(frpsIndex, 'token', event.target.value)}
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  size="sm"
+                  value={frps.token || ''}
+                  placeholder={t('common.leaveBlankToKeep')}
+                  onChange={(event) => {
+                    const token = event.target.value;
+                    updateConfig((draft) => {
+                      draft.k8s.frp.frps[frpsIndex].token = token;
+                      draft.k8s.frp.frps[frpsIndex].clear_token =
+                        token === '' ? draft.k8s.frp.frps[frpsIndex].clear_token === true : false;
+                    });
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    updateConfig((draft) => {
+                      draft.k8s.frp.frps[frpsIndex].token = '';
+                      draft.k8s.frp.frps[frpsIndex].clear_token = true;
+                    })
+                  }
+                >
+                  {t('admin.system.k8s.clearToken')}
+                </Button>
+              </div>
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
@@ -133,13 +164,13 @@ export function FrpServerField({ frpsList = [], updateConfig }) {
               <div className="space-y-1">
                 {(frps.allowed || []).map((allowed, allowedIndex) => (
                   <div key={`allowed-${frpsIndex}-${allowedIndex}`} className="flex flex-col gap-2">
-                    <span className="text-xs font-mono text-neutral-400">From → To</span>
+                    <span className="text-xs font-mono text-neutral-400">{t('admin.system.k8s.portRange')}</span>
                     <div className="flex items-center gap-2">
                       <Input
                         size="sm"
                         type="number"
                         value={allowed.from ?? 0}
-                        placeholder="from"
+                        placeholder={t('admin.system.k8s.fromPort')}
                         onChange={(event) =>
                           updateAllowedField(
                             frpsIndex,
@@ -153,7 +184,7 @@ export function FrpServerField({ frpsList = [], updateConfig }) {
                         size="sm"
                         type="number"
                         value={allowed.to ?? 0}
-                        placeholder="to"
+                        placeholder={t('admin.system.k8s.toPort')}
                         onChange={(event) =>
                           updateAllowedField(
                             frpsIndex,
@@ -174,7 +205,7 @@ export function FrpServerField({ frpsList = [], updateConfig }) {
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono text-neutral-400">Exclude</span>
+                        <span className="text-xs font-mono text-neutral-400">{t('admin.system.k8s.excludePorts')}</span>
                         <Button
                           size="icon"
                           variant="ghost"

@@ -2577,6 +2577,11 @@
         "host": "Host",
         "port": "Port",
         "token": "Token",
+        "clearToken": "Clear saved token",
+        "portRange": "From → To",
+        "fromPort": "From",
+        "toPort": "To",
+        "excludePorts": "Exclude",
         "allowedPorts": "Allowed Ports"
       }
     },

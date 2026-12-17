@@ -2577,6 +2577,11 @@
         "host": "主机",
         "port": "端口",
         "token": "令牌",
+        "clearToken": "清除已保存的令牌",
+        "portRange": "起始 → 结束",
+        "fromPort": "起始端口",
+        "toPort": "结束端口",
+        "excludePorts": "排除端口",
         "allowedPorts": "允许端口"
       }
     },

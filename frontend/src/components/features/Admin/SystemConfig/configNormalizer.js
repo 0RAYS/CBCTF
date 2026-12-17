@@ -93,7 +93,7 @@ export function normalizeConfig(source) {
         frpc_image: fallback(source?.k8s_frp_frpc_image, ''),
         nginx_image: fallback(source?.k8s_frp_nginx_image, ''),
         enabled: fallback(source?.k8s_frp_enabled, false),
-        frps: fallback(source?.k8s_frp_frps, []),
+        frps: fallback(source?.k8s_frp_frps, []).map((server) => ({ ...server, clear_token: false })),
       },
     },
     cheat: {

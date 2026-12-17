@@ -20,9 +20,10 @@ const (
 )
 
 type FrpsConfig struct {
-	Host    string `json:"host" binding:"required,hostname|ip"`
-	Token   string `json:"token"`
-	Allowed []struct {
+	Host       string `json:"host" binding:"required,hostname|ip"`
+	Token      string `json:"token"`
+	ClearToken bool   `json:"clear_token,omitempty"`
+	Allowed    []struct {
 		From    int32   `json:"from" binding:"required,gte=0,lte=65535"`
 		To      int32   `json:"to" binding:"required,gte=0,lte=65535"`
 		Exclude []int32 `json:"exclude" binding:"dive,gte=0,lte=65535"`

@@ -82,3 +82,10 @@ test('numeric form input falls back when blank or invalid', () => {
   assert.equal(sanitizeNumber('0', 7), 0);
   assert.equal(sanitizeNumber('42', 7), 42);
 });
+
+test('FRPS token edits start without a pending clear', () => {
+  const normalized = normalizeConfig({
+    k8s_frp_frps: [{ host: 'frps.example.com', port: 7000, token: '', clear_token: true, allowed: [] }],
+  });
+  assert.equal(normalized.k8s.frp.frps[0].clear_token, false);
+});

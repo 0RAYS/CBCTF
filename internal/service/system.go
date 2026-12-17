@@ -127,6 +127,31 @@ func GetSystemStatus(tx *gorm.DB) map[string]any {
 	return ret
 }
 
+// resolveFrpsTokens keeps stored tokens for unchanged host:port entries and
+// clears them when explicitly requested; a new server never inherits a token
+// from another server by list position.
+func resolveFrpsTokens(servers, existing []config.FrpsConfig) []config.FrpsConfig {
+	resolved := slices.Clone(servers)
+	for i := range resolved {
+		if resolved[i].ClearToken {
+			resolved[i].Token = ""
+			resolved[i].ClearToken = false
+			continue
+		}
+		resolved[i].ClearToken = false
+		if resolved[i].Token != "" {
+			continue
+		}
+		for _, old := range existing {
+			if old.Host == resolved[i].Host && old.Port == resolved[i].Port {
+				resolved[i].Token = old.Token
+				break
+			}
+		}
+	}
+	return resolved
+}
+
 func validateK8sSettings(form dto.UpdateSettingForm) model.RetVal {
 	if name := form.K8SNamespace; name != nil {
 		if problems := validation.IsDNS1123Label(*name); len(problems) > 0 {
@@ -145,24 +170,8 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		return ret
 	}
 	if form.K8SFrpFrps != nil {
-		for i, server := range *form.K8SFrpFrps {
-			if server.Token != "" {
-				continue
-			}
-			// 优先按 host:port 精确匹配, 保证删除或重排其他节点后 token 仍能归位.
-			matched := false
-			for _, existing := range config.Env.K8S.Frp.Frps {
-				if existing.Host == server.Host && existing.Port == server.Port {
-					(*form.K8SFrpFrps)[i].Token = existing.Token
-					matched = true
-					break
-				}
-			}
-			// 编辑既有节点的 host/port 而未重新填写 token 时, 回退到按位置匹配, 避免 token 丢失.
-			if !matched && i < len(config.Env.K8S.Frp.Frps) {
-				(*form.K8SFrpFrps)[i].Token = config.Env.K8S.Frp.Frps[i].Token
-			}
-		}
+		resolved := resolveFrpsTokens(*form.K8SFrpFrps, config.Env.K8S.Frp.Frps)
+		form.K8SFrpFrps = &resolved
 	}
 	kv := map[string]any{
 		model.PublicURLSettingKey: form.PublicURL,
