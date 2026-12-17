@@ -13,6 +13,7 @@ import useVictimList from '@/components/features/Admin/victims/useVictimList';
 import { isVictimStoppable } from '@/components/features/Admin/victims/victimPayload';
 import useBatchAction from '@/components/features/Admin/batch/useBatchAction.js';
 import { remainingBatchIds } from '@/components/features/Admin/batch/batchModel.js';
+import { formatDateTime, formatDurationHMS } from '@/utils/format';
 
 export default function VictimInventory({ scope, renderQuickActions }) {
   const { t, i18n } = useTranslation();
@@ -53,19 +54,17 @@ export default function VictimInventory({ scope, renderQuickActions }) {
   };
 
   const formatTime = (value) =>
-    value
-      ? new Date(value).toLocaleString(i18n.language || 'en-US', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        })
-      : '-';
+    formatDateTime(value, i18n.language, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
   const formatRemaining = (remaining) => {
     if (!remaining || remaining <= 0) return t(`${translationKey}.status.stopped`);
-    return `${Math.floor(remaining / 3600)}h ${Math.floor((remaining % 3600) / 60)}m ${Math.floor(remaining % 60)}s`;
+    return formatDurationHMS(remaining);
   };
   const getContainerStatusStyle = (remaining) =>
     !remaining || remaining <= 0

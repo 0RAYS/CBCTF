@@ -10,7 +10,7 @@ registerToastHandler((notice) => {
   assert.equal(typeof notice.description, 'string', 'notifications must supply their description as an options object');
   notices.push(notice);
 });
-export const useTranslation = () => ({ t: (key) => key });
+export const useTranslation = () => ({ t: (key) => key, i18n: { language: 'en-US' } });
 
 export function useState(initial) {
   const host = rendering;

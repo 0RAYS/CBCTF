@@ -6,7 +6,7 @@ import {mountHook} from '#tests/helpers/pollingHookHarness.js';
 const helperURL = import.meta.resolve('#tests/helpers/pollingHookHarness.js');
 const loader = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (context.parentURL?.endsWith('/useWorkloadStatus.js') && specifier === 'react') {
+    if (context.parentURL?.endsWith('/useWorkloadStatus.js') && ['react', 'react-i18next'].includes(specifier)) {
       return { url: helperURL, shortCircuit: true };
     }
     return nextResolve(specifier, context);

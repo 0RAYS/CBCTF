@@ -16,3 +16,17 @@ export function formatTimeLeft(seconds) {
   const secs = total % 60;
   return [hours, minutes, secs].map((part) => part.toString().padStart(2, '0')).join(':');
 }
+
+// formatDateTime formats a timestamp with the active UI locale; empty or invalid values return a dash.
+export function formatDateTime(value, language = 'en-US', options = undefined) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleString(language || 'en-US', options);
+}
+
+// formatDurationHMS writes a non-negative duration as hours, minutes and seconds.
+export function formatDurationHMS(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m ${total % 60}s`;
+}

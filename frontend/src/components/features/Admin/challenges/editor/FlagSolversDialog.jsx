@@ -7,12 +7,13 @@ import { toast } from '@/utils/toast';
 import { useUserDetailDialog } from '@/components/features/Admin/details/useUserDetailDialog';
 import { useTeamDetailDialog } from '@/components/features/Admin/details/useTeamDetailDialog';
 import TruncatedText from '@/components/common/TruncatedText';
+import { formatDateTime } from '@/utils/format';
 
 // User and team split the table; rank, score and solved-at keep their fixed widths.
 const FLEX_COLUMN_WIDTH = '50%';
 
 function FlagSolversModal({ isOpen, onClose, flagIndex, contestId, challengeId, flagId }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // The rows carry the request they belong to, so a newer request reads as loading and shows no rows.
   const request = `${challengeId}:${flagId}`;
   const [result, setResult] = useState({ request: null, solvers: [] });
@@ -121,7 +122,7 @@ function FlagSolversModal({ isOpen, onClose, flagIndex, contestId, challengeId, 
                     </td>
                     <td className="py-2 text-right text-neutral-400 text-xs">
                       <TruncatedText>
-                        {solver.solved_at ? new Date(solver.solved_at).toLocaleString() : '—'}
+                        {solver.solved_at ? formatDateTime(solver.solved_at, i18n.language) : '—'}
                       </TruncatedText>
                     </td>
                   </tr>

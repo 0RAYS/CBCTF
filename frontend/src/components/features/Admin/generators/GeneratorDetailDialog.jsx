@@ -8,6 +8,7 @@ import useRunLogAccess from '@/components/features/Admin/workloads/useRunLogAcce
 import useWorkloadStatus from '@/components/features/Admin/workloads/useWorkloadStatus';
 import { runLogByOperation } from '@/components/features/Admin/workloads/runLogModel';
 import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus';
+import { formatDateTime } from '@/utils/format';
 
 /** 生成器详情对话框,展示单个生成器实例的镜像、题目归属、生成统计与 Kubernetes 资源状态。 */
 export default function GeneratorDetailDialog({ generator, onClose, loadStatus, loadRunLogs, runLogRoute, text, t }) {
@@ -22,7 +23,7 @@ export default function GeneratorDetailDialog({ generator, onClose, loadStatus, 
   });
   if (!generator) return null;
 
-  const formatTime = (value) => (value ? new Date(value).toLocaleString(i18n.language || 'en-US') : '-');
+  const formatTime = (value) => formatDateTime(value, i18n.language);
   const fields = [
     { key: 'id', value: generator.id },
     { key: 'name', value: generator.name || '-' },

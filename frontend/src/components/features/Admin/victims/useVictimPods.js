@@ -5,7 +5,7 @@ import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus
 
 // 靶机 Pod 状态轮询,详情弹窗与日志弹窗共用。
 export default function useVictimPods({ victim, loadPods, translationKey }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const victimId = victim?.id;
   const stopped = isStoppedStatus(victim?.status);
   const [pods, setPods] = useState([]);
@@ -17,6 +17,7 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
   const refreshStatus = useRef(() => {});
   const fetchPods = useEffectEvent((signal) => loadPods(victim.id, signal));
   const reportError = useEffectEvent((key) => toast.danger({ description: t(`${translationKey}.logs.${key}`) }));
+  const formatClock = useEffectEvent(() => new Date().toLocaleTimeString(i18n.language || undefined));
 
   // The pods belong to the victim they were read for, so another victim replaces them before the render is committed.
   const podsScope = `${victimId}:${stopped}`;
@@ -54,7 +55,7 @@ export default function useVictimPods({ victim, loadPods, translationKey }) {
         setPods(available);
         setPodsVictimId(victimId);
         setStatusError(false);
-        setUpdatedAt(new Date().toLocaleTimeString());
+        setUpdatedAt(formatClock());
       } catch {
         if (active) {
           setStatusError(true);

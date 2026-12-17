@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // One request at a time; refresh never supersedes an in-flight request. Cleanup aborts and invalidates late responses.
 export default function useWorkloadStatus(resourceId, load, enabled = true) {
+  const { i18n } = useTranslation();
   const [state, setState] = useState({
     pods: [],
     refreshing: false,
@@ -10,6 +12,7 @@ export default function useWorkloadStatus(resourceId, load, enabled = true) {
   });
   const refresh = useRef(() => {});
   const fetchStatus = useEffectEvent((signal) => load(resourceId, signal));
+  const formatClock = useEffectEvent(() => new Date().toLocaleTimeString(i18n.language || undefined));
   // The status belongs to the resource it was read for, so another resource replaces it before the render is committed.
   const statusScope = `${resourceId}:${enabled}`;
   const [seenScope, setSeenScope] = useState(statusScope);
@@ -41,7 +44,7 @@ export default function useWorkloadStatus(resourceId, load, enabled = true) {
           pods: response.data?.pods ?? [],
           refreshing: false,
           statusError: false,
-          updatedAt: new Date().toLocaleTimeString(),
+          updatedAt: formatClock(),
         });
       } catch {
         if (active)

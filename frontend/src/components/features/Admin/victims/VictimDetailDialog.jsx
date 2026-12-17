@@ -10,6 +10,7 @@ import RunStatusBadge from '@/components/features/Admin/workloads/RunStatusBadge
 import { victimMode, victimModeStyle } from '@/components/features/Admin/victims/victimMode';
 import useVictimPods from '@/components/features/Admin/victims/useVictimPods';
 import { isStoppedStatus } from '@/components/features/Admin/workloads/runStatus';
+import { formatDateTime, formatDurationHMS } from '@/utils/format';
 
 /** 靶机详情对话框,展示单个靶机实例的归属、形态、状态、访问地址与 Kubernetes 资源状态。 */
 export default function VictimDetailDialog({
@@ -33,12 +34,9 @@ export default function VictimDetailDialog({
   const mode = victimMode(victim);
   const style = victimModeStyle(victim);
   const stopped = isStoppedStatus(victim.status);
-  const formatTime = (value) => (value ? new Date(value).toLocaleString(i18n.language || 'en-US') : '-');
+  const formatTime = (value) => formatDateTime(value, i18n.language);
   const remaining = victim.remaining;
-  const remainingText =
-    remaining > 0
-      ? `${Math.floor(remaining / 3600)}h ${Math.floor((remaining % 3600) / 60)}m ${Math.floor(remaining % 60)}s`
-      : t(`${translationKey}.status.stopped`);
+  const remainingText = remaining > 0 ? formatDurationHMS(remaining) : t(`${translationKey}.status.stopped`);
 
   const fields = [
     { key: 'id', value: victim.id },
