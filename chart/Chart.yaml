@@ -18,7 +18,7 @@ dependencies:
   # Cache and Asynq task queue. Every `valkey.*` value in values.yaml is this
   # chart's own; see https://valkey.io/valkey-helm/ for the full set.
   # `helm dependency build chart/` resolves it locally, and the chart release
-  # workflow runs `helm dependency update` before packaging.
+  # workflow runs `helm dependency build` before packaging.
   - name: valkey
     version: 1.1.0
     repository: https://valkey.io/valkey-helm/

@@ -12,6 +12,7 @@ image:
 # Timezone for all containers (e.g. "Asia/Shanghai", "UTC"). Leave empty for container default.
 timezone: "Asia/Shanghai"
 
+# Pull secrets for the application Pod and runtime ServiceAccount.
 imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
@@ -278,7 +279,7 @@ valkey:
     repository: valkey/valkey
     tag: ""             # Empty uses the chart's appVersion
     pullPolicy: IfNotPresent
-  imagePullSecrets: []  # Valkey only; `imagePullSecrets` above covers app + PostgreSQL
+  imagePullSecrets: []  # Valkey only; top-level `imagePullSecrets` does not reach PostgreSQL
   service:
     port: 6379
   persistence:
