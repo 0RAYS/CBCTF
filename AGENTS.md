@@ -13,6 +13,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Go tests are committed next to the code they cover (`chart/render_test.go`, `internal/**/*_test.go`); the frontend suite runs with `cd frontend && pnpm test`. Use focused `go test ./...`, `pnpm lint`, and builds only when relevant.
 - The backend check runs on a clean checkout: `frontend/dist/.gitkeep` keeps `//go:embed dist/*` compilable, so `go build ./...`, `go vet ./...` and `go test ./...` need no frontend build. `pnpm build` recreates the placeholder.
 - `gofmt -l .` and `go mod tidy -diff` print nothing on a healthy tree; `cd docs && pnpm check` validates frontmatter, local links and sidebar entries.
+- Tests never leave files in the checkout: filesystem tests use `t.TempDir()`/`t.Chdir(t.TempDir())`, and Python fixtures run with `-B`.
 
 ## Language And Dependencies
 
@@ -60,7 +61,9 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 - Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 15.
 - Vite serves the platform under `base: '/platform/'`; the Go router redirects `/` to `/platform` and serves embedded static files at `/platform`.
 - App routing uses `HashRouter`; route definitions are in `frontend/src/routes`, with Redux stores in `frontend/src/store` and API wrappers in `frontend/src/api`.
-- Frontend imports use the `@` alias for `frontend/src` (e.g. `@/components/common`); relative import paths are not used.
+- Frontend imports never use relative paths. App source imports `frontend/src` through the `@` alias (e.g. `@/components/common`); tests, scripts and build helpers use the `package.json` subpath imports (`#tests/`, `#scripts/`, `#build/`). The architecture test enforces this across source, tests, scripts and build config.
+- A new pure frontend module joins the reviewed set in `frontend/tests/architecture.test.js`; a deleted module leaves the set in the same change. Test-only fixtures live under `frontend/tests/helpers/`.
+- Shared numeric input parsing lives in `Admin/SystemConfig/numberInput.js`; do not copy it into a component.
 - API wrappers use `frontend/src/api/config.js`; there is no Vite proxy config, and `API_CONFIG.BASE_URL` is currently hardcoded.
 - ESLint runs with `--fix`; Prettier is enforced as warnings with single quotes, semicolons, trailing commas, width 120, and `endOfLine: auto`.
 - Hooks rules are disabled in the current ESLint config; do not assume lint catches invalid hook usage.
@@ -107,6 +110,11 @@ The traps below cost debugging time once; they come back in the same shape.
 - A chart value nobody renders is a lie to the operator. A values key, a documented key and the template that reads it are changed together.
 - Three copies of one shape drift silently; the third copy is where the bug hides. A helper that assembles the same struct in three call sites belongs in one function.
 - A loop over a map decides the order of a response. Anything the client may compare element by element is sorted before it is returned.
+- A model `Value()` method clones before filtering or touching nested pointer slices; callers must observe the receiver unchanged.
+- A derived value that can fail before it replaces a live file or row is validated and written to a temporary file first, then renamed into place. A failed upload leaves the previous file and record intact.
+- A deletion stops active victims before soft-deleting them; deleting the record without stopping leaves Kubernetes resources, VPCs and FRPS ports allocated.
+- The logger attached to the file hook is tracked by identity; `log.CloseFile()` runs at the end of `cmd.stop()` so restart and shutdown paths keep that ordering.
+- Editing a system setting updates the model key, DTO, `defaultSettings`, `readSettingsInto`, `SystemConfig` response, `UpdateSystemSettings` map and frontend normalizer/payload together; the system-config tests cover the wiring.
 
 ## Docs
 
@@ -116,6 +124,7 @@ The traps below cost debugging time once; they come back in the same shape.
 - The docs site follows the platform frontend: dark only, the neutral surface scale and the geek accent, with the theme tokens in `docs/styles/global.css`.
 - `docs/AGENTS.md` applies inside `docs/`; keep it in sync with root docs guidance if present.
 - A dependency version an install command or example pins in the docs or a README moves to the newest version whenever one is released, so the pages never keep advertising a version several releases behind.
+- Docs and READMEs are usage guides for operators, organizers and players: steps, configuration, examples and troubleshooting. Release workflow internals, repository layout and build/test procedures belong in `AGENTS.md` and subdirectory READMEs, not in the user documentation.
 
 ## CTF/Kubernetes Domain Rules
 
@@ -154,54 +163,3 @@ The traps below cost debugging time once; they come back in the same shape.
 - The generator image is published with the same version tag on every release, and its `latest` tag points at the manifest of that release, so the chart keeps it on `latest` and deploys the generator of its own version.
 - `chart/values.yaml` leaves `image.tag` empty so the chart renders the `appVersion` tag.
 - The backend reports `version` and `commit` in `/admin/system/status` and in `cbctf_build_info`; the admin system page shows them. The generator binary carries the same identity and prints it with `--version`.
-
-## Audit Record (2026-12-05)
-
-The audit located the problems below and the cleanup fixed the behavior-preserving ones. The record stays so the next change starts from the findings instead of rediscovering them; delete an entry when it is fixed.
-
-### What The Cleanup Established
-
-- Text files are LF in every checkout (`.gitattributes`), so `gofmt -l .` and `go mod tidy -diff` no longer drown in line-ending noise.
-- `frontend/dist/.gitkeep` is committed and the Vite build recreates it (`frontend/build/keepPlaceholder.js`), so the Go check works on a clean checkout and a build never stages the deletion of the placeholder.
-- One definition per concept: instance status normalization (`frontend/src/utils/instanceStatus.js`), captcha drawing (`drawCaptcha`), the shared volume (`nfsVolume`), run log assembly (`fillRunLogFromHash`, `loadRunLogDetails`), rate limit defaults, upload file info, the captain check, the email-verification reset, the challenge update options, the image job chunk size (`imageJobChunkSize`), the registry host mapping (`registry.Host`).
-- Dead code removed: `frontend/.../editor/containerFields.js`, `cron.orphanVictimIDs`, the captcha background fields, the repeated hidden-challenge test in the leaderboard matrix.
-- `ci.yml` verifies what this file calls the check; `docs.yml` runs `pnpm check`; the Helm RBAC self-check skips like the chart suite when the dependencies are not vendored.
-- Docs name the keys the chart renders (`cbctf.database.postgres.sslmode`, `cbctf.asynq.concurrency.*`, `{namespace}-runtime`).
-- `asynq` turns a panic in a task handler into a task error, so a worker handler needs no `recover`; `pcapgo` under `WantMixedLinkType` always exposes the link type as `ci.AncillaryData[0]`.
-- Every declared message key is classified as a dependency failure or a domain error in `internal/i18n/dependency.go`; a new key without an entry fails `TestEveryMessageKeyIsClassified`.
-- `FlagBindingType` is enumerated once, by `FlagBindingType.Site` in `internal/model/spec.go`; the victim spec and the compose YAML restore switch on the site, and neither drops an unregistered type silently.
-- The two OAuth protocols share `dto.OauthProviderForm`/`dto.OauthProviderUpdate`, and the shared-IP cheat scans share `scanSharedIPs` and `sharedIPCheat`; a protocol-specific field stays in its own function.
-- `useRequestScope` invalidates every in-flight request of its scope on unmount, so a scope guard also drops a response that arrives after the component is gone; a page whose flows overlap gives each flow its own scope.
-- `eslint.config.js` declares `settings.react.version: '19.0'`; `detect` crashes `eslint-plugin-react` 7.37.5 under ESLint 10.
-- `eslint.config.js` enforces `react-hooks/exhaustive-deps` and `react-hooks/set-state-in-effect`; only `rules-of-hooks` stays off in the config, and `pnpm lint:check` turns it on. No effect sets state synchronously: a loading flag is derived from the request its result belongs to (`UserLeaderboardPage`, `useGroupMembers`, `ContestSearchSelect`, `GameLeaderboardPage`), state that resets on a changed prop is adjusted during render (`DateTimeInput`, `useContextMenu`), and a function an effect only calls is a `useEffectEvent`. A toast that reads `t` goes through an effect event as well, so switching the language never re-runs a request.
-- The Node test suite replaces React with `tests/helpers/pollingHookHarness.js`; a hook a page imports and the harness does not re-export fails the import of the module under test, so a harness is updated with the hook a page starts to use.
-- The Redux store carries only what a selector reads: the `app` slice is gone, the user slice has no `token` or `error`, and the branding and public-config slices keep only `data`; `tests/store.test.js` pins the shape.
-- `formatBytes` and `formatTimeLeft` have one definition in `frontend/src/utils/format.js`; the traffic labels pass their own precision instead of keeping a copy.
-- The victim and generator filter dropdowns share `Admin/useFilterSearch.js`, which owns the debounce timer, the per-list request generation and the outside-click clearing. The debounced loads that are not filter dropdowns (`ContestSearchSelect`, `useGroupMembers`) keep `useDebounce` and a `cancelled` guard and derive their loading state from the request.
-- `frontend/tests/pure-modules.test.js` covers the pure modules that had none: compose network validation, compose YAML helpers, cheat formatting, victim mode and run status.
-- The example generator decodes the two base64 layers `generator.EncodeFlags` sends, and the example composes declare `x-boot`/`x-cloudinit` only on `x-isvm` services; `internal/generator/example_test.go` and `internal/service/example_compose_test.go` pin both.
-- The rendered `/app/config.yaml` is a Secret (`chart/templates/secret.yaml`), because it carries the database and Valkey passwords; `TestApplicationConfigurationIsASecret` pins the kind and the mount.
-- `chart/values.yaml` carries no `cbctf` key that the configuration does not render; `TestEveryPlatformValueReachesTheConfig` fails on one. The removed `cbctf.victim.timeout` makes the release that carries it a `MINOR` bump.
-- The bundled PostgreSQL image stays on `bitnami/postgresql:latest`, because Bitnami publishes no version tag for it; `chart/README.md` and the deploy guide tell the operator to back up the PVC or pin a digest before an upgrade. The docs and this file name the bundled major (18).
-- `internal/middleware`, `internal/ratelimit` and `internal/log` have unit tests: the URI loaders with fake repositories, the contest and challenge guards, the token and rate-limit subject, the upload limit, recovery, CORS, the exempt-address allowlist and the log formatter. `internal/sys` is covered by a child process that `Restart` has to stop and, on Unix, by delivering each registered signal to the test process.
-- The release workflow runs from `main` only, shares one build cache scope per image, fails instead of publishing when the docs deployment cannot be read, and bounds every job with `timeout-minutes`.
-- The backend job of `ci.yml` runs a PostgreSQL 18 service and exports `CBCTF_TEST_POSTGRES_DSN`, so the database-backed tests of `internal/db` and `internal/migration` run on every push instead of skipping. `internal/db` initializes the logger in `TestMain`, so a failing query reports the error instead of panicking on a nil logger.
-- `gopsutil` is imported through `github.com/shirou/gopsutil/v4`; `deps_test.go` fails on a requirement that carries a `+incompatible` version of major 2 or higher.
-- `internal/email` sends through `github.com/wneessen/go-mail`: opportunistic STARTTLS, implicit TLS on port 465, PLAIN auth only when an address is configured. `TestSendTestEmailViaSMTPDeliversTheMessage` pins the envelope, the credentials and the headers against a stub SMTP server.
-- `motion` follows the stable `^15.0.1` line; the frontend lockfile pins no prerelease.
-- The screenshots live once, in `docs/docs/public/img`; both READMEs link them there.
-- Dead files are gone: `qodana.yaml`, `frontend/.npmrc`, the `.gitignore` negations that match no pattern. `grafana/` and `example/frp/frps.toml` stay, the monitoring page and the FRP pages promise the files.
-
-### Known Issues
-
-Each one changes behavior or needs a decision, so none of them is part of a behavior-preserving cleanup. A fix ships as its own commit with a test.
-
-None.
-
-### Follow-up Constraints
-
-- A fix for a known issue is its own commit with a test that fails before it, and the entry above is deleted in the same commit.
-- A renamed config key, settings key, values key or documented key is changed in the struct tag, `default.yaml`, the chart template, the docs and the migration together.
-- New behavior-preserving cleanups keep the public surface: no API field, route, settings key, database column or chart value changes; anything else is a release-level decision.
-- `utils.GetFieldByJSONTag` reads top-level fields only: a unique field declared inside an embedded struct resolves to nil, so `Create` skips its pre-check and the database index is the only guard.
-- A pure frontend module joins the reviewed set in `frontend/tests/architecture.test.js`, and a module deleted from it is removed from the set in the same commit.
