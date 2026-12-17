@@ -60,7 +60,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 | Branding | 配置站点名称、Logo、首页文案等品牌信息 |
 | Files | 查看、下载、删除平台文件 |
 | Tasks | 查看后台任务和实时任务状态 |
-| System | 更新系统配置，上传 GeoIP 数据库，重启重载配置 |
+| System | 更新系统配置，配置 GeoCityDB 下载地址、手动上传数据库并查看最近更新时间，重启重载配置 |
 | Routes | 调整各 API 路由的请求频率限制 |
 | Logs | 查看平台日志 |
 

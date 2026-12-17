@@ -432,7 +432,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.7.0
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.8.0
 helm uninstall cbctf -n cbctf
 ```
 
@@ -492,6 +492,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.gin.metrics.allow_ips` | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8` |
 | `cbctf.gin.pprof.allow_ips` | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1` |
 | `cbctf.asynq.concurrency.traffic` | 靶机流量解析任务并发 | `2` |
+| `cbctf.geocity_db.url` | GeoCityDB 自动更新下载地址，留空关闭定时下载；运行时以「系统管理」中的设置为准 | `https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz` |
 | `cbctf.registration.enabled` | 是否允许公开注册 | `true` |
 | `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定 | `0` |
 | `cbctf.cheat.ip.exclude` | 作弊检测排除的 IP | `10.0.0.0/8` |
@@ -736,7 +737,7 @@ CBCTF 通过 Helm 仓库 `https://cbctf.0rays.club` 发布 Chart，通过 `ghcr.
 
 ```bash
 helm repo update
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.7.0 --wait --timeout 10m
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.8.0 --wait --timeout 10m
 ```
 
 不指定 `--version` 时会安装仓库中的最新版本。生产环境建议固定版本，便于确认升级内容与回滚。
@@ -807,7 +808,7 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 
 | 设置 | 生效时机 |
 | - | - |
-| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP | 当前平台实例的后续操作使用新值 |
+| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP、GeoCityDB 下载地址 | 当前平台实例的后续操作或下一次任务执行使用新值 |
 | 抓包开关、生成器镜像、生成器池容量、FRP 镜像等 | 后续新建工作负载使用；已有实例不自动重建 |
 | Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」 |
 | 固定部署配置 | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
@@ -843,6 +844,7 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 | `valkey.host` | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染 | `cbctf-valkey.cbctf.svc` |
 | `valkey.port` | 缓存与任务队列端口 | `6379` |
 | `valkey.pwd` | 缓存与任务队列密码 | `example-valkey-password` |
+| `geocity_db.url` | GeoCityDB 自动更新下载地址，留空关闭定时下载；首次启动后以「系统管理」中的设置为准 | `https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz` |
 | `registration.enabled` | 是否允许公开注册 | `true` |
 | `registration.default_group` | 新用户默认分组 ID，`0` 表示不指定 | `0` |
 
@@ -907,7 +909,7 @@ Helm 会把以下值渲染进应用配置 Secret：
 
 管理后台会展示固定部署参数；数据库连接、Valkey、监听地址和监听端口只能通过部署配置修改。
 
-GeoLite2-City 数据库可通过管理后台上传，保存到 `data/GeoLite2-City.mmdb`。
+GeoLite2-City 数据库保存在 `data/GeoLite2-City.mmdb`，可在「系统管理」查看数据库路径和最近更新时间。数据库既可通过管理后台上传，也可由 `UpdateGeoCityDB` 定时任务按「GeoCityDB 下载地址」自动下载更新；地址默认为 `https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz`，留空后定时任务跳过下载，手动上传仍可用。上传和下载支持原始 `.mmdb` 以及 `.gz`、`.zip`、`.tar`、`.tar.gz`、`.bz2` 压缩包，会按文件内容选择解压方式并校验新数据库；无效文件不会替换当前数据库。
 
 固定部署参数修改后需要重新创建 Pod。`registration.default_group: 0` 表示不指定注册用户组；应先到 RBAC 页面查看实际分组 ID，再选择普通用户分组，避免新用户没有参赛权限。
 
@@ -2655,10 +2657,13 @@ url: /guide/features/cronjobs.md
 | `ClearJoinTeamMutes` | 清理队伍加入锁缓存 | 10 分钟 | 关闭 |
 | `ReindexPostgres` | 并发重建 PostgreSQL 索引 | 24 小时 | 关闭 |
 | `DetectImages` | 检测题库与未结束比赛题目的镜像状态，比较镜像仓库摘要，刷新镜像检测缓存 | 30 分钟 | 关闭 |
+| `UpdateGeoCityDB` | 按「系统管理」中的下载地址下载并更新 GeoCityDB 数据库 | 24 小时 | 关闭 |
 
 系统指标和日志采集自动运行，无需在此页面设置。
 
 镜像检测的结果保存在一份通用缓存中，系统级镜像页与各比赛的镜像页读取同一份结果，各自只显示关心的镜像。每次检测只更新它探测到的镜像，其余镜像保留上一次的结果。
+
+`UpdateGeoCityDB` 读取「系统管理」中的 GeoCityDB 下载地址，默认每天执行一次；下载地址留空时任务直接跳过，仍可在「系统管理」手动上传数据库。下载支持 `.mmdb`、`.gz`、`.zip`、`.tar`、`.tar.gz` 和 `.bz2`，新数据库通过校验后才会替换当前文件，失败时保留原数据库并在任务记录中显示失败。最近一次更新时间显示在「系统管理」页面。
 
 ## 检查执行结果
 
@@ -2822,7 +2827,7 @@ kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 | Branding | 配置站点名称、Logo、首页文案等品牌信息 |
 | Files | 查看、下载、删除平台文件 |
 | Tasks | 查看后台任务和实时任务状态 |
-| System | 更新系统配置，上传 GeoIP 数据库，重启重载配置 |
+| System | 更新系统配置，配置 GeoCityDB 下载地址、手动上传数据库并查看最近更新时间，重启重载配置 |
 | Routes | 调整各 API 路由的请求频率限制 |
 | Logs | 查看平台日志 |
 
@@ -2968,7 +2973,7 @@ url: /admin/users.md
 
 ## IP 信息
 
-在「系统管理」上传 GeoLite2-City 数据库后，可查询 IP 的地理位置、时区及坐标。需要核查账号活动时，结合队伍提交、作弊详情和平台请求记录分析。
+在「系统管理」上传 GeoLite2-City 数据库，或由 `UpdateGeoCityDB` 定时任务自动下载更新后，可查询 IP 的地理位置、时区及坐标；页面同时显示数据库的最近更新时间。需要核查账号活动时，结合队伍提交、作弊详情和平台请求记录分析。
 
 
 
