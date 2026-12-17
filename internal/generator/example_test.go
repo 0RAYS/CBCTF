@@ -27,7 +27,7 @@ func TestExampleGeneratorDecodesEncodedFlags(t *testing.T) {
 	script := "import json, sys; sys.path.insert(0, sys.argv[1]); import generator; " +
 		"print(json.dumps([flag.decode() for flag in generator.decode_flags(sys.argv[2])]))"
 	flags := []string{"flag{test}", "static{other}"}
-	output, err := exec.Command(python, "-c", script, dir, EncodeFlags(flags)).CombinedOutput()
+	output, err := exec.Command(python, "-B", "-c", script, dir, EncodeFlags(flags)).CombinedOutput()
 	if err != nil {
 		t.Fatalf("example generator failed: %v: %s", err, output)
 	}

@@ -24,6 +24,7 @@ func (*failedCommitTx) Commit() error   { return errors.New("commit failed") }
 func (*failedCommitTx) Rollback() error { return nil }
 
 func TestContestImportDoesNotPublishUncommittedSuccess(t *testing.T) {
+	t.Chdir(t.TempDir())
 	database := queryFailureDB(t)
 	pool, _ := database.DB()
 	database.Statement.ConnPool = &failedCommitPool{ConnPool: pool}
