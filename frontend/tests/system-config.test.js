@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { normalizeConfig } from '@/components/features/Admin/SystemConfig/configNormalizer.js';
 import { buildPayload } from '@/components/features/Admin/SystemConfig/configPayloadBuilder.js';
+import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput.js';
 
 test('system config payload covers every backend editable field', () => {
   const dto = readFileSync(new URL('../../internal/dto/setting.go', import.meta.url), 'utf8');
@@ -71,4 +72,13 @@ test('Kubernetes form labels and descriptions exist in both languages', () => {
       assert.equal(typeof value, 'string', `${language}: missing ${key}`);
     }
   }
+});
+
+test('numeric form input falls back when blank or invalid', () => {
+  assert.equal(sanitizeNumber(''), 0);
+  assert.equal(sanitizeNumber(null, 4), 4);
+  assert.equal(sanitizeNumber(undefined, 4), 4);
+  assert.equal(sanitizeNumber('not-a-number', 7), 7);
+  assert.equal(sanitizeNumber('0', 7), 0);
+  assert.equal(sanitizeNumber('42', 7), 42);
 });

@@ -1,14 +1,7 @@
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { Button, Input } from '@/components/common';
 import { useTranslation } from 'react-i18next';
-
-const sanitizeNumber = (value, fallbackValue = 0) => {
-  if (value === '' || value === null || value === undefined) {
-    return fallbackValue;
-  }
-  const numeric = Number(value);
-  return Number.isNaN(numeric) ? fallbackValue : numeric;
-};
+import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput';
 
 export function FrpServerField({ frpsList = [], updateConfig }) {
   const { t } = useTranslation();

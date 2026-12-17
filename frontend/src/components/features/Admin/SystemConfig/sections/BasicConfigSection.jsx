@@ -4,14 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common';
 import { ConfigSection } from '@/components/features/Admin/SystemConfig/fields/ConfigSection';
 import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/ConfigField';
-
-const sanitizeNumber = (value, fallbackValue = 0) => {
-  if (value === '' || value === null || value === undefined) {
-    return fallbackValue;
-  }
-  const numeric = Number(value);
-  return Number.isNaN(numeric) ? fallbackValue : numeric;
-};
+import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput';
 
 export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, isUploadingGeoCityDB }) {
   const { t } = useTranslation();

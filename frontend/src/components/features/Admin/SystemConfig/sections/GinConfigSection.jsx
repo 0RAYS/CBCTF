@@ -3,14 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfigSection } from '@/components/features/Admin/SystemConfig/fields/ConfigSection';
 import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/ConfigField';
 import { ConfigListField } from '@/components/features/Admin/SystemConfig/fields/ConfigListField';
-
-const sanitizeNumber = (value, fallbackValue = 0) => {
-  if (value === '' || value === null || value === undefined) {
-    return fallbackValue;
-  }
-  const numeric = Number(value);
-  return Number.isNaN(numeric) ? fallbackValue : numeric;
-};
+import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput';
 
 export function GinConfigSection({ config, updateConfig }) {
   const { t } = useTranslation();

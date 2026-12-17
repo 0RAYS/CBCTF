@@ -203,6 +203,7 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
     'config/workload.js',
     'components/features/Admin/SystemConfig/configNormalizer.js',
     'components/features/Admin/SystemConfig/configPayloadBuilder.js',
+    'components/features/Admin/SystemConfig/numberInput.js',
     'components/features/Leaderboard/leaderboardModel.js',
     'components/features/Leaderboard/timelineModel.js',
     'components/features/Leaderboard/timelineOption.js',
