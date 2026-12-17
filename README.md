@@ -17,55 +17,64 @@
 
 ---
 
-CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原生运行在 Kubernetes 上。平台覆盖出题、办赛、参赛和赛后复盘的完整流程：支持静态题、动态附件题、动态容器题和虚拟机靶机，也支持多 Flag 计分、队伍管理、作弊检测、流量回放与在线运维配置。
+CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护、基于 Go 构建并原生运行在 Kubernetes 上的 CTF 竞赛平台。平台覆盖出题、办赛、参赛和赛后复盘的完整流程，支持静态题、动态附件题、动态容器题和虚拟机靶机，以及多 Flag 计分、队伍管理、作弊检测、流量回放与在线运维配置。
 
 <img src="docs/docs/public/img/homepage.png" width="100%" alt="首页" />
 
-## 快速开始
+## 功能特性
 
-### 部署平台
+### 题目类型
 
-准备一个可用的 Kubernetes 集群和 Helm，然后安装 CBCTF：
+| 类型 | 说明 |
+| --- | --- |
+| **静态题目** | 所有队伍共用附件，Flag 相同 |
+| **动态附件** | 容器为每支队伍独立生成附件，Flag 各不相同 |
+| **动态容器 · Pod 模式** | 多个容器共享同一 Pod 网络，容器间通过 `localhost` 通信 |
+| **动态容器 · VPC 模式** | 每个容器独立 Pod 并分配静态 IP，适合渗透和网络靶场场景 |
+| **虚拟机靶机** | 基于 KubeVirt 运行虚拟机，支持云初始化配置和独立网络 |
 
-```bash
-helm repo add cbctf https://cbctf.0rays.club
-helm repo update
-helm show values cbctf/cbctf > values.yaml
-# 按需修改 values.yaml，至少设置公开地址、访问来源、域名与存储
-helm upgrade --install cbctf cbctf/cbctf \
-  -n cbctf --create-namespace -f values.yaml --wait --timeout 10m
-```
+每道题目均可配置多个 Flag，每个 Flag 独立计分。
 
-首次启动后，从日志获取初始管理员密码：
+<img src="docs/docs/public/img/challenges.png" width="100%" alt="题目列表" />
 
-```bash
-kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
-```
+### Flag 类型
 
-完整的集群准备、Helm 配置和初始设置步骤见[快速上手](docs/docs/guide/start/quick-start.mdx)。
+Flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 
-### 组织比赛
+| 类型 | 原始值 | 实际 Flag |
+| --- | --- | --- |
+| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}` |
+| `leet` | `leet{this_is_a_flag}` | `CBCTF{ThiS-ls_4-fIaG}` |
+| `uuid` | `uuid{}` | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
 
-1. 进入管理后台，完成 SMTP 和注册默认分组设置。
-2. 在「题目管理」创建题目，配置 Flag、附件、生成器或容器环境。
-3. 在「比赛管理」创建比赛，设置时间、队伍人数和规则，并加入题目。
-4. 开赛前用普通账号检查报名、题目可见性和靶机访问。
+### 平台能力
 
-详见[比赛管理](docs/docs/admin/contests.md)和[题目管理](docs/docs/admin/challenges.md)。
+- **动态计分**：支持静态、线性和对数计分曲线，一二三血额外获得题目分值的 5% / 3% / 1%
+- **网络与流量**：FRP 端口转发保留原始客户端 IP，支持网络策略、渗透靶场拓扑、流量捕获回放与 Flag 检索
+- **作弊检测**：内置共用 IP、跨队 Flag 提交检测，提供证据链和管理员复核流程
+- **赛事管理**：题目、比赛、队伍、提交、排行榜、公告、Writeup、提示与批量操作
+- **账号与集成**：本地账号、邮箱验证、OAuth2 / OIDC、CAS、RBAC、Webhook 和 SMTP
+- **平台品牌化**：Logo、名称、主题色等全局配置
+- **在线配置**：在后台维护运行设置和路由频率限制，按配置项要求保存或重启生效
+- **运维能力**：镜像预热与检测、生成器与靶机管理、任务队列、定时任务、Prometheus 指标和日志
+- **国际化**：中英文界面
+- **基础设施**：Valkey 缓存 / 任务队列、PostgreSQL 数据存储与共享网络存储
 
-### 参加比赛
+<img src="docs/docs/public/img/dashboard.png" width="100%" alt="管理后台" />
+<img src="docs/docs/public/img/contest.png" width="100%" alt="比赛详情" />
+<img src="docs/docs/public/img/leaderboard-1.png" width="100%" alt="排行榜" />
+<img src="docs/docs/public/img/leaderboard-2.png" width="100%" alt="排行榜（图表）" />
+<img src="docs/docs/public/img/victims-1.png" width="100%" alt="靶机列表" />
+<img src="docs/docs/public/img/victims-2.png" width="100%" alt="靶机详情" />
+<img src="docs/docs/public/img/docker-compose.png" width="100%" alt="容器配置" />
+<img src="docs/docs/public/img/settings.png" width="100%" alt="系统设置" />
 
-选手登录后验证邮箱，创建或加入队伍，在比赛页面初始化题目、下载附件、启动靶机并提交 Flag。详见[选手操作流程](docs/docs/guide/features/playing.md)。
+## 开始使用
 
-## 功能概览
-
-- **多种题型**：静态题、每队独立生成附件的动态题、共享 Pod 网络的容器题、基于 Kube-OVN VPC 的隔离容器题，以及 KubeVirt 虚拟机靶机。
-- **多 Flag 与计分**：单题支持多个 Flag 独立计分，支持静态、线性和对数计分曲线与三血奖励。
-- **网络与流量**：支持 FRP 端口转发、网络策略和渗透靶场拓扑；可捕获靶机流量并在线回放、检索 Flag。
-- **作弊检测**：内置共用 IP、跨队 Flag 提交检测，提供证据链和管理员复核流程。
-- **赛事管理**：题目、比赛、队伍、提交、排行榜、公告、Writeup、提示与批量操作。
-- **账号与集成**：本地账号、邮箱验证、OAuth2 / OIDC、CAS、RBAC、Webhook 和 SMTP。
-- **运维能力**：镜像预热与检测、生成器与靶机管理、任务队列、定时任务、Prometheus 指标、在线系统设置与中英文界面。
+- **部署平台**：按[快速上手](docs/docs/guide/start/quick-start.mdx)准备 Kubernetes 集群，并使用 Helm 安装；完整的集群准备和配置说明见[Helm 部署](docs/docs/deploy/helm.md)。
+- **组织比赛**：阅读[比赛管理](docs/docs/admin/contests.md)和[题目管理](docs/docs/admin/challenges.md)，创建比赛、添加题目并检查选手访问。
+- **参加比赛**：阅读[选手操作流程](docs/docs/guide/features/playing.md)，完成邮箱验证、组队、初始化题目和提交 Flag。
+- **深入了解**：出题格式、动态容器、靶场拓扑、流量分析等功能见[功能指南](docs/docs/guide/features/challenge.md)。
 
 ## 文档
 

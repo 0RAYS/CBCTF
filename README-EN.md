@@ -17,55 +17,66 @@ English · [简体中文](README.md)
 
 ---
 
-CBCTF is a CTF competition platform maintained by [0RAYS](https://github.com/0RAYS) and built for Kubernetes. It covers the full contest workflow: authoring challenges, running contests, playing, and reviewing results. It supports static challenges, per-team dynamic attachments, dynamic containers and virtual-machine targets, along with multi-flag scoring, teams, cheat detection, traffic replay, and online administration.
+CBCTF is a CTF competition platform maintained by [0RAYS](https://github.com/0RAYS), built with Go and natively orchestrated on Kubernetes. It covers the full contest workflow: authoring challenges, running contests, playing, and reviewing results. It supports static challenges, per-team dynamic attachments, dynamic containers and virtual-machine targets, along with multi-flag scoring, teams, cheat detection, traffic replay, and online administration.
 
 <img src="docs/docs/public/img/homepage.png" width="100%" alt="Homepage" />
 
-## Quick Start
-
-### Deploy the platform
-
-Prepare a Kubernetes cluster and Helm, then install CBCTF:
-
-```bash
-helm repo add cbctf https://cbctf.0rays.club
-helm repo update
-helm show values cbctf/cbctf > values.yaml
-# Adjust values.yaml: set the public URL, allowed origins, hostname and storage
-helm upgrade --install cbctf cbctf/cbctf \
-  -n cbctf --create-namespace -f values.yaml --wait --timeout 10m
-```
-
-Read the generated administrator password from the log:
-
-```bash
-kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
-```
-
-See the [Quick Start](docs/docs/guide/start/quick-start.mdx) for cluster prerequisites, Helm values, and initial setup. The guides are currently available in Chinese.
-
-### Run a contest
-
-1. Configure SMTP and the default registration group in the admin panel.
-2. Create challenges with flags, attachments, generators or container environments.
-3. Create a contest with its schedule, team size and rules, then add challenges.
-4. Verify registration, challenge visibility and target access with a regular account before the contest starts.
-
-See [Contest Management](docs/docs/admin/contests.md) and [Challenge Management](docs/docs/admin/challenges.md) (Chinese).
-
-### Play
-
-Players verify their email, create or join a team, initialize challenges, download attachments, start targets and submit flags. See the [Player Guide](docs/docs/guide/features/playing.md) (Chinese).
-
 ## Features
 
-- **Challenge types**: static challenges, dynamic attachments generated per team, shared-Pod containers, isolated Kube-OVN VPC containers, and KubeVirt virtual machines.
-- **Flags and scoring**: multiple independently scored flags per challenge, static/linear/logarithmic score curves and blood bonuses.
-- **Networking and traffic**: FRP port forwarding, network policies and penetration-range topologies; traffic capture with online replay and flag search.
-- **Cheat detection**: shared-IP and cross-team flag submissions with evidence chains and admin review.
-- **Contest management**: challenges, contests, teams, submissions, leaderboards, announcements, writeups, hints and bulk actions.
-- **Accounts and integrations**: local accounts, email verification, OAuth2 / OIDC, CAS, RBAC, webhooks and SMTP.
-- **Operations**: image prewarming and detection, generator and target management, task queues, cron jobs, Prometheus metrics, online settings and a bilingual interface.
+### Challenge Types
+
+| Type | Description |
+| --- | --- |
+| **Static** | All teams share the same attachment and flag |
+| **Dynamic Attachment** | A container generates unique attachments per team, each with a different flag |
+| **Dynamic Container · Pod Mode** | Multiple containers share one Pod network and communicate via `localhost` |
+| **Dynamic Container · VPC Mode** | Each container runs in its own Pod with a static IP, ideal for penetration and network ranges |
+| **Virtual Machine Target** | KubeVirt-backed virtual machines with cloud-init configuration and isolated networking |
+
+Each challenge supports multiple flags scored independently.
+
+<img src="docs/docs/public/img/challenges.png" width="100%" alt="Challenge List" />
+
+### Flag Types
+
+The flag prefix is configurable in event settings (default: `CBCTF`):
+
+| Type | Raw Value | Actual Flag |
+| --- | --- | --- |
+| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}` |
+| `leet` | `leet{this_is_a_flag}` | `CBCTF{ThiS-ls_4-fIaG}` |
+| `uuid` | `uuid{}` | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
+
+### Platform Capabilities
+
+- **Dynamic Scoring** — static, linear and logarithmic score curves; 1st/2nd/3rd blood earn an additional 5% / 3% / 1% of the challenge score
+- **Networking and Traffic** — FRP port forwarding preserving client IPs, network policies, penetration-range topologies, traffic capture with online replay and flag search
+- **Cheat Detection** — shared-IP and cross-team flag submission detection with evidence chains and admin review
+- **Contest Management** — challenges, contests, teams, submissions, leaderboards, announcements, writeups, hints and bulk actions
+- **Accounts and Integrations** — local accounts, email verification, OAuth2 / OIDC, CAS, RBAC, webhooks and SMTP
+- **Platform Branding** — global configuration for logo, name, theme color, and more
+- **Online Settings** — runtime settings and per-route rate limits managed in the admin panel, applied on save or after a restart as required
+- **Operations** — image prewarming and detection, generator and target management, task queues, cron jobs, Prometheus metrics and logs
+- **Internationalization** — Chinese and English interface
+- **Infrastructure** — Valkey cache / task queue, PostgreSQL storage and shared network storage
+
+<img src="docs/docs/public/img/dashboard.png" width="100%" alt="Admin Dashboard" />
+<img src="docs/docs/public/img/contest.png" width="100%" alt="Contest" />
+<img src="docs/docs/public/img/leaderboard-1.png" width="100%" alt="Leaderboard" />
+<img src="docs/docs/public/img/leaderboard-2.png" width="100%" alt="Leaderboard (Chart)" />
+<img src="docs/docs/public/img/victims-1.png" width="100%" alt="Victim List" />
+<img src="docs/docs/public/img/victims-2.png" width="100%" alt="Victim Detail" />
+<img src="docs/docs/public/img/docker-compose.png" width="100%" alt="Container Config" />
+<img src="docs/docs/public/img/settings.png" width="100%" alt="System Settings" />
+
+## Getting Started
+
+- **Deploy the platform**: prepare a Kubernetes cluster and install with Helm following the [Quick Start](docs/docs/guide/start/quick-start.mdx); see [Helm Deployment](docs/docs/deploy/helm.md) for cluster setup and configuration details.
+- **Organize a contest**: read [Contest Management](docs/docs/admin/contests.md) and [Challenge Management](docs/docs/admin/challenges.md) to create contests, add challenges and verify participant access.
+- **Participate**: follow the [Player Guide](docs/docs/guide/features/playing.md) to verify email, join a team, initialize challenges and submit flags.
+- **Go deeper**: see the [Feature Guides](docs/docs/guide/features/challenge.md) for authoring formats, dynamic containers, range topologies and traffic analysis.
+
+The guides are currently available in Chinese.
 
 ## Documentation
 
