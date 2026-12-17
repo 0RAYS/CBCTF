@@ -58,3 +58,24 @@ func TestVictimRunningCountExcludesDeletedByDefault(t *testing.T) {
 		t.Fatalf("the running count must exclude deleted victims by default: %s", counted)
 	}
 }
+
+func TestVictimListRejectsNonContainerChallenge(t *testing.T) {
+	tx := queryFailureDB(t)
+	if err := tx.Callback().Query().After("gorm:query").Register("test:challenge_type", func(query *gorm.DB) {
+		if challenge, ok := query.Statement.Dest.(*model.Challenge); ok {
+			challenge.ID = 1
+			challenge.Type = model.StaticChallengeType
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	statements := captureSQL(t, tx)
+	if _, _, _, ret := GetVictims(tx, model.Contest{}, dto.GetVictimsForm{ChallengeID: "static"}); ret.OK {
+		t.Fatal("a non-container challenge must not produce an empty victim list")
+	}
+	for _, statement := range *statements {
+		if strings.HasPrefix(statement, `SELECT * FROM "victims"`) {
+			t.Fatalf("victim list was queried for a rejected challenge: %s", statement)
+		}
+	}
+}

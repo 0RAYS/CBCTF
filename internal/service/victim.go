@@ -476,8 +476,11 @@ func GetVictims(tx *gorm.DB, contest model.Contest, form dto.GetVictimsForm) ([]
 	var challengeID uint
 	if form.ChallengeID != "" {
 		challenge, ret := db.InitChallengeRepo(tx).GetByRandID(form.ChallengeID)
-		if !ret.OK || challenge.Type != model.PodsChallengeType {
+		if !ret.OK {
 			return nil, 0, 0, ret
+		}
+		if challenge.Type != model.PodsChallengeType {
+			return nil, 0, 0, model.FailRetVal(i18n.Model.Challenge.InvalidType, "Challenge", "type="+string(challenge.Type), nil)
 		}
 		challengeID = challenge.ID
 	}
