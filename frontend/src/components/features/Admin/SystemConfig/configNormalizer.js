@@ -1,5 +1,8 @@
 /** Normalizes the flat backend settings into the nested shape the form edits. */
 
+export const GIN_MODES = ['debug', 'test', 'release'];
+export const WORKER_LOG_LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'];
+
 const fallback = (value, defaultValue) => (value !== undefined && value !== null ? value : defaultValue);
 
 // The backend stores log levels in lower case, the selects expect upper case.

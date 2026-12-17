@@ -4,6 +4,7 @@ import { ConfigSection } from '@/components/features/Admin/SystemConfig/fields/C
 import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/ConfigField';
 import { ConfigListField } from '@/components/features/Admin/SystemConfig/fields/ConfigListField';
 import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput';
+import { GIN_MODES } from '@/components/features/Admin/SystemConfig/configNormalizer';
 
 export function GinConfigSection({ config, updateConfig }) {
   const { t } = useTranslation();
@@ -15,7 +16,7 @@ export function GinConfigSection({ config, updateConfig }) {
         label={t('admin.system.labels.ginMode')}
         type="select"
         value={config.gin.mode}
-        options={['debug', 'test', 'release']}
+        options={GIN_MODES}
         onChange={(value) =>
           updateConfig((draft) => {
             draft.gin.mode = value;

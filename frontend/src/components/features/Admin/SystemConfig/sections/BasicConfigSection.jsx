@@ -5,6 +5,7 @@ import { Button } from '@/components/common';
 import { ConfigSection } from '@/components/features/Admin/SystemConfig/fields/ConfigSection';
 import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/ConfigField';
 import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput';
+import { WORKER_LOG_LEVELS } from '@/components/features/Admin/SystemConfig/configNormalizer';
 
 export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, isUploadingGeoCityDB }) {
   const { t } = useTranslation();
@@ -49,7 +50,7 @@ export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, is
         label={t('admin.system.labels.workerLog')}
         type="select"
         value={config.asynq.log.level}
-        options={['DEBUG', 'INFO', 'WARNING', 'ERROR']}
+        options={WORKER_LOG_LEVELS}
         onChange={(value) =>
           updateConfig((draft) => {
             draft.asynq.log.level = value;
