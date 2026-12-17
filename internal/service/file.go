@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -135,7 +134,7 @@ func SaveWriteup(tx *gorm.DB, contest model.Contest, team model.Team, file *mult
 			"writeups",
 			"contest-"+strconv.FormatUint(uint64(contest.ID), 10),
 			"team-"+strconv.FormatUint(uint64(team.ID), 10),
-			time.Now().Format("2006-01-02 15:04:05")+suffix,
+			utils.UUID()+suffix,
 		)),
 		Model:   model.Name(team),
 		ModelID: team.ID,

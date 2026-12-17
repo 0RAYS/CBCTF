@@ -68,7 +68,10 @@ func DownloadFile(eventType string) gin.HandlerFunc {
 
 // saveUploadedFile 写入上传内容，写入失败时删除刚登记的文件记录。
 func saveUploadedFile(ctx *gin.Context, file *multipart.FileHeader, record model.File) error {
-	err := ctx.SaveUploadedFile(file, string(record.Path))
+	err := os.MkdirAll(filepath.Dir(string(record.Path)), 0o755)
+	if err == nil {
+		err = ctx.SaveUploadedFile(file, string(record.Path))
+	}
 	if err == nil {
 		return nil
 	}

@@ -77,3 +77,36 @@ func TestFailedUploadDropsTheFileRecord(t *testing.T) {
 		t.Fatalf("the record of a failed upload was not dropped: %s", joined)
 	}
 }
+
+func TestUploadCreatesMissingParentDirectory(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile(string(model.PictureFileType), "picture.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = part.Write([]byte("png")); err != nil {
+		t.Fatal(err)
+	}
+	if err = writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	gin.SetMode(gin.TestMode)
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ctx.Request = httptest.NewRequest("POST", "/upload", &body)
+	ctx.Request.Header.Set("Content-Type", writer.FormDataContentType())
+	header, err := ctx.FormFile(string(model.PictureFileType))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "pictures", "nested", "picture.png")
+	record := model.File{RandID: utils.UUID(), Path: model.FilePath(path)}
+	if err = saveUploadedFile(ctx, header, record); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "png" {
+		t.Fatalf("uploaded file missing: %q %v", data, err)
+	}
+}
