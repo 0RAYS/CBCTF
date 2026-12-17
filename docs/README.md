@@ -35,7 +35,7 @@ DOCS_BASE=/CBCTF/ pnpm build
 - 使用 `_nav.json` 和 `_meta.json` 控制导航与侧边栏顺序，不通过文件名前缀排序。
 - 每个页面需要包含 `title` 和 `description` frontmatter，用于 SEO、站内搜索和 `llms.txt`。
 - Frontmatter 必须放在文件最前面，MDX `import` 放在其后；`pnpm check` 检查元数据及本地链接、图片、侧边栏条目。
-- 以任务为导向编写标题和示例，保持代码块最小、可复制、版本准确。
+- 文档面向平台运维、比赛组织者和选手，以任务为导向编写标题、步骤与示例，保持代码块最小、可复制、版本准确。发布流程、仓库结构与开发构建说明留在开发文档中，不写入用户文档。
 - 新增 MDX 组件前优先使用 Rspress 内置组件；全局样式放在 `styles/global.css`。
 
 ## 主题

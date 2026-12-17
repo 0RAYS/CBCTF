@@ -58,17 +58,7 @@ description: 配置镜像预热、靶机启动、附件生成器容量和资源�
 
 后台测试实例按题目归档，实例停止后日志依然可以查看；选手靶机的日志随实例保留，实例被删除后不再显示。
 
-对应的接口按资源划分，无需查询参数：
-
-| 接口 | 内容 |
-| --- | --- |
-| `GET /admin/victims/run-logs` | 最近的靶机与测试实例运行记录 |
-| `GET /admin/victims/:victimID/run-logs` | 指定靶机实例的启停日志 |
-| `GET /admin/challenges/:challengeID/test/run-logs` | 指定题目的后台测试实例启停日志 |
-| `GET /admin/generators/run-logs` | 最近的生成器运行记录 |
-| `GET /admin/generators/:generatorID/run-logs` | 指定生成器实例的启停日志 |
-
-比赛范围内的实例另有对应的比赛级接口，权限见[角色权限](../admin/rbac)。
+比赛范围内的实例在比赛管理对应的靶机、测试和生成器页面中查看同样的日志，权限见[角色权限](../admin/rbac)。
 
 ## 靶机创建与就绪
 

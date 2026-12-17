@@ -17,150 +17,72 @@
 
 ---
 
-CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，基于 Go 语言构建，原生支持
-Kubernetes编排。平台支持动态附件生成、动态容器分发、容器与虚拟机混合部署、网络渗透场景构建等特性。
+CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原生运行在 Kubernetes 上。平台覆盖出题、办赛、参赛和赛后复盘的完整流程：支持静态题、动态附件题、动态容器题和虚拟机靶机，也支持多 Flag 计分、队伍管理、作弊检测、流量回放与在线运维配置。
 
 <img src="docs/docs/public/img/homepage.png" width="100%" alt="首页" />
 
-## 功能特性
+## 快速开始
 
-### 题目类型
+### 部署平台
 
-| 类型                | 说明                                  |
-|-------------------|-------------------------------------|
-| **静态题目**          | 所有队伍共用附件，flag 相同                    |
-| **动态附件**          | 容器为每个队伍独立生成附件，flag 各不相同             |
-| **动态容器 · Pod 模式** | 多容器共享同一 Pod 网络，容器间通过 `localhost` 通信 |
-| **动态容器 · VPC 模式** | 每个容器独立 Pod，须分配静态 IP，适合渗透场景          |
+准备一个可用的 Kubernetes 集群和 Helm，然后安装 CBCTF：
 
-每道题目均可配置多个 flag，每个 flag 独立计分。
-
-<img src="docs/docs/public/img/challenges.png" width="100%" alt="题目列表" />
-
-### Flag 类型
-
-flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
-
-| 类型       | 原始值                      | 实际 Flag                                       |
-|----------|--------------------------|-----------------------------------------------|
-| `static` | `static{this_is_a_flag}` | `CBCTF{this_is_a_flag}`                       |
-| `leet`   | `leet{this_is_a_flag}`   | `CBCTF{ThiS-ls_4-fIaG}`                       |
-| `uuid`   | `uuid{}`                 | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
-
-### 平台能力
-
-- **动态分值** — 一二三血额外获得题目分值的 5% / 3% / 1%
-- **Frp 内网穿透** — 容器端口转发，保留原始客户端 IP
-- **SMTP 邮件验证** — 注册验证与密码找回
-- **Writeup 管理** — 支持收集与批量下载
-- **OAuth / OIDC** — 第三方认证，支持用户组自动分配
-- **平台品牌化** — Logo、名称、主题色等全局配置
-- **在线配置** — 在后台维护运行设置，按配置项要求保存或重启生效
-- **路由频率限制** — 后台按路由调整 API 限流，保存后立即生效
-- **Webhook** - GET / POST
-- **国际化（i18n）** — 多语言界面支持
-- **Prometheus 监控** — 完整的运行时指标暴露
-- **Valkey 缓存 / 任务队列** + **PostgreSQL 数据存储** + **NFS 网络存储**
-
-<img src="docs/docs/public/img/dashboard.png" width="100%" alt="管理后台" />
-<img src="docs/docs/public/img/contest.png" width="100%" alt="比赛详情" />
-<img src="docs/docs/public/img/leaderboard-1.png" width="100%" alt="排行榜" />
-<img src="docs/docs/public/img/leaderboard-2.png" width="100%" alt="排行榜（图表）" />
-<img src="docs/docs/public/img/contest-settings.png" width="100%" alt="比赛设置" />
-<img src="docs/docs/public/img/settings.png" width="100%" alt="系统设置" />
-<img src="docs/docs/public/img/branding.png" width="100%" alt="品牌化配置" />
-<img src="docs/docs/public/img/log.png" width="100%" alt="日志" />
-
-## 开始使用
-
-- **部署平台**：按[快速上手](docs/docs/guide/start/quick-start.mdx)准备 Kubernetes 集群并使用 Helm 安装。
-- **组织比赛**：阅读[比赛管理](docs/docs/admin/contests.md)，创建比赛、添加题目并检查选手访问。
-- **参加比赛**：阅读[选手操作流程](docs/docs/guide/features/playing.md)，完成邮箱验证、组队和解题。
-
-## 动态容器
-
-### 网络模式
-
-创建容器题时，通过 Compose 配置选择网络模式：
-
-| 模式      | 声明方式              | 说明                              |
-|---------|-------------------|---------------------------------|
-| **Pod** | `x-mode: pod`     | 所有 service 合并进一个 Pod，容器间可直接通信        |
-| **VPC** | `x-mode: vpc`     | 基于 Kube-OVN 的 VPC 网络隔离，每个 service 一个 Pod，需手动指定 IP |
-
-### 配置示例
-
-**Pod 模式**
-
-```yaml
-x-mode: pod
-services:
-  web:
-    image: nginx:alpine
-    x-isvm: false
-    ports:
-      - "80:80"
+```bash
+helm repo add cbctf https://cbctf.0rays.club
+helm repo update
+helm show values cbctf/cbctf > values.yaml
+# 按需修改 values.yaml，至少设置公开地址、访问来源、域名与存储
+helm upgrade --install cbctf cbctf/cbctf \
+  -n cbctf --create-namespace -f values.yaml --wait --timeout 10m
 ```
 
-> 完整示例：[example/pods/pod/docker-compose.yaml](example/pods/pod/docker-compose.yaml)
+首次启动后，从日志获取初始管理员密码：
 
-**VPC 模式（含 KubeVirt 虚拟机）**
-
-```yaml
-x-mode: vpc
-services:
-  web:
-    # 使用可启动的 containerDisk 镜像
-    image: registry.example.com/challenges/vm-web:v1
-    mem_limit: 512m
-    x-isvm: true
-    x-boot:
-      bootloader: efi
-      secure_boot: false
-    x-cloudinit:
-      users:
-        - name: root
-    networks:
-      vpc:
-        ipv4_address: 192.168.1.10
-        mac_address: "00:00:00:00:01:01"
-networks:
-  vpc:
-    ipam:
-      config:
-        - subnet: 192.168.1.0/24
-          gateway: 192.168.1.1
+```bash
+kubectl logs -n cbctf deployment/cbctf | grep "Init Admin"
 ```
 
-> 完整示例：[example/pods/vpc/docker-compose.yaml](example/pods/vpc/docker-compose.yaml)
+完整的集群准备、Helm 配置和初始设置步骤见[快速上手](docs/docs/guide/start/quick-start.mdx)。
 
-<img src="docs/docs/public/img/docker-compose.png" width="100%" alt="容器配置" />
-<img src="docs/docs/public/img/vm.png" width="100%" alt="虚拟机" />
-<img src="docs/docs/public/img/victims-1.png" width="100%" alt="靶机列表" />
-<img src="docs/docs/public/img/victims-2.png" width="100%" alt="靶机详情" />
+### 组织比赛
 
-## 动态附件
+1. 进入管理后台，完成 SMTP 和注册默认分组设置。
+2. 在「题目管理」创建题目，配置 Flag、附件、生成器或容器环境。
+3. 在「比赛管理」创建比赛，设置时间、队伍人数和规则，并加入题目。
+4. 开赛前用普通账号检查报名、题目可见性和靶机访问。
 
-基于 Kubernetes 容器化生成，支持上传 Python 脚本，在隔离环境中为每个队伍生成唯一附件。
+详见[比赛管理](docs/docs/admin/contests.md)和[题目管理](docs/docs/admin/challenges.md)。
 
-**出题准备：**
+### 参加比赛
 
-- 容器必须包含 `sleep` 和 `unzip`
-- 脚本路径固定为 `/root/run.sh <team_id> <base64_encoded_flags>`
-- 产物须写入 `/root/mnt/attachments/{id}.zip`
-- 建议固定镜像版本或 digest，保持比赛期间的环境一致
+选手登录后验证邮箱，创建或加入队伍，在比赛页面初始化题目、下载附件、启动靶机并提交 Flag。详见[选手操作流程](docs/docs/guide/features/playing.md)。
 
-> 完整示例：[example/dynamic/README.md](example/dynamic/README.md)
+## 功能概览
 
-## Kubernetes 依赖
+- **多种题型**：静态题、每队独立生成附件的动态题、共享 Pod 网络的容器题、基于 Kube-OVN VPC 的隔离容器题，以及 KubeVirt 虚拟机靶机。
+- **多 Flag 与计分**：单题支持多个 Flag 独立计分，支持静态、线性和对数计分曲线与三血奖励。
+- **网络与流量**：支持 FRP 端口转发、网络策略和渗透靶场拓扑；可捕获靶机流量并在线回放、检索 Flag。
+- **作弊检测**：内置共用 IP、跨队 Flag 提交检测，提供证据链和管理员复核流程。
+- **赛事管理**：题目、比赛、队伍、提交、排行榜、公告、Writeup、提示与批量操作。
+- **账号与集成**：本地账号、邮箱验证、OAuth2 / OIDC、CAS、RBAC、Webhook 和 SMTP。
+- **运维能力**：镜像预热与检测、生成器与靶机管理、任务队列、定时任务、Prometheus 指标、在线系统设置与中英文界面。
 
-动态容器与动态附件功能依赖以下组件：
+## 文档
 
-| 组件                                                               | 用途       |
-|------------------------------------------------------------------|----------|
-| [Kube-OVN](https://kubeovn.github.io/docs/stable/start/prepare/) | VPC 网络隔离 |
-| [Multus CNI](https://github.com/k8snetworkplumbingwg/multus-cni) | 多网络接口    |
-| [KubeVirt](https://kubevirt.io/)                                 | 虚拟机调度    |
+| 文档 | 内容 |
+| --- | --- |
+| [介绍](docs/docs/guide/start/introduction.md) | 平台能力与适用场景 |
+| [快速上手](docs/docs/guide/start/quick-start.mdx) | 从集群准备到完成第一场比赛 |
+| [集群搭建](docs/docs/deploy/cluster.mdx) | 准备 K3S、Kube-OVN、Multus、KubeVirt 与存储 |
+| [Helm 部署](docs/docs/deploy/helm.md) | 安装、配置、持久化与外部数据库 |
+| [升级与版本](docs/docs/deploy/release.md) | 选择版本、升级与回滚 |
+| [功能指南](docs/docs/guide/features/challenge.md) | 出题、计分、容器、靶场、认证等使用教程 |
+| [管理员指南](docs/docs/admin/overview.mdx) | 后台各页面与常用管理流程 |
+| [故障排查](docs/docs/deploy/troubleshooting.md) | 常见部署与运行问题 |
+
+## 运行依赖
+
+平台部署在 Kubernetes 集群内，使用 PostgreSQL 18、Valkey 9 和共享存储。动态容器题依赖 Kube-OVN 与 Multus CNI，虚拟机题目额外依赖 KubeVirt；使用 FRP 端口转发时需要自行部署 FRPS。
 
 ## 许可证
 
