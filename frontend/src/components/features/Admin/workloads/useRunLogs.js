@@ -31,25 +31,30 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
       .catch(() => null);
   });
 
+  const active = enabled && reloadKey !== '' && reloadKey != null;
+
   // A new target or an explicit reload starts watching the logs again before the render is committed.
-  const loadKey = `${reloadKey}:${reloadCount}:${enabled}`;
+  const loadKey = `${reloadKey}:${reloadCount}:${active}`;
   const [seenLoad, setSeenLoad] = useState(null);
-  if (enabled && seenLoad !== loadKey) {
+  if (active && seenLoad !== loadKey) {
     setSeenLoad(loadKey);
     setPolling(true);
+  } else if (!active && seenLoad !== null) {
+    setSeenLoad(null);
+    setPolling(false);
   }
 
   useEffect(() => {
-    if (!enabled) {
+    if (!active) {
       generation.current += 1;
       return;
     }
     pollState.current = { running: false, since: Date.now() };
     load();
-  }, [reloadKey, reloadCount, enabled]);
+  }, [reloadKey, reloadCount, active]);
 
   useEffect(() => {
-    if (!polling || !enabled) return undefined;
+    if (!polling || !active) return undefined;
     const stop = startVisiblePolling(async () => {
       const payload = await load();
       if (!payload) return;
@@ -62,7 +67,7 @@ export default function useRunLogs({ fetchLogs, reloadKey = '', enabled = true }
       }
     }, POLL_INTERVAL);
     return stop;
-  }, [polling, enabled]);
+  }, [polling, active]);
 
   const refresh = useCallback(() => {
     pollState.current = { running: false, since: Date.now() };

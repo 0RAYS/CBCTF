@@ -101,6 +101,16 @@ test('a disabled hook asks for nothing', async (t) => {
   assert.deepEqual(host.value.logs, []);
 });
 
+test('a hook without a target asks for nothing', async (t) => {
+  requests.length = 0;
+  const host = mountHook(() => useRunLogs({ fetchLogs: () => getAdminVictimRunLogs(undefined), reloadKey: '' }));
+  t.after(() => host.unmount());
+
+  await host.flush();
+  assert.equal(requests.length, 0);
+  assert.deepEqual(host.value.logs, []);
+});
+
 test('a response for a previous target never replaces the logs of the current one', async (t) => {
   requests.length = 0;
   let victimId = 12;
