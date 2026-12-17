@@ -4,7 +4,7 @@ Frontend is the embedded React app for CBCTF. Trust executable config over stale
 
 ## Commands
 
-- Use pnpm 12.26.0: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`, `pnpm preview`.
+- Use pnpm 12.29.0: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`, `pnpm preview`.
 - `pnpm lint` runs `eslint . --fix`; expect it to rewrite files.
 - `pnpm build` outputs `dist/`, which is embedded by `dist.go` into the Go binary.
 - `pnpm test` runs the committed Node test suite (models, payloads, sessions, polling, and architecture). No extra test dependency is required.
