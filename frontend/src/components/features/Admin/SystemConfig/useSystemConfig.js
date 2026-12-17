@@ -64,6 +64,14 @@ export function useSystemConfig(initialConfig, t) {
       try {
         const response = await uploadGeoCityDB(file);
         if (response.code === 200) {
+          const geocityDB = response.data?.geocity_db;
+          if (geocityDB) {
+            updateConfig((draft) => {
+              if (draft) {
+                draft.geocity_db = geocityDB;
+              }
+            });
+          }
           toast.success({ description: t('admin.system.toast.uploadGeoCityDBSuccess') });
           return { success: true };
         }
@@ -80,7 +88,7 @@ export function useSystemConfig(initialConfig, t) {
         setIsUploadingGeoCityDB(false);
       }
     },
-    [t]
+    [t, updateConfig]
   );
 
   const handleRestartSystem = useCallback(async () => {

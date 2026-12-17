@@ -187,7 +187,7 @@ func UploadGeoCityDB(ctx *gin.Context) {
 		return
 	}
 	ctx.Set(middleware.CTXEventSuccessKey, true)
-	resp.JSON(ctx, model.SuccessRetVal())
+	resp.JSON(ctx, model.SuccessRetVal(gin.H{"geocity_db": path}))
 }
 
 func RestartSystem(ctx *gin.Context) {
