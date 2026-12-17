@@ -15,11 +15,16 @@ import (
 	"CBCTF/internal/model"
 )
 
+func useTempDataDir(t *testing.T) {
+	t.Helper()
+	previous := config.Env
+	config.Env = &config.Config{}
+	t.Cleanup(func() { config.Env = previous })
+	t.Chdir(t.TempDir())
+}
+
 func TestCaptureContainerRunsOutsideRootAndKeepsCapabilities(t *testing.T) {
-	previousConfig := config.Env
-	path := t.TempDir()
-	config.Env = &config.Config{DataDir: path}
-	t.Cleanup(func() { config.Env = previousConfig })
+	useTempDataDir(t)
 
 	victim := model.Victim{ID: 7}
 	capture := captureContainer(victim, "pod-victim-7.pcap")
@@ -82,10 +87,7 @@ func TestCaptureContainerRunsOutsideRootAndKeepsCapabilities(t *testing.T) {
 }
 
 func TestCaptureContainerDeclaresTheCaptureUser(t *testing.T) {
-	previousConfig := config.Env
-	path := t.TempDir()
-	config.Env = &config.Config{DataDir: path}
-	t.Cleanup(func() { config.Env = previousConfig })
+	useTempDataDir(t)
 
 	capture := captureContainer(model.Victim{ID: 7}, "pod-victim-7.pcap")
 	declared := make(map[string]string, len(capture.Env))
@@ -106,12 +108,13 @@ func TestCaptureContainerDeclaresTheCaptureUser(t *testing.T) {
 }
 
 func TestCaptureContainerMountsGeoIPDatabaseOutsideRoot(t *testing.T) {
-	previousConfig := config.Env
-	path := t.TempDir()
-	config.Env = &config.Config{DataDir: path}
-	t.Cleanup(func() { config.Env = previousConfig })
+	useTempDataDir(t)
 
-	if err := os.WriteFile(filepath.Join(path, "GeoLite2-City.mmdb"), []byte("db"), 0o644); err != nil {
+	geoIP := filepath.Join(config.DataDir, "GeoLite2-City.mmdb")
+	if err := os.MkdirAll(filepath.Dir(geoIP), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(geoIP, []byte("db"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	capture := captureContainer(model.Victim{}, "frpc.pcap")
@@ -136,10 +139,7 @@ func TestCaptureContainerMountsGeoIPDatabaseOutsideRoot(t *testing.T) {
 }
 
 func TestPrepareCaptureTrafficDirHandsDirectoryToCaptureUser(t *testing.T) {
-	previousConfig := config.Env
-	path := t.TempDir()
-	config.Env = &config.Config{DataDir: path}
-	t.Cleanup(func() { config.Env = previousConfig })
+	useTempDataDir(t)
 
 	victim := model.Victim{ID: 3}
 	if err := prepareCaptureTrafficDir(victim); err != nil {

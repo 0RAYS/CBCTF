@@ -37,7 +37,7 @@ func (f FilePath) Value() (driver.Value, error) {
 	if f == "" {
 		return nil, nil
 	}
-	return strings.TrimPrefix(string(f), config.Env.DataDir), nil
+	return strings.TrimPrefix(string(f), config.DataDir), nil
 }
 
 func (f *FilePath) Scan(value any) error {
@@ -49,7 +49,7 @@ func (f *FilePath) Scan(value any) error {
 		*f = ""
 		return nil
 	}
-	*f = FilePath(filepath.Join(config.Env.DataDir, strings.TrimLeft(string(bytes), `/\`)))
+	*f = FilePath(filepath.Join(config.DataDir, strings.TrimLeft(string(bytes), `/\`)))
 	return nil
 }
 

@@ -1,6 +1,4 @@
 public_url: http://127.0.0.1:8000
-# Data directory and NFS mount path if needed
-data_dir: ./data
 asynq:
   log:
     # DEBUG INFO WARNING ERROR

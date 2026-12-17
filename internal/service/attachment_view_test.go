@@ -5,16 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"CBCTF/internal/config"
 	"CBCTF/internal/log"
 	"CBCTF/internal/model"
 )
 
 func TestChallengeListAndStatusUseDownloadNameInsteadOfServerPath(t *testing.T) {
-	previous, previousLog := config.Env, log.Logger
-	config.Env = &config.Config{DataDir: t.TempDir()}
+	previousLog := log.Logger
 	log.Init()
-	t.Cleanup(func() { config.Env, log.Logger = previous, previousLog })
+	t.Cleanup(func() { log.Logger = previousLog })
+	t.Chdir(t.TempDir())
 	// Only file presentation is exercised; database queries run without a connection.
 	tx := queryFailureDB(t)
 	challenge := model.Challenge{ID: 3, Type: model.StaticChallengeType}

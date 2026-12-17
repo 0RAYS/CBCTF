@@ -80,13 +80,12 @@ func SystemConfig(ctx *gin.Context) {
 		frps.Token = ""
 		maskedFrps[i] = frps
 	}
-	geocityDBPath := filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb")
+	geocityDBPath := filepath.Join(config.DataDir, "GeoLite2-City.mmdb")
 	if _, err := os.Stat(geocityDBPath); err != nil {
 		geocityDBPath = ""
 	}
 	data := gin.H{
 		"public_url": config.Env.PublicURL,
-		"data_dir":   config.Env.DataDir,
 
 		"asynq_log_level":              config.Env.Asynq.Log.Level,
 		"asynq_victim_concurrency":     config.Env.Asynq.Concurrency.Victim,
@@ -167,7 +166,7 @@ func UploadGeoCityDB(ctx *gin.Context) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UploadGeoCityDBEventType)
-	path := filepath.Join(config.Env.DataDir, "GeoLite2-City.mmdb")
+	path := filepath.Join(config.DataDir, "GeoLite2-City.mmdb")
 	if err = ctx.SaveUploadedFile(file, path); err != nil {
 		log.Logger.Warningf("Failed to save GeoCityDB: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))

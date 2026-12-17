@@ -13,7 +13,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 
-	"CBCTF/internal/config"
 	gen "CBCTF/internal/generator"
 	"CBCTF/internal/model"
 )
@@ -23,9 +22,9 @@ type generatorRoundTrip func(*http.Request) (*http.Response, error)
 func (f generatorRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestGeneratorPublishesOnlyCompletedZipWithoutExec(t *testing.T) {
-	previousConfig, previousHTTP := config.Env, generatorHTTP
-	config.Env = &config.Config{DataDir: t.TempDir()}
-	t.Cleanup(func() { config.Env = previousConfig; generatorHTTP = previousHTTP })
+	previousHTTP := generatorHTTP
+	useTempDataDir(t)
+	t.Cleanup(func() { generatorHTTP = previousHTTP })
 	generator := model.Generator{ID: 9, Name: "generator", ChallengeID: 3, GeneratorToken: "test-token"}
 	pod := &corev1.Pod{
 		Name:      generator.Name,

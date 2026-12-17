@@ -33,11 +33,7 @@ func CollectMetrics() (*SystemMetrics, error) {
 	if err != nil {
 		return nil, err
 	}
-	diskPath := config.Env.DataDir
-	if diskPath == "" {
-		diskPath = "."
-	}
-	d, err := disk.Usage(diskPath)
+	d, err := disk.Usage(config.DataDir)
 	if err != nil {
 		return nil, err
 	}

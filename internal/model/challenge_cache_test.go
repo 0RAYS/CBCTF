@@ -3,14 +3,9 @@ package model
 import (
 	"testing"
 	"time"
-
-	"CBCTF/internal/config"
 )
 
 func TestAttachmentGenerationsAreIsolated(t *testing.T) {
-	previous := config.Env
-	config.Env = &config.Config{DataDir: t.TempDir()}
-	t.Cleanup(func() { config.Env = previous })
 	challenge := Challenge{ID: 12, GeneratorImage: "example/generator:v1",
 		UpdatedAt: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
 	base := challenge.AttachmentCachePathForRevision(7, []string{"flag{a}"}, "source-a")

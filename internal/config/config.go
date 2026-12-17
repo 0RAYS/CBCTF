@@ -5,13 +5,18 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/spf13/viper"
 
 	"CBCTF/internal/log"
 	"CBCTF/internal/utils"
+)
+
+// DataDir and LogDir are fixed relative to the process working directory.
+const (
+	DataDir = "data"
+	LogDir  = "logs"
 )
 
 type FrpsConfig struct {
@@ -48,7 +53,6 @@ type Config struct {
 		Pwd  string `mapstructure:"pwd" json:"pwd"`
 	} `mapstructure:"valkey" json:"valkey"`
 	PublicURL string `mapstructure:"public_url" json:"public_url"`
-	DataDir   string `mapstructure:"data_dir" json:"data_dir"`
 	Gin       struct {
 		Mode   string `mapstructure:"mode" json:"mode"`
 		Host   string `mapstructure:"host" json:"host"`
@@ -163,7 +167,6 @@ func load(path string) (*Config, error) {
 
 func tidy() {
 	Env.PublicURL = strings.TrimSuffix(Env.PublicURL, "/")
-	Env.DataDir = filepath.Clean(Env.DataDir)
 	if Env.Gin.JWT.Secret == "" {
 		Env.Gin.JWT.Secret = utils.UUID()
 	}

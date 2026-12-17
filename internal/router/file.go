@@ -227,7 +227,7 @@ func GetWriteUPs(ctx *gin.Context) {
 
 func ExportContestWriteups(ctx *gin.Context) {
 	contest := middleware.GetContest(ctx)
-	src := filepath.Join(config.Env.DataDir, "writeups", "contest-"+strconv.FormatUint(uint64(contest.ID), 10))
+	src := filepath.Join(config.DataDir, "writeups", "contest-"+strconv.FormatUint(uint64(contest.ID), 10))
 	if stat, err := os.Stat(src); err != nil || !stat.IsDir() {
 		if err != nil && !os.IsNotExist(err) {
 			log.Logger.Warningf("Failed to stat writeup directory: %s", err)

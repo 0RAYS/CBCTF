@@ -17,7 +17,7 @@ import (
 func TestSystemConfigExposesEditableSettings(t *testing.T) {
 	previous, bundle := config.Env, i18n.Bundle
 	t.Cleanup(func() { config.Env, i18n.Bundle = previous, bundle })
-	config.Env = &config.Config{DataDir: t.TempDir()}
+	config.Env = &config.Config{}
 	config.Env.K8S.Capture.Enabled = false
 	config.Env.K8S.Generator.Image = "registry.example/generator:v3"
 	config.Env.K8S.Generator.PoolSize = 0
@@ -61,7 +61,7 @@ func TestSystemConfigExposesEditableSettings(t *testing.T) {
 func TestSystemConfigReturnsFrpsInTheShapeTheUpdateAccepts(t *testing.T) {
 	previous, bundle := config.Env, i18n.Bundle
 	t.Cleanup(func() { config.Env, i18n.Bundle = previous, bundle })
-	config.Env = &config.Config{DataDir: t.TempDir()}
+	config.Env = &config.Config{}
 	if err := json.Unmarshal([]byte(`[{"host":"frps.example.com","port":7000,"token":"secret","allowed":[{"from":10000,"to":30000,"exclude":[20000]}]}]`), &config.Env.K8S.Frp.Frps); err != nil {
 		t.Fatal(err)
 	}
