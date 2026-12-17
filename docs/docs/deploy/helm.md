@@ -45,7 +45,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.2
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.7.0
 helm uninstall cbctf -n cbctf
 ```
 
