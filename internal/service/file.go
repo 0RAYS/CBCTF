@@ -78,40 +78,51 @@ func UpdatePicture(tx *gorm.DB, modelName string, id uint, record model.File) (s
 }
 
 func SaveChallenge(tx *gorm.DB, challenge model.Challenge, file *multipart.FileHeader, path string) (model.File, model.RetVal) {
-	var (
-		fileRepo = db.InitFileRepo(tx)
-		suffix   = strings.ToLower(filepath.Ext(file.Filename))
-	)
-	size, hash, ret := fileInfo(file)
-	if !ret.OK {
-		return model.File{}, ret
-	}
-	record, ret := fileRepo.Get(db.GetOptions{
-		Conditions: map[string]any{"model": model.Name(challenge), "model_id": challenge.ID, "type": model.ChallengeFileType},
+	var result model.File
+	ret := db.WithTransactionDB(tx, func(tx *gorm.DB) model.RetVal {
+		fileRepo := db.InitFileRepo(tx)
+		suffix := strings.ToLower(filepath.Ext(file.Filename))
+		size, hash, ret := fileInfo(file)
+		if !ret.OK {
+			return ret
+		}
+		existing, ret := fileRepo.Get(db.GetOptions{
+			Conditions: map[string]any{"model": model.Name(challenge), "model_id": challenge.ID, "type": model.ChallengeFileType},
+		})
+		if !ret.OK && ret.Msg != i18n.Model.NotFound {
+			return ret
+		}
+		hasExisting := ret.OK
+		if hasExisting && hash == existing.Hash {
+			result = existing
+			return model.SuccessRetVal()
+		}
+		record, ret := fileRepo.Create(model.File{
+			RandID:   utils.UUID(),
+			Filename: file.Filename,
+			Size:     size,
+			Path:     model.FilePath(path),
+			Model:    model.Name(challenge),
+			ModelID:  challenge.ID,
+			Suffix:   suffix,
+			Hash:     hash,
+			Type:     model.ChallengeFileType,
+		})
+		if !ret.OK {
+			return ret
+		}
+		if hasExisting {
+			if ret = fileRepo.Delete(existing.ID); !ret.OK {
+				return ret
+			}
+		}
+		result = record
+		return model.SuccessRetVal()
 	})
 	if ret.OK {
-		if hash == record.Hash {
-			return record, model.SuccessRetVal()
-		}
-		if ret = fileRepo.Delete(record.ID); !ret.OK {
-			return model.File{}, ret
-		}
+		prometheus.RecordFileUpload(string(model.ChallengeFileType), result.Size)
 	}
-	record, ret = fileRepo.Create(model.File{
-		RandID:   utils.UUID(),
-		Filename: file.Filename,
-		Size:     size,
-		Path:     model.FilePath(path),
-		Model:    model.Name(challenge),
-		ModelID:  challenge.ID,
-		Suffix:   suffix,
-		Hash:     hash,
-		Type:     model.ChallengeFileType,
-	})
-	if ret.OK {
-		prometheus.RecordFileUpload(string(model.ChallengeFileType), record.Size)
-	}
-	return record, ret
+	return result, ret
 }
 
 func SaveWriteup(tx *gorm.DB, contest model.Contest, team model.Team, file *multipart.FileHeader) (model.File, model.RetVal) {

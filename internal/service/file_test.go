@@ -2,9 +2,12 @@ package service
 
 import (
 	"bytes"
+	"errors"
 	"mime/multipart"
 	"net/http/httptest"
 	"testing"
+
+	"gorm.io/gorm"
 
 	"CBCTF/internal/model"
 )
@@ -48,5 +51,30 @@ func TestWriteupUploadsGetDistinctPaths(t *testing.T) {
 	}
 	if first.Path == second.Path {
 		t.Fatalf("writeup uploads share a path: %s", first.Path)
+	}
+}
+
+func TestSaveChallengeCreateFailureKeepsExistingRecord(t *testing.T) {
+	database := queryFailureDB(t)
+	deleted := false
+	_ = database.Callback().Query().After("gorm:query").Register("test:existing_challenge_file", func(tx *gorm.DB) {
+		if dst, ok := tx.Statement.Dest.(*model.File); ok {
+			*dst = model.File{ID: 1, RandID: "old", Hash: "old", Path: model.FilePath("data/challenges/1/attachment.zip")}
+			tx.RowsAffected = 1
+		}
+	})
+	_ = database.Callback().Create().Before("gorm:create").Register("test:fail_create", func(tx *gorm.DB) {
+		_ = tx.AddError(errors.New("create failed"))
+	})
+	_ = database.Callback().Delete().Before("gorm:delete").Register("test:track_delete", func(*gorm.DB) {
+		deleted = true
+	})
+	header := writeupHeader(t)
+	_, ret := SaveChallenge(database, model.Challenge{ID: 1, Type: model.StaticChallengeType}, header, "data/challenges/1/attachment.zip")
+	if ret.OK {
+		t.Fatal("create failure reported success")
+	}
+	if deleted {
+		t.Fatal("old attachment record was deleted before the new one was created")
 	}
 }

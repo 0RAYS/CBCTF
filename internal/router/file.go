@@ -3,6 +3,7 @@ package router
 import (
 	"context"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -64,6 +65,35 @@ func DownloadFile(eventType string) gin.HandlerFunc {
 		ctx.Set(middleware.CTXEventSuccessKey, true)
 		ctx.FileAttachment(string(file.Path), file.Filename)
 	}
+}
+
+// saveUploadedTemp stores an upload next to its target so validation and record
+// replacement can finish before the live file is replaced atomically.
+func saveUploadedTemp(file *multipart.FileHeader, target string) (string, error) {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	source, err := file.Open()
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = source.Close() }()
+	temp, err := os.CreateTemp(dir, "."+filepath.Base(target)+".upload-*")
+	if err != nil {
+		return "", err
+	}
+	_, copyErr := io.Copy(temp, source)
+	closeErr := temp.Close()
+	if copyErr != nil {
+		_ = os.Remove(temp.Name())
+		return "", copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(temp.Name())
+		return "", closeErr
+	}
+	return temp.Name(), nil
 }
 
 // saveUploadedFile 写入上传内容，写入失败时删除刚登记的文件记录。
@@ -158,14 +188,20 @@ func UploadChallenge(ctx *gin.Context) {
 		resp.JSON(ctx, model.FailRetVal(i18n.Model.Challenge.InvalidType, "Challenge", fmt.Sprintf("challenge_id=%d,type=%s", challenge.ID, challenge.Type), nil))
 		return
 	}
-	// 先落盘再换记录，写入失败时旧附件的记录与文件都还在。
-	if err = ctx.SaveUploadedFile(file, path); err != nil {
+	tempPath, err := saveUploadedTemp(file, path)
+	if err != nil {
 		log.Logger.Warningf("Failed to save file: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", path, err))
 		return
 	}
+	defer func() { _ = os.Remove(tempPath) }()
 	if _, ret := service.SaveChallenge(db.DB.WithContext(ctx.Request.Context()), challenge, file, path); !ret.OK {
 		resp.JSON(ctx, ret)
+		return
+	}
+	if err = os.Rename(tempPath, path); err != nil {
+		log.Logger.Warningf("Failed to replace challenge file: %s", err)
+		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "File", path, err))
 		return
 	}
 	ctx.Set(middleware.CTXEventSuccessKey, true)

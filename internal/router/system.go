@@ -167,19 +167,25 @@ func UploadGeoCityDB(ctx *gin.Context) {
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UploadGeoCityDBEventType)
 	path := filepath.Join(config.DataDir, "GeoLite2-City.mmdb")
-	if err = ctx.SaveUploadedFile(file, path); err != nil {
+	tempPath, err := saveUploadedTemp(file, path)
+	if err != nil {
 		log.Logger.Warningf("Failed to save GeoCityDB: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))
 		return
 	}
-	reader, err := geoip2.Open(path)
+	defer func() { _ = os.Remove(tempPath) }()
+	reader, err := geoip2.Open(tempPath)
 	if err != nil {
-		_ = os.Remove(path)
 		log.Logger.Warningf("Failed to load GeoCityDB: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))
 		return
 	}
 	_ = reader.Close()
+	if err = os.Rename(tempPath, path); err != nil {
+		log.Logger.Warningf("Failed to replace GeoCityDB: %s", err)
+		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))
+		return
+	}
 	ctx.Set(middleware.CTXEventSuccessKey, true)
 	resp.JSON(ctx, model.SuccessRetVal())
 }
