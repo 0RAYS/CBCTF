@@ -66,6 +66,36 @@ test('Kubernetes form labels and descriptions exist in both languages', () => {
   }
 });
 
+test('GeoCityDB settings round-trip the URL and keep the update time', () => {
+  const source = {
+    geocity_db: 'data/GeoLite2-City.mmdb',
+    geocity_db_url: 'https://cdn.example.com/GeoLite2-City.mmdb.gz',
+    geocity_db_updated_at: '2026-01-02T03:04:05Z',
+  };
+  const normalized = normalizeConfig(source);
+  assert.equal(normalized.geocity_db_url, source.geocity_db_url);
+  assert.equal(normalized.geocity_db_updated_at, source.geocity_db_updated_at);
+  const payload = buildPayload(normalized);
+  assert.equal(payload.geocity_db_url, source.geocity_db_url);
+  assert.equal(Object.hasOwn(payload, 'geocity_db_updated_at'), false);
+
+  const form = readFileSync(
+    new URL('../src/components/features/Admin/SystemConfig/sections/BasicConfigSection.jsx', import.meta.url),
+    'utf8',
+  );
+  const keys = [...form.matchAll(/t\(['"](admin\.system\.[^'"]+)['"]\)/g)].map((match) => match[1]);
+  for (const required of ['admin.system.labels.geocityDBUrl', 'admin.system.labels.geocityDBUpdatedAt']) {
+    assert.ok(keys.includes(required), `BasicConfigSection should render ${required}`);
+  }
+  for (const language of ['en', 'zh-CN']) {
+    const messages = JSON.parse(readFileSync(new URL(`../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'));
+    for (const key of keys) {
+      const value = key.split('.').reduce((data, part) => data?.[part], messages);
+      assert.equal(typeof value, 'string', `${language}: missing ${key}`);
+    }
+  }
+});
+
 test('numeric form input falls back when blank or invalid', () => {
   assert.equal(sanitizeNumber(''), 0);
   assert.equal(sanitizeNumber(null, 4), 4);

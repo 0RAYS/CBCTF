@@ -110,5 +110,7 @@ export function normalizeConfig(source) {
       default_group: fallback(source?.registration_default_group, 0),
     },
     geocity_db: fallback(source?.geocity_db, ''),
+    geocity_db_url: fallback(source?.geocity_db_url, ''),
+    geocity_db_updated_at: fallback(source?.geocity_db_updated_at, ''),
   };
 }

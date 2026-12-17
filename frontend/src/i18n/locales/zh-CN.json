@@ -2512,6 +2512,8 @@
       "labels": {
         "publicUrl": "外部访问地址",
         "geocity_db": "GeoCityDB 数据库",
+        "geocityDBUrl": "GeoCityDB 下载地址",
+        "geocityDBUpdatedAt": "GeoCityDB 最近更新时间",
         "workerLog": "任务队列日志级别",
         "victimConcurrency": "Victim 任务并发数",
         "trafficConcurrency": "流量解析任务并发数",
@@ -2571,7 +2573,8 @@
         "k8sGeneratorPoolSize": "每场比赛、每道动态题的目标池容量。0 表示关闭自动预建；修改在预建或补池时生效，不会自动停止已有实例。",
         "k8sVictimTimeoutPod": "Pod 形态靶机从启动到就绪的时限，超时后平台会停止该实例。",
         "k8sVictimTimeoutVPC": "VPC 与靶场形态靶机从启动到就绪的时限，超时后平台会停止该实例。",
-        "uploadGeoCityDB": "文件将固定保存到数据目录下的 GeoLite2-City.mmdb。"
+        "uploadGeoCityDB": "文件将保存到数据目录下的 GeoLite2-City.mmdb，支持 .mmdb、.gz、.zip、.tar、.tar.gz 和 .bz2；新文件无效时保留当前数据库。",
+        "geocityDBUrl": "UpdateGeoCityDB 定时任务使用的下载地址。留空可关闭自动更新，仍可手动上传。"
       },
       "k8s": {
         "frp": "Frp",

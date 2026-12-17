@@ -65,13 +65,18 @@ export function useSystemConfig(initialConfig, t) {
         const response = await uploadGeoCityDB(file);
         if (response.code === 200) {
           const geocityDB = response.data?.geocity_db;
-          if (geocityDB) {
-            updateConfig((draft) => {
-              if (draft) {
-                draft.geocity_db = geocityDB;
-              }
-            });
-          }
+          const geocityDBUpdatedAt = response.data?.geocity_db_updated_at;
+          updateConfig((draft) => {
+            if (!draft) {
+              return;
+            }
+            if (geocityDB) {
+              draft.geocity_db = geocityDB;
+            }
+            if (geocityDBUpdatedAt !== undefined) {
+              draft.geocity_db_updated_at = geocityDBUpdatedAt;
+            }
+          });
           toast.success({ description: t('admin.system.toast.uploadGeoCityDBSuccess') });
           return { success: true };
         }

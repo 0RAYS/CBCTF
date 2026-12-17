@@ -2512,6 +2512,8 @@
       "labels": {
         "publicUrl": "Public URL",
         "geocity_db": "GeoCityDB Database",
+        "geocityDBUrl": "GeoCityDB Download URL",
+        "geocityDBUpdatedAt": "GeoCityDB Last Updated",
         "workerLog": "Task Queue Log Level",
         "victimConcurrency": "Victim Task Concurrency",
         "trafficConcurrency": "Traffic Task Concurrency",
@@ -2571,7 +2573,8 @@
         "k8sGeneratorPoolSize": "Target pool capacity per contest and dynamic challenge. 0 disables automatic provisioning. Changes apply when pools are provisioned or replenished; existing instances are not automatically stopped.",
         "k8sVictimTimeoutPod": "How long a Pod mode victim may take to become ready. The instance is stopped when the deadline passes.",
         "k8sVictimTimeoutVPC": "How long a VPC or range victim may take to become ready. The instance is stopped when the deadline passes.",
-        "uploadGeoCityDB": "The file is always saved as GeoLite2-City.mmdb under the data path."
+        "uploadGeoCityDB": "Saved as GeoLite2-City.mmdb under the data path. Supports .mmdb, .gz, .zip, .tar, .tar.gz and .bz2; an invalid file leaves the current database intact.",
+        "geocityDBUrl": "Download URL used by the UpdateGeoCityDB cron job. Leave empty to disable scheduled updates; manual upload remains available."
       },
       "k8s": {
         "frp": "Frp",

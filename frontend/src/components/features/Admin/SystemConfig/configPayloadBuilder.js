@@ -31,6 +31,7 @@ export function buildPayload(config) {
     k8s_frp_frpc_image: config.k8s.frp.frpc_image,
     k8s_frp_nginx_image: config.k8s.frp.nginx_image,
     k8s_frp_frps: config.k8s.frp.frps,
+    geocity_db_url: config.geocity_db_url,
     cheat_ip_exclude: config.cheat.ip_exclude,
     webhook_allowed_targets: config.webhook.allowed_targets,
     registration_enabled: config.registration.enabled,

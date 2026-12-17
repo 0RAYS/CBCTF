@@ -6,9 +6,10 @@ import { ConfigSection } from '@/components/features/Admin/SystemConfig/fields/C
 import { ConfigField } from '@/components/features/Admin/SystemConfig/fields/ConfigField';
 import { sanitizeNumber } from '@/components/features/Admin/SystemConfig/numberInput';
 import { WORKER_LOG_LEVELS } from '@/components/features/Admin/SystemConfig/configNormalizer';
+import { formatDateTime } from '@/utils/format';
 
 export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, isUploadingGeoCityDB }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fileInputRef = useRef(null);
 
   const handleGeoCityDBFileChange = async (event) => {
@@ -32,6 +33,11 @@ export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, is
       />
       <div className="space-y-2">
         <ConfigField label={t('admin.system.labels.geocity_db')} value={config.geocity_db} disabled />
+        <ConfigField
+          label={t('admin.system.labels.geocityDBUpdatedAt')}
+          value={formatDateTime(config.geocity_db_updated_at, i18n.language)}
+          disabled
+        />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleGeoCityDBFileChange} />
           <Button
@@ -45,6 +51,16 @@ export function BasicConfigSection({ config, updateConfig, onUploadGeoCityDB, is
           </Button>
           <span className="text-xs text-neutral-500">{t('admin.system.hints.uploadGeoCityDB')}</span>
         </div>
+        <ConfigField
+          label={t('admin.system.labels.geocityDBUrl')}
+          value={config.geocity_db_url}
+          description={t('admin.system.hints.geocityDBUrl')}
+          onChange={(value) =>
+            updateConfig((draft) => {
+              draft.geocity_db_url = value;
+            })
+          }
+        />
       </div>
       <ConfigField
         label={t('admin.system.labels.workerLog')}
