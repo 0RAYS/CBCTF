@@ -82,7 +82,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 ## 修改 values 后配置没有变化
 
-`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
+`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址和共享 PVC 来自部署文件，应重建 Pod。
 
 ## 上传失败
 

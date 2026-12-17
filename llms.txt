@@ -11,10 +11,10 @@
 
 - [K8s 集群搭建](/deploy/cluster.md): 搭建满足 CBCTF 动态附件、动态容器和 KubeVirt 靶机要求的 Kubernetes 集群。
 - [Helm 部署](/deploy/helm.md): 通过 Helm Chart 安装 CBCTF，并配置镜像、Ingress、存储、数据库和 Valkey。
-- [发布与版本](/deploy/release.md): CBCTF 的版本产物、版本选择方式，以及升级与回滚时的数据处理。
+- [升级与版本](/deploy/release.md): 选择 CBCTF 版本，执行升级、验证与回滚，并了解数据迁移和备份注意事项。
 - [配置说明](/deploy/settings.md): 说明 CBCTF 配置来源、Helm values、配置文件和数据库运行时设置。
 - [工作负载调度](/deploy/workloads.md): 配置镜像预热、靶机启动、附件生成器容量和资源清理，排查等待、超时与生成失败。
-- [前后端分离](/deploy/separation.md): 配置 CBCTF 前后端分离部署、反向代理、静态资源和 API 地址。
+- [前后端分离部署](/deploy/separation.md): 将 CBCTF 页面托管到 CDN 或独立域名，配置后端跨域、OAuth 回调与反向代理。
 - [常见问题](/deploy/troubleshooting.md): 排查 CBCTF 部署、集群组件、容器靶机、动态附件和网络访问问题。
 
 ## 功能

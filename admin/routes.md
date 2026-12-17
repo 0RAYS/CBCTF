@@ -37,18 +37,6 @@
 
 被删除的路由不再占用限流配置，平台启动时会清理这些残留记录。
 
-## 接口
-
-路由管理的接口位于 `/admin/route/ratelimits`：
-
-| 方法 | 路径 | 说明 |
-| - | - | - |
-| `GET` | `/admin/route/ratelimits` | 查看全局与各路由的限流 |
-| `PUT` | `/admin/route/ratelimits` | 修改一条路由的限流 |
-| `DELETE` | `/admin/route/ratelimits` | 恢复一条路由的默认限流 |
-| `PUT` | `/admin/route/ratelimits/global` | 修改全局限流 |
-| `DELETE` | `/admin/route/ratelimits/global` | 恢复全局默认限流 |
-
 ## 权限
 
 | 权限 | 说明 |

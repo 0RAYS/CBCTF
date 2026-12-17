@@ -10,8 +10,9 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 - 数据库连接配置：`database.*`
 - 缓存与任务队列连接信息：`valkey.*`
-- 数据存储目录：`data_dir`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
+
+数据目录固定为相对工作目录的 `data`（容器内为 `/app/data`），平台日志固定写入相对工作目录的 `logs`（容器内为 `/app/logs`）。
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
@@ -44,7 +45,6 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 | 配置项 | 说明 | 示例 |
 | - | - | - |
 | `public_url` | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/` | `https://ctf.example.com` |
-| `data_dir` | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库、平台日志文件等 | `./data` |
 | `gin.mode` | Gin 模式 | `release` |
 | `gin.host` | HTTP 监听地址 | `0.0.0.0` |
 | `gin.port` | HTTP 监听端口 | `8000` |
@@ -118,7 +118,6 @@ Helm 会把以下值渲染进应用配置 Secret：
 | `postgres.auth.password` | 数据库密码 |
 | `valkey.auth.aclUsers.default.password` | 内置 Valkey 密码 |
 | `valkey.password` | 外部 Valkey 或使用 `usersExistingSecret` 时的密码 |
-| `cbctf.k8s.service_account` | 运行时工作负载使用的 ServiceAccount |
 
 上述值保存在应用配置 Secret 中，请妥善限制其访问权限。镜像仓库拉取凭据另由 Secret 管理。
 
@@ -130,9 +129,9 @@ Helm 会把以下值渲染进应用配置 Secret：
 
 ## 在线配置
 
-管理后台会展示固定部署参数；数据库连接、Valkey、数据目录、监听地址和监听端口只能通过部署配置修改。
+管理后台会展示固定部署参数；数据库连接、Valkey、监听地址和监听端口只能通过部署配置修改。
 
-GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-City.mmdb`。
+GeoLite2-City 数据库可通过管理后台上传，保存到 `data/GeoLite2-City.mmdb`。
 
 固定部署参数修改后需要重新创建 Pod。`registration.default_group: 0` 表示不指定注册用户组；应先到 RBAC 页面查看实际分组 ID，再选择普通用户分组，避免新用户没有参赛权限。
 
@@ -142,7 +141,7 @@ GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-
 
 - `gin.jwt.secret` 首次启动自动生成并写入数据库，无需手动设置；轮换请通过「系统管理」页面进行（修改配置文件无效）
 - 数据库、Valkey、SMTP、OAuth、FRP token 使用强密码或随机密钥
-- `host`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
+- `public_url`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
 - 部署在反向代理后时正确设置 `gin.trusted_proxies`
 - `/metrics` 只允许 Prometheus 或可信来源访问
 - 只将必要的目标加入 `webhook.allowed_targets`

@@ -6,29 +6,35 @@ url: /guide/start/introduction.md
 
 # 介绍
 
-CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原生支持 Kubernetes
-编排。平台支持动态附件生成、动态容器分发、容器与虚拟机混合部署、网络渗透场景构建等特性。
+CBCTF 是由 [0RAYS](https://github.com/0RAYS) 维护的 CTF 竞赛平台，原生支持 Kubernetes 编排。平台支持动态附件生成、动态容器分发、容器与虚拟机混合部署以及网络渗透场景构建。
 
 <img src="/img/homepage.png" width="100%" alt="首页" />
 
-## 功能特性
+## 适用场景
 
-### 题目类型
+- **线上或线下 CTF 比赛**：从出题、报名、组队、提交到排行榜、公告和 Writeup 的完整流程。
+- **动态题目**：每支队伍获得独立的 Flag 与附件，或独立的容器、虚拟机目标。
+- **网络渗透与靶场题**：用多容器、多子网和虚拟机组合出可交互的内网拓扑。
+- **作弊排查**：结合共用 IP、跨队 Flag 提交、流量捕获和 GeoIP 定位复核可疑行为。
+
+## 题目类型
 
 | 类型 | 说明 |
 | - | - |
-| **静态题目** | 所有队伍共用附件，flag 相同 |
-| **动态附件** | 容器为每个队伍独立生成附件，flag 各不相同 |
-| **动态容器 · Pod 模式** | 多容器共享同一 Pod 网络，容器间通过 `localhost` 通信 |
-| **动态容器 · VPC 模式** | 每个容器独立 Pod，须分配静态 IP，适合渗透场景 |
+| **静态题目** | 所有队伍共用附件，Flag 相同 |
+| **动态附件** | 容器为每个队伍独立生成附件，Flag 各不相同 |
+| **动态容器 · Pod 模式** | 多个容器共享同一个 Pod 网络，通过 `localhost` 通信 |
+| **动态容器 · VPC 模式** | 每个容器独立 Pod，使用 Kube-OVN 自定义网段与静态 IP |
+| **虚拟机靶机** | 在 VPC 模式中将 service 声明为 KubeVirt 虚拟机 |
+| **渗透靶场** | 多个容器、网段和虚拟机组成可按队伍启动的网络拓扑 |
 
-每道题目均可配置多个 flag，每个 flag 独立计分。
+每道题目均可配置多个 Flag，每个 Flag 独立计分。
 
 <img src="/img/challenges.png" width="100%" alt="题目列表" />
 
-### Flag 类型
+## Flag 类型
 
-flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
+Flag 前缀可在比赛设置中自定义（默认 `CBCTF`）：
 
 | 类型 | 原始值 | 实际 Flag |
 | - | - | - |
@@ -36,123 +42,31 @@ flag 前缀可在赛事设置中自定义（默认 `CBCTF`）：
 | `leet` | `leet{this_is_a_flag}` | `CBCTF{ThiS-ls_4-fIaG}` |
 | `uuid` | `uuid{}` | `CBCTF{1301ea62-ccd2-4543-b663-993f87b6d44a}` |
 
-### 平台能力
+## 平台能力
 
-- **动态分值** — 一二三血额外获得题目分值的 5% / 3% / 1%
-- **Frp 内网穿透** — 容器端口转发，保留原始客户端 IP
-- **SMTP 邮件验证** — 注册验证与密码找回
-- **Writeup 管理** — 支持收集与批量下载
-- **OAuth / OIDC** — 第三方认证，支持用户组自动分配
-- **平台品牌化** — Logo、名称、首页文案等全局配置
-- **可重载配置** — 多数运行配置可在线保存，并通过管理后台重启重载
-- **Webhook** — GET / POST
-- **国际化（i18n）** — 多语言界面支持
-- **Prometheus 监控** — 完整的运行时指标暴露
-- **Valkey 缓存 / 任务队列** + **PostgreSQL 数据存储** + **NFS 网络存储**
+- **动态分值**：支持静态、线性、对数计分曲线和三血奖励。
+- **多种题型**：静态题、动态附件、容器题、虚拟机题和渗透靶场。
+- **网络与流量**：FRP 端口转发、网络策略、靶机抓包与流量回放。
+- **作弊检测**：共用 IP、跨队 Flag 提交等检测与人工复核。
+- **赛事管理**：比赛、队伍、提交、排行榜、公告、Writeup、提示和批量操作。
+- **认证与集成**：本地账号、邮箱验证、OAuth2 / OIDC、CAS、RBAC、Webhook 和 SMTP。
+- **平台运维**：镜像预热与检测、任务队列、定时任务、Prometheus 指标、在线系统设置与中英文界面。
 
 <img src="/img/dashboard.png" width="100%" alt="管理后台" />
-
 <img src="/img/contest.png" width="100%" alt="比赛详情" />
-
 <img src="/img/leaderboard-1.png" width="100%" alt="排行榜" />
-
-<img src="/img/leaderboard-2.png" width="100%" alt="排行榜（图表）" />
-
-<img src="/img/contest-settings.png" width="100%" alt="比赛设置" />
-
 <img src="/img/settings.png" width="100%" alt="系统设置" />
 
-<img src="/img/branding.png" width="100%" alt="品牌化配置" />
+## 文档导航
 
-<img src="/img/log.png" width="100%" alt="日志" />
+- **部署平台**：按[快速上手](/guide/start/quick-start.md)准备集群、安装平台并创建第一场比赛；集群组件见[K8s 集群搭建](/deploy/cluster.md)，配置项见 [Helm 部署](/deploy/helm.md)。
+- **出题与办赛**：阅读[题目管理](/admin/challenges.md)、[比赛管理](/admin/contests.md)和[功能指南](/guide/features/challenge.md)。
+- **选手参赛**：阅读[选手操作流程](/guide/features/playing.md)。
+- **日常运维**：阅读[工作负载调度](/deploy/workloads.md)、[监控与日志](/admin/monitoring.md)和[故障排查](/deploy/troubleshooting.md)。
 
-## 开始使用
+## 运行依赖
 
-管理员可按[快速上手](/guide/start/quick-start.md)准备集群、安装平台并创建第一场比赛。已加入平台的选手可直接阅读[选手操作流程](/guide/features/playing.md)。
-
-## 动态容器
-
-### 网络模式
-
-创建容器题时，通过 Compose 配置选择网络模式：
-
-| 模式 | 声明方式 | 说明 |
-| - | - | - |
-| **Pod** | `x-mode: pod` | 所有容器在同一个 Pod 内运行，共享网络命名空间 |
-| **VPC** | `x-mode: vpc` | 基于 Kube-OVN 的 VPC 网络隔离，需手动指定 IP |
-
-形态由 Compose 顶层的 `x-mode` 显式声明，缺失时平台拒绝保存题目。
-
-### 配置示例
-
-**Pod 模式**
-
-```yaml
-x-mode: pod
-services:
-  web:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-```
-
-> 完整示例：[example/pods/pod/docker-compose.yaml][pod-compose]
-
-**VPC 模式（含 KubeVirt 虚拟机）**
-
-```yaml
-x-mode: vpc
-services:
-  web:
-    # 替换为自行制作的可启动 containerDisk 镜像，普通 nginx 镜像不能启动虚拟机
-    image: registry.example.com/challenges/vm-web:v1
-    mem_limit: 512m
-    x-isvm: true
-    x-boot:
-      bootloader: efi
-      secure_boot: false
-    x-cloudinit:
-      users:
-        - name: root
-    networks:
-      vpc:
-        ipv4_address: 192.168.1.10
-        mac_address: "00:00:00:00:01:01"
-networks:
-  vpc:
-    ipam:
-      config:
-        - subnet: 192.168.1.0/24
-          gateway: 192.168.1.1
-```
-
-> 完整示例：[example/pods/vpc/docker-compose.yaml][vpc-compose]
-
-<img src="/img/docker-compose.png" width="100%" alt="容器配置" />
-
-<img src="/img/vm.png" width="100%" alt="虚拟机" />
-
-<img src="/img/victims-1.png" width="100%" alt="靶机列表" />
-
-<img src="/img/victims-2.png" width="100%" alt="靶机详情" />
-
-## 动态附件
-
-基于 Kubernetes 容器化生成，支持上传 Python 脚本，在隔离环境中为每个队伍生成唯一附件。
-
-**出题准备：**
-
-- 容器必须包含 `sleep` 和 `unzip`
-- 脚本路径固定为 `/root/run.sh <team_id> <base64_encoded_flags>`
-- 产物须写入 `/root/mnt/attachments/{id}.zip`
-- 脚本完成后，队伍可在题目页面下载生成的附件
-- 建议使用固定镜像版本或 digest，保持比赛期间的环境一致
-
-> 完整示例：[example/dynamic/README.md](https://github.com/0RAYS/CBCTF/blob/main/example/dynamic/README.md)
-
-## Kubernetes 依赖
-
-平台部署在 Kubernetes 集群内，额外组件按题型选择：
+平台部署在 Kubernetes 集群内，使用 PostgreSQL、Valkey 和支持多节点读写的共享存储。动态容器题额外依赖以下组件：
 
 | 组件 | 用途 |
 | - | - |
@@ -163,10 +77,6 @@ networks:
 ## 许可证
 
 本项目采用 [GNU Affero General Public License v3.0](https://github.com/0RAYS/CBCTF?tab=AGPL-3.0-1-ov-file) 开源协议。
-
-[pod-compose]: https://github.com/0RAYS/CBCTF/blob/main/example/pods/pod/docker-compose.yaml
-
-[vpc-compose]: https://github.com/0RAYS/CBCTF/blob/main/example/pods/vpc/docker-compose.yaml
 
 
 
@@ -522,7 +432,7 @@ helm upgrade --install cbctf cbctf/cbctf -n cbctf --create-namespace -f values.y
 ## 升级和卸载
 
 ```bash
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.1
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.7.0
 helm uninstall cbctf -n cbctf
 ```
 
@@ -538,7 +448,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | - | - | - |
 | `image.repository` | 应用镜像仓库 | `ghcr.io/0rays/cbctf` |
 | `image.tag` | 应用镜像标签，留空则用 Chart 的 `appVersion` | `v0.1.0` |
-| `imagePullSecrets` | 私有镜像拉取 Secret，作用于平台、PostgreSQL 与运行时 Pod | `[{name: regcred}]` |
+| `imagePullSecrets` | 私有镜像拉取 Secret，作用于平台 Pod 与运行时 ServiceAccount | `[{name: regcred}]` |
 | `cbctf.k8s.image_pull_secret` | 运维自带的镜像仓库 Secret，平台读取其中的仓库凭据 | `regcred` |
 | `timezone` | 容器时区 | `Asia/Shanghai` |
 | `service.type` | Service 类型 | `ClusterIP` |
@@ -589,7 +499,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
-管理后台不能修改数据库连接、缓存与任务队列、数据目录、监听地址和监听端口。
+管理后台不能修改数据库连接、缓存与任务队列、监听地址和监听端口。
 
 ## PostgreSQL 和 Valkey
 
@@ -614,7 +524,7 @@ PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在�
 | `valkey.persistence.size` | Valkey PVC 容量 | `1Gi` |
 | `valkey.persistence.storageClass` | Valkey PVC 的 StorageClass | `nfs-client` |
 | `valkey.persistence.keepOnUninstall` | 卸载时保留 Valkey PVC | `true` |
-| `valkey.image.*` | Valkey 镜像仓库、标签和拉取策略 | `valkey/valkey:9.1.3` |
+| `valkey.image.*` | Valkey 镜像仓库、标签和拉取策略 | `valkey/valkey:9.2.1` |
 | `valkey.resources` | Valkey 资源限制 | `requests.cpu: 500m` |
 | `valkey.imagePullSecrets` | Valkey 镜像拉取 Secret | `[regcred]` |
 | `valkey.extraConfig` | 追加到 `valkey.conf` 的配置 | `maxmemory 512mb` |
@@ -669,9 +579,9 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 
 ## 共享数据卷与镜像凭据
 
-- 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
+- 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷；平台日志写入独立于共享卷的 `/app/logs`（`emptyDir`）。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
-- `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{namespace}-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
+- `imagePullSecrets` 用于 Chart 管理的平台 Pod，同时写入运行时 ServiceAccount（默认 `{namespace}-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。内置 PostgreSQL 与 Valkey 由上游 Chart 渲染，私有镜像仓库请分别使用 `postgres.global.imagePullSecrets` 与 `valkey.imagePullSecrets`（Valkey 还需 `valkey.image.registry`），从 Docker Hub 拉取 `valkey/valkey` 时无需额外配置。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
 - `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限，不创建镜像仓库 Secret。该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
 - Chart 的 `nodeSelector`、`tolerations`、`affinity`、`resources` 作用于平台 Pod，不等于题目调度和资源配置；题目资源来自 Compose。
 
@@ -805,62 +715,58 @@ url: /deploy/release.md
 
 > For AI agents: the complete documentation index is available at /llms.txt, the full documentation bundle is available at /llms-full.txt.
 
-# 发布与版本
+# 升级与版本
 
-CBCTF 的镜像只在发布时构建：一次发布会产出平台镜像与生成器镜像两份不可变镜像，让两者的 `latest` 都指向它们，
-同时发布一个带版本号的 Chart，让部署方可以固定在某个确定的版本上。
+CBCTF 通过 Helm 仓库 `https://cbctf.0rays.club` 发布 Chart，通过 `ghcr.io/0rays/cbctf` 发布平台镜像。每个版本对应一份不可变镜像和一份固定版本的 Chart，升级时只需指定 Chart 版本。
 
-## 版本产物
+## 升级前准备
 
-一次发布会包含：
+1. 阅读目标版本的 GitHub Release 说明。破坏性变更会单独列出，涉及配置项、数据库列、设置键或接口字段的改名与移除。
+2. 备份数据库。升级会执行数据迁移，且平台不支持降级或数据回滚。使用外部 PostgreSQL 时用 `pg_dump` 导出；使用 Chart 内置 PostgreSQL 时先备份数据卷或使用独立的客户端 Pod 导出，避免在数据库容器内执行导出导致内存不足。
+3. 备份平台使用的共享 PVC 中需要保留的文件，例如题目附件、Writeup 和抓包文件。
+4. 记录当前版本和 Helm 修订号，便于核对：
 
-| 产物 | 位置 |
-| - | - |
-| 不可变镜像 | `ghcr.io/0rays/cbctf:v<版本号>` |
-| 不可变生成器镜像 | `ghcr.io/0rays/cbctf-generator:v<版本号>` |
-| Chart 包 | Helm 仓库 `https://cbctf.0rays.club` |
-| 版本说明 | GitHub Release `cbctf-<版本号>` |
-| Chart 包附件 | Release `cbctf-<版本号>` 的附件 |
+   ```bash
+   helm history cbctf -n cbctf
+   ```
 
-Chart 默认使用 `appVersion` 作为镜像标签，发布后部署方拿到的 Chart 会固定在对应的镜像上。
-发布后 `latest` 与 `v<版本号>` 指向同一份镜像，跟随最新版本的部署方拿到的就是这次发布的内容。
-生成器镜像 `ghcr.io/0rays/cbctf-generator` 在每次发布时同样打上版本标签，`latest` 指向该版本的镜像清单，
-Chart 仍使用 `latest`，拿到的就是最近一次发布的生成器镜像。
+## 升级平台
 
-版本号遵循语义化版本 `0.MINOR.PATCH`。删除或改名了配置项、数据库列、设置键、接口字段的版本会递增 `MINOR`，
-这类破坏性变更会在版本说明中单独列出，升级前请先阅读对应版本的 Release 说明。
-
-## 选择版本
-
-不指定版本时安装的是仓库里最新的 Chart：平台镜像固定在该 Chart 的 `appVersion` 上，生成器镜像取 `latest`，
-也就是最近一次发布的生成器镜像。需要可固定、可回滚的版本时，在升级命令中指定 `--version`，例如 `--version 0.6.1`。
-
-## 数据迁移
-
-平台在启动时按版本号顺序执行尚未执行的数据迁移，执行过的版本记录在数据库的迁移记录表中，每个迁移只执行一次。
-
-- 迁移的版本号即它所属的发布版本。版本号高于运行中版本的迁移会等待对应的发布，不会提前执行。
-- 升级完成后，数据库结构、设置项与该版本的全新部署保持一致：多余的列、表、索引和设置项都会被清理。
-- 只向前升级。平台不支持降级，也不提供数据回滚；`helm rollback` 只会把镜像和 Chart 换回旧版本，数据库保持在新版本的结构上。
-- 迁移失败时平台不会启动，日志中会记录失败的迁移与原因。修复后重新启动即可，已完成的迁移不会重复执行。
-
-## 升级与回滚
-
-升级到指定版本，Chart 会拉取对应的不可变镜像：
+更新仓库并升级到指定版本：
 
 ```bash
 helm repo update
-helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.6.1 --wait --timeout 10m
+helm upgrade cbctf cbctf/cbctf -n cbctf -f values.yaml --version 0.7.0 --wait --timeout 10m
 ```
 
-回滚到上一个版本：
+不指定 `--version` 时会安装仓库中的最新版本。生产环境建议固定版本，便于确认升级内容与回滚。
+
+升级完成后检查：
+
+```bash
+kubectl get pods -n cbctf
+kubectl logs -n cbctf deployment/cbctf
+```
+
+在管理后台「系统管理」页面确认版本号，并检查仪表盘、题目、靶机和任务队列是否正常。
+
+## 数据迁移
+
+平台启动时自动执行当前版本需要的数据迁移。升级完成后，数据库结构与设置项与同版本的全新部署一致。
+
+- 迁移失败时平台不会启动，日志中会记录失败原因。修复问题后重新启动即可，已完成的迁移不会重复执行。
+- 平台只支持向前升级。回滚 Chart 只切换镜像与模板，数据库仍保持升级后的结构。
+
+## 回滚
+
+如果新版本运行异常，可以回到上一个 Helm 修订：
 
 ```bash
 helm history cbctf -n cbctf
 helm rollback cbctf <修订号> -n cbctf --wait --timeout 10m
 ```
 
-回滚只切换镜像和 Chart，数据库不会回退；跨版本的数据库改动需要人工处理。
+回滚适用于镜像和配置层面的恢复。如果新版本已经执行了数据库迁移，回滚后的旧版本可能无法使用新的数据库结构，此时应从升级前的备份恢复数据库，或升级到修复版本。
 
 
 
@@ -880,8 +786,9 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 - 数据库连接配置：`database.*`
 - 缓存与任务队列连接信息：`valkey.*`
-- 数据存储目录：`data_dir`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
+
+数据目录固定为相对工作目录的 `data`（容器内为 `/app/data`），平台日志固定写入相对工作目录的 `logs`（容器内为 `/app/logs`）。
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
@@ -914,7 +821,6 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 | 配置项 | 说明 | 示例 |
 | - | - | - |
 | `public_url` | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/` | `https://ctf.example.com` |
-| `data_dir` | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库、平台日志文件等 | `./data` |
 | `gin.mode` | Gin 模式 | `release` |
 | `gin.host` | HTTP 监听地址 | `0.0.0.0` |
 | `gin.port` | HTTP 监听端口 | `8000` |
@@ -988,7 +894,6 @@ Helm 会把以下值渲染进应用配置 Secret：
 | `postgres.auth.password` | 数据库密码 |
 | `valkey.auth.aclUsers.default.password` | 内置 Valkey 密码 |
 | `valkey.password` | 外部 Valkey 或使用 `usersExistingSecret` 时的密码 |
-| `cbctf.k8s.service_account` | 运行时工作负载使用的 ServiceAccount |
 
 上述值保存在应用配置 Secret 中，请妥善限制其访问权限。镜像仓库拉取凭据另由 Secret 管理。
 
@@ -1000,9 +905,9 @@ Helm 会把以下值渲染进应用配置 Secret：
 
 ## 在线配置
 
-管理后台会展示固定部署参数；数据库连接、Valkey、数据目录、监听地址和监听端口只能通过部署配置修改。
+管理后台会展示固定部署参数；数据库连接、Valkey、监听地址和监听端口只能通过部署配置修改。
 
-GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-City.mmdb`。
+GeoLite2-City 数据库可通过管理后台上传，保存到 `data/GeoLite2-City.mmdb`。
 
 固定部署参数修改后需要重新创建 Pod。`registration.default_group: 0` 表示不指定注册用户组；应先到 RBAC 页面查看实际分组 ID，再选择普通用户分组，避免新用户没有参赛权限。
 
@@ -1012,7 +917,7 @@ GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-
 
 - `gin.jwt.secret` 首次启动自动生成并写入数据库，无需手动设置；轮换请通过「系统管理」页面进行（修改配置文件无效）
 - 数据库、Valkey、SMTP、OAuth、FRP token 使用强密码或随机密钥
-- `host`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
+- `public_url`、Ingress 域名应与用户访问地址一致，`gin.allowed_origins` 应包含前端页面的实际 `Origin`
 - 部署在反向代理后时正确设置 `gin.trusted_proxies`
 - `/metrics` 只允许 Prometheus 或可信来源访问
 - 只将必要的目标加入 `webhook.allowed_targets`
@@ -1081,17 +986,7 @@ url: /deploy/workloads.md
 
 后台测试实例按题目归档，实例停止后日志依然可以查看；选手靶机的日志随实例保留，实例被删除后不再显示。
 
-对应的接口按资源划分，无需查询参数：
-
-| 接口 | 内容 |
-| - | - |
-| `GET /admin/victims/run-logs` | 最近的靶机与测试实例运行记录 |
-| `GET /admin/victims/:victimID/run-logs` | 指定靶机实例的启停日志 |
-| `GET /admin/challenges/:challengeID/test/run-logs` | 指定题目的后台测试实例启停日志 |
-| `GET /admin/generators/run-logs` | 最近的生成器运行记录 |
-| `GET /admin/generators/:generatorID/run-logs` | 指定生成器实例的启停日志 |
-
-比赛范围内的实例另有对应的比赛级接口，权限见[角色权限](/admin/rbac.md)。
+比赛范围内的实例在比赛管理对应的靶机、测试和生成器页面中查看同样的日志，权限见[角色权限](/admin/rbac.md)。
 
 ## 靶机创建与就绪
 
@@ -1191,19 +1086,15 @@ url: /deploy/separation.md
 
 > For AI agents: the complete documentation index is available at /llms.txt, the full documentation bundle is available at /llms-full.txt.
 
-# 前后端分离
+# 前后端分离部署
 
-CBCTF 默认通过同一个服务地址提供页面和 API。如果需要将页面托管到 CDN、静态站点或其他域名，可以采用前后端分离部署。
+CBCTF 默认由同一个服务地址提供页面和 API。需要把页面托管到 CDN、静态站点或其他域名时，可以按本文部署。推荐做法是保持页面和 API 使用同一个公开域名，由反向代理将 `/platform/` 转发到静态站点，其余路径转发到 API 服务。
 
-## 适用场景
+## 1. 准备前端静态资源
 
-- 需要 CDN 加速前端资源
-- 前端需部署到独立域名
-- 希望前后端分别发布
+前端资源需要从与后端相同版本的源码构建。构建前设置 API 地址：`BASE_URL` 为空表示页面与 API 使用同一域名；页面独立域名部署时，填写 API 服务的完整地址，例如 `https://api.ctf.example.com`，末尾不附加路径。
 
-## 前端构建
-
-前端资源由官方仓库的 `frontend/` 目录构建，产物为 `frontend/dist/`。构建前先在 `frontend/src/api/config.js` 中设置 API 地址：`BASE_URL` 为空表示页面与 API 使用同一域名，独立部署时填写 API 服务的完整域名，例如 `https://api.ctf.example.com`，不附加路径。
+配置文件位于 `frontend/src/api/config.js`。构建并取得 `dist/` 目录：
 
 ```bash
 cd frontend
@@ -1211,11 +1102,11 @@ pnpm install
 pnpm build
 ```
 
-将 `frontend/dist/` 部署到静态站点的 `/platform/` 路径。比赛列表地址为 `/platform/#/games`；请保留这一部署路径，以便页面资源和链接正常加载。
+将 `dist/` 中的文件部署到静态站点的 `/platform/` 路径。页面使用 Hash 路由，例如比赛列表为 `/platform/#/games`，请保留 `/platform/` 路径，确保资源与链接正常加载。
 
-## 后端配置
+## 2. 配置后端
 
-`config.yaml` 示例：
+后端需要知道公开访问地址，并允许页面的浏览器来源跨域访问。`config.yaml` 示例：
 
 ```yaml
 public_url: https://api.ctf.example.com
@@ -1225,35 +1116,49 @@ gin:
     - https://ctf.example.com
 ```
 
-- `public_url` 必须填写后端真实对外地址，OAuth 回调与邮件链接都会使用它
-- `gin.allowed_origins` 需要包含前端独立域名对应的浏览器 `Origin`，否则跨域请求和认证 cookie 可能无法正常工作
-- 现有数据库上的这些值应在「系统管理」修改；CORS 需要重启生效，仅修改 Helm values 不会覆盖数据库。
-- 页面和 API 均需使用 HTTPS，并允许浏览器携带登录 Cookie。浏览器限制第三方 Cookie 时，跨站点登录可能失败，建议使用同一公开域名提供页面和 API。
+- `public_url` 填写后端真实对外地址，OAuth 回调与邮件链接都会使用它。
+- `gin.allowed_origins` 必须包含前端独立域名对应的浏览器 `Origin`，否则跨域请求和认证 Cookie 无法正常工作。
+- 使用 Helm 部署时，在 `values.yaml` 的 `cbctf.public_url` 与 `cbctf.gin.allowed_origins` 中设置。已有数据库的部署请在「系统管理」页面修改，修改后重启平台使 CORS 配置生效。
 
-## OAuth 注意事项
+## 3. 配置反向代理
 
-前后端分离时，OAuth 回调链路为：
+页面和 API 使用同一公开域名时，把 `/platform/` 转发到静态站点，其余路径转发到 CBCTF API：
 
-1. 第三方回调到后端 `https://api.ctf.example.com/oauth/{uri}/callback`
-2. 后端完成登录后重定向到 `https://api.ctf.example.com/platform/#/oauth/callback?...`
+```nginx
+server {
+    listen 443 ssl;
+    server_name ctf.example.com;
+
+    location /platform/ {
+        alias /var/www/cbctf/;
+        try_files $uri $uri/ /platform/index.html;
+    }
+
+    location / {
+        proxy_pass http://cbctf.cbctf.svc.cluster.local:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+此时前端构建时 `BASE_URL` 保持为空。继续配置 `/oauth/` 等后端路径转发到 API 服务即可。
+
+页面和 API 分别使用独立域名时，需要为两个域名启用 HTTPS，并允许浏览器携带登录 Cookie。浏览器限制第三方 Cookie 时，跨站点登录可能失败，因此更推荐使用同一公开域名。
+
+## 4. 检查 OAuth 与邮件链接
+
+页面独立域名部署时，OAuth 流程为：
+
+1. 第三方回调到后端 `https://api.ctf.example.com/oauth/{uri}/callback`。
+2. 后端完成登录后重定向到 `https://api.ctf.example.com/platform/#/oauth/callback?...`。
 
 :::warning
-`public_url` 域名下的 `/platform/` 页面仍需可访问，第三方登录完成后会返回这里。可通过反向代理将此路径转发到静态站点。
+`public_url` 域名下的 `/platform/` 页面必须可访问，第三方登录完成后会返回这里。页面托管在独立域名时，可通过反向代理将该路径转发到静态站点。
 :::
 
-邮箱验证和密码重置也使用 `public_url` 域名下的页面。推荐在同一公开域名上，将 `/platform/` 转发到静态站点，其他路径转发到 API 服务；此时 `BASE_URL` 保持为空即可。
-
-## Helm 场景
-
-若后端仍通过 Helm 部署，只需在 `values.yaml` 中设置：
-
-```yaml
-cbctf:
-  host: "https://api.ctf.example.com"
-  gin:
-    origins:
-      - "https://ctf.example.com"
-```
+邮箱验证与密码重置链接也使用 `public_url` 域名下的页面。部署完成后请使用普通账号完整走一遍注册、登录和 OAuth 流程。
 
 
 
@@ -1345,7 +1250,7 @@ Valkey 用于缓存和后台任务队列，兼容 Redis 协议。连接失败会
 
 ## 修改 values 后配置没有变化
 
-`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址、数据路径和共享 PVC 来自部署文件，应重建 Pod。
+`public_url`、JWT、注册策略、Gin 运行策略及 Kubernetes 运行参数在首次启动后保存在数据库。检查「系统管理」中读取的实际值，保存后按[生效时机](/deploy/settings.md)重启。数据库连接、监听地址和共享 PVC 来自部署文件，应重建 Pod。
 
 ## 上传失败
 
@@ -3501,18 +3406,6 @@ url: /admin/routes.md
 
 被删除的路由不再占用限流配置，平台启动时会清理这些残留记录。
 
-## 接口
-
-路由管理的接口位于 `/admin/route/ratelimits`：
-
-| 方法 | 路径 | 说明 |
-| - | - | - |
-| `GET` | `/admin/route/ratelimits` | 查看全局与各路由的限流 |
-| `PUT` | `/admin/route/ratelimits` | 修改一条路由的限流 |
-| `DELETE` | `/admin/route/ratelimits` | 恢复一条路由的默认限流 |
-| `PUT` | `/admin/route/ratelimits/global` | 修改全局限流 |
-| `DELETE` | `/admin/route/ratelimits/global` | 恢复全局默认限流 |
-
 ## 权限
 
 | 权限 | 说明 |
@@ -3542,13 +3435,11 @@ url: /admin/monitoring.md
 
 在后台「定时任务」页面可查看任务的执行次数和最近成功、失败时间，调整运行间隔，以及设置是否在服务器启动时立即执行一次。启动执行设置仅在下一次启动时生效，保存配置不会立即运行任务。详见[定时任务](/guide/features/cronjobs.md)。
 
-## Prometheus 指标
+## Prometheus 监控
 
-平台在 `/metrics` 端点暴露 Prometheus 格式的指标数据。
+### 配置采集
 
-### 访问控制
-
-通过 `gin.metrics.allow_ips` 配置允许访问的 IP：
+平台在 `/metrics` 端点暴露 Prometheus 格式的指标数据。先配置允许访问的 IP 或网段：
 
 ```yaml
 gin:
@@ -3558,103 +3449,38 @@ gin:
       - 10.0.0.0/8    # Prometheus 所在网段
 ```
 
-不在列表内的 IP 访问 `/metrics` 会返回 `403 Forbidden`。
+不在列表内的 IP 访问 `/metrics` 会返回 `403 Forbidden`。Helm 部署时对应 `cbctf.gin.metrics.allow_ips`。
 
-### 指标内容
+Prometheus 采集示例：
 
-平台自身指标统一使用 `cbctf_` 前缀，PostgreSQL 与连接池指标沿用 `postgres_`、`gorm_` 前缀。官方仓库提供配套的 Grafana 仪表盘文件，可直接导入使用。
+```yaml
+scrape_configs:
+  - job_name: cbctf
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['cbctf.cbctf.svc.cluster.local:8000']
+```
 
-#### 服务状态
+### 指标概览
 
-| 指标 | 说明 |
+平台自身指标使用 `cbctf_` 前缀，数据库与连接池指标使用 `postgres_`、`gorm_` 前缀。官方仓库提供配套的 Grafana 仪表盘，可直接导入使用。主要指标分组：
+
+| 分组 | 可观测内容 |
 | - | - |
-| `cbctf_build_info{version,commit,go_version}` | 构建版本信息，`version`/`commit` 由镜像构建时注入 |
-| `cbctf_uptime_seconds` | 进程运行时长 |
-| `cbctf_dependency_ready{dependency}` | 依赖就绪状态，`dependency` 取 `postgres`、`valkey`、`kubernetes`，值为 1 表示可用 |
-| `cbctf_ctf_collection_success{section}`、`postgres_collection_success`、`cbctf_redis_collection_success`、`cbctf_task_collection_success` | 各采集器最近一次采集是否成功，值为 0 时对应面板数据已过期 |
+| 服务状态 | 构建版本、运行时长、PostgreSQL/Valkey/Kubernetes 依赖就绪状态和各采集器是否成功 |
+| HTTP 请求 | 请求计数、耗时、请求与响应大小、在途请求和捕获的 panic |
+| CTF 业务 | Flag 提交、解题耗时、一血事件、比赛与队伍统计、靶机和生成器状态 |
+| 作弊检测 | 检测事件、复核动作和待复核数量 |
+| 靶机生命周期 | 状态跃迁、就绪耗时、就绪失败和 Kubernetes 操作错误 |
+| 用户与集成 | 注册、登录、密码重置、文件上传、邮件、Webhook 和限流命中 |
+| 任务与定时任务 | 入队、处理、耗时、重试、队列深度、等待时间和内存占用 |
+| 依赖组件 | PostgreSQL 数据库与连接池统计、Valkey 连接池与命令耗时 |
 
-#### HTTP 请求
-
-| 指标 | 说明 |
-| - | - |
-| `cbctf_http_requests_total{method,path,code,status_class}` | 请求计数。`code` 是平台业务响应码（业务码与 HTTP 语义对齐），但响应行始终是 HTTP 200，不能当作 HTTP 状态码使用；`status_class` 是由 `code` 派生的 `2xx`/`4xx`/`5xx` |
-| `cbctf_http_request_duration_seconds{method,path,status_class}` | 请求处理耗时分布 |
-| `cbctf_http_response_size_bytes{method,path,status_class}` | 响应体大小分布 |
-| `cbctf_http_request_size_bytes{method,path}` | 请求体大小分布 |
-| `cbctf_http_in_flight_requests` | 当前正在处理的请求数 |
-| `cbctf_http_panics_total{path}` | 平台捕获的 panic 次数，任何增长都需要排查 |
-
-#### CTF 业务
-
-| 指标 | 说明 |
-| - | - |
-| `cbctf_flag_submissions_total{contest_id,challenge_type,status}` | Flag 提交计数 |
-| `cbctf_flag_solve_duration_seconds{contest_id,challenge_type}` | 从比赛开始到解出该题的耗时，反映赛题难度 |
-| `cbctf_blood_total{contest_id,blood_order}` | 一血/二血/三血事件计数 |
-| `cbctf_contest_teams{contest_id}`、`cbctf_contest_participants{contest_id}` | 各比赛的战队数与参赛人数 |
-| `cbctf_contests{status}` | 按状态（`coming`/`running`/`paused`/`over`）统计比赛数量 |
-| `cbctf_challenges{contest_id,challenge_type}` | 各比赛的题目数量 |
-| `cbctf_victims{status}`、`cbctf_victims_active` | 靶机容器状态分布与活跃数量 |
-| `cbctf_generators{status}` | 生成器池状态分布 |
-| `cbctf_cheat_detections_total{contest_id,reason_type}` | 作弊检测事件计数 |
-| `cbctf_cheat_reviews_total{contest_id,action}` | 管理员复核作弊线索的动作计数 |
-| `cbctf_cheats_pending` | 待复核的作弊线索数量 |
-
-#### 靶机生命周期与 Kubernetes
-
-| 指标 | 说明 |
-| - | - |
-| `cbctf_victim_transitions_total{action,result}` | 靶机状态跃迁计数，`action` 取 `start`/`stop`/`expire`/`ready` |
-| `cbctf_victim_lifecycle_duration_seconds{result}` | 从创建到容器就绪的耗时，即调度与镜像拉取的真实延迟 |
-| `cbctf_victim_readiness_failures_total{reason}` | 靶机始终未能就绪的数量与原因 |
-| `cbctf_k8s_operation_errors_total{operation}` | 失败的 Kubernetes 操作计数 |
-
-#### 用户、文件、邮件与安全
-
-| 指标 | 说明 |
-| - | - |
-| `cbctf_user_registrations_total{oauth_provider}` | 注册计数 |
-| `cbctf_user_logins_total{oauth_provider,status}` | 登录尝试计数 |
-| `cbctf_password_resets_total{status}` | 密码重置计数 |
-| `cbctf_file_uploads_total{file_type}`、`cbctf_file_upload_size_bytes{file_type}` | 文件上传计数与大小分布 |
-| `cbctf_email_sent_total{email_kind,status}` | 邮件发送计数 |
-| `cbctf_webhook_deliveries_total{event_type,status}`、`cbctf_webhook_delivery_duration_seconds{event_type,status}` | Webhook 投递计数与耗时 |
-| `cbctf_rate_limit_hits_total{endpoint}` | 限流命中计数 |
-
-#### 定时任务与异步任务
-
-| 指标 | 说明 |
-| - | - |
-| `cbctf_cron_job_runs_total{job_name,status}`、`cbctf_cron_job_duration_seconds{job_name}` | 定时任务运行计数与耗时 |
-| `cbctf_task_enqueued_total{task_type,status}`、`cbctf_task_processed_total{task_type,status}` | 异步任务入队与处理计数 |
-| `cbctf_task_processing_duration_seconds{task_type,status}` | 异步任务处理耗时 |
-| `cbctf_task_retries_total{task_type}` | 异步任务重试计数 |
-| `cbctf_task_queue_depth{queue,state}` | 队列瞬时深度，按任务状态拆分 |
-| `cbctf_task_queue_latency_seconds{queue}` | 队列中最老待处理任务的等待时间，积压告警的主要依据 |
-| `cbctf_task_queue_memory_bytes{queue}` | 队列占用的内存 |
-
-#### 依赖组件
-
-| 指标 | 说明 |
-| - | - |
-| `gorm_dbstats_*` | 数据库连接池的连接数、等待次数与等待耗时 |
-| `cbctf_redis_pool_*` | Valkey/Redis 连接池连接数、空闲数、待处理请求、命中与未命中、等待时长 |
-| `cbctf_redis_command_duration_seconds{command}`、`cbctf_redis_command_errors_total{command}` | Redis 命令耗时与错误计数 |
-| `postgres_stat_database_*` | 事务提交/回滚、死锁与冲突、块命中/读取及块读取耗时、临时文件数与写入量等库级统计 |
-| `postgres_bgwriter_*` | Checkpoint 次数与读写耗时，checkpoint、后台写入器与后端直接写出的缓冲区数 |
-| `postgres_server_info{version}` | PostgreSQL 版本信息 |
-| `postgres_stat_activity_backends{datname,state}` | 各数据库的连接状态分布 |
-| `postgres_n_live_tup`、`postgres_n_dead_tup`、`postgres_n_mod_since_last_analyze` | 表的存活行、死元组与未 analyze 的变更量 |
-| `postgres_*_scan_total`、`postgres_*_blks_*_total` | 表的扫描次数与块命中/读取计数 |
-| `postgres_last_*_timestamp_seconds` | 表最近一次 vacuum / analyze 时间 |
-
-PostgreSQL 17 起的 checkpoint 与后端写入统计位于 `pg_stat_checkpointer` 和 `pg_stat_io`，指标名与语义不变。
+完整指标名和标签可在 Grafana 仪表盘或 `/metrics` 输出中查看。
 
 ## PProf 诊断
 
-需要进一步定位 CPU 或内存异常时，运维人员可通过 `/debug/pprof/*` 获取性能诊断数据。请只允许可信运维来源访问。
-
-通过 `gin.pprof.allow_ips` 配置允许访问的 IP 或 CIDR：
+需要定位 CPU 或内存异常时，运维人员可访问 `/debug/pprof/*` 获取性能诊断数据。通过 `gin.pprof.allow_ips` 限制可信来源：
 
 ```yaml
 gin:
@@ -3666,29 +3492,21 @@ gin:
 
 不在列表内的 IP 访问 `/debug/pprof/*` 会返回 `403 Forbidden`。
 
-## 日志系统
+## 日志
 
-管理后台「日志」可在线查看平台近期运行记录；也可通过 Kubernetes 查看应用容器日志。
+### 后台日志
 
-### 日志级别
+管理后台「日志」可在线查看平台近期运行记录，需要 `admin:log:read` 权限。页面按所选级别精确筛选，选择「全部」可查看所有级别；加载失败时可使用刷新重新读取。
 
-后台日志页按所选级别精确筛选，只显示该级别的日志，选择「全部」可查看所有级别。应用日志固定按 `DEBUG` 级别记录，因此页面上各级别都能查到；数据库日志级别通过 `database.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
+数据库日志级别通过 `database.log.level` 设置，后台任务日志级别通过 `asynq.log.level` 设置。
 
-### 日志持久化
+### 日志文件
 
-后台只保留有限的近期日志。平台同时把每条日志按日期追加到 `{data_dir}/logs/YYYY-MM-DD.log`（按本地时区切分，不含颜色），文件不会自动删除。需要赛后审计或长期检索时，可直接归档这些文件，或接入集群日志采集服务。
+平台把每条日志按本地日期追加到工作目录下的 `logs/YYYY-MM-DD.log`（容器内为 `/app/logs/YYYY-MM-DD.log`，不含颜色），文件不会自动删除。需要赛后审计或长期检索时，可归档这些文件或接入集群日志采集服务。也可以通过 Kubernetes 查看应用容器日志。
 
-### 在线查看日志
+### 访问日志
 
-查看后台日志需要 `admin:log:read` 权限，无需登录服务器。加载失败时可使用刷新重新读取。
-
-## 访问日志
-
-访问日志包含请求方法、路径、状态码和耗时，可用于定位失败请求和响应较慢的操作。
-
-### 排除噪声路径
-
-通过 `gin.access_log.exclude_paths` 排除不需要记录的路径：
+访问日志记录请求方法、路径、状态码和耗时，用于定位失败请求或较慢的操作。通过 `gin.access_log.exclude_paths` 排除不需要记录的路径：
 
 ```yaml
 gin:
@@ -3714,9 +3532,7 @@ gin:
 
 在「系统管理」修改并保存运行配置。查看、修改和后台重启分别需要 `admin:system:read`、`admin:system:update`、`admin:system:restart` 权限。
 
-数据库连接、Valkey、数据目录、监听地址和监听端口在页面中只读，只能通过部署配置修改。
-
-共享 PVC 固定为 `{namespace}-shared-volume`，同样由部署决定，修改后需要重新创建平台 Pod。后台「重启」用于重新加载在线设置，不会重新读取磁盘配置文件。各项设置的生效方式见[配置说明](/deploy/settings.md)。
+数据库连接、Valkey、监听地址和监听端口在页面中只读，只能通过部署配置修改。共享 PVC 固定为 `{namespace}-shared-volume`，同样由部署决定，修改后需要重新创建平台 Pod。后台「重启」用于重新加载在线设置，不会重新读取磁盘配置文件。各项设置的生效方式见[配置说明](/deploy/settings.md)。
 
 :::warning
 重启会短暂中断服务。正式比赛期间谨慎使用。
