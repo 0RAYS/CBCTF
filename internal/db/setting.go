@@ -139,6 +139,7 @@ func defaultSettings() []model.Setting {
 		{Key: model.K8SVictimTimeoutPodSettingKey, Value: model.SettingValue{V: config.Get().K8S.Victim.Timeout.Pod}},
 		{Key: model.K8SVictimTimeoutVPCSettingKey, Value: model.SettingValue{V: config.Get().K8S.Victim.Timeout.VPC}},
 
+		{Key: model.GeoCityDBURLSettingKey, Value: model.SettingValue{V: config.Get().GeoCityDB.URL}},
 		{Key: model.CheatIPExcludeSettingKey, Value: model.SettingValue{V: config.Get().Cheat.IP.Exclude}},
 		{Key: model.WebhookAllowedTargetsSettingKey, Value: model.SettingValue{V: config.Get().Webhook.AllowedTargets}},
 		{Key: model.RegistrationEnabledSettingKey, Value: model.SettingValue{V: config.Get().Registration.Enabled}},
@@ -282,6 +283,10 @@ func (s *SettingRepo) readSettingsInto(next *config.Config) model.RetVal {
 		return ret
 	}
 	if next.K8S.Frp.Frps, ret = GetValue[[]config.FrpsConfig](s, model.K8SFrpFrpsSettingKey); !ret.OK {
+		return ret
+	}
+
+	if next.GeoCityDB.URL, ret = GetValue[string](s, model.GeoCityDBURLSettingKey); !ret.OK {
 		return ret
 	}
 

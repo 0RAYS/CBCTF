@@ -46,3 +46,14 @@ func TestConfigFileOverridesQueueConcurrency(t *testing.T) {
 		t.Errorf("asynq.concurrency.email = %d, want the default of the other queues", cfg.Asynq.Concurrency.Email)
 	}
 }
+
+func TestDefaultGeoCityDBURL(t *testing.T) {
+	cfg, err := load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz"
+	if cfg.GeoCityDB.URL != want {
+		t.Errorf("geocity_db.url = %q, want %q", cfg.GeoCityDB.URL, want)
+	}
+}

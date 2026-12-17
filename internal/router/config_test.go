@@ -3,8 +3,10 @@ package router
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -12,6 +14,7 @@ import (
 	"CBCTF/internal/config"
 	"CBCTF/internal/dto"
 	"CBCTF/internal/i18n"
+	"CBCTF/internal/service"
 )
 
 func TestSystemConfigExposesEditableSettings(t *testing.T) {
@@ -129,5 +132,70 @@ func TestWorkloadSettingsPreserveExplicitZeroValues(t *testing.T) {
 	form.K8SGeneratorImage = new("")
 	if err := binding.Validator.ValidateStruct(form); err == nil {
 		t.Fatal("empty worker image accepted")
+	}
+}
+
+func TestGeoCityDBSettings(t *testing.T) {
+	previous, bundle := config.Get(), i18n.Bundle
+	t.Cleanup(func() {
+		config.Set(previous)
+		i18n.Bundle = bundle
+	})
+	t.Chdir(t.TempDir())
+	config.Set(&config.Config{})
+	const source = "https://cdn.example.com/GeoLite2-City.mmdb.gz"
+	config.Get().GeoCityDB.URL = source
+	i18n.Init()
+	modified := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
+	read := func() map[string]any {
+		recorder := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Request = httptest.NewRequest("GET", "/admin/system/config", nil)
+		SystemConfig(ctx)
+		var response struct {
+			Code int            `json:"code"`
+			Data map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		if response.Code != 200 {
+			t.Fatal(recorder.Body.String())
+		}
+		return response.Data
+	}
+	if data := read(); data["geocity_db"] != "" || data["geocity_db_updated_at"] != "" || data["geocity_db_url"] != source {
+		t.Fatalf("settings without a database = %v", data)
+	}
+	if err := os.MkdirAll(config.DataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := service.GeoCityDBPath()
+	if err := os.WriteFile(path, []byte("database"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(path, modified, modified); err != nil {
+		t.Fatal(err)
+	}
+	data := read()
+	if data["geocity_db"] != path || data["geocity_db_updated_at"] != modified.Format(time.RFC3339) {
+		t.Fatalf("settings with a database = %v", data)
+	}
+
+	for _, tc := range []struct {
+		value string
+		valid bool
+	}{
+		{value: `""`, valid: true},
+		{value: `"https://cdn.example.com/GeoLite2-City.mmdb.gz"`, valid: true},
+		{value: `"not a url"`, valid: false},
+	} {
+		var form dto.UpdateSettingForm
+		if err := json.Unmarshal([]byte(`{"geocity_db_url":`+tc.value+`}`), &form); err != nil {
+			t.Fatal(err)
+		}
+		if valid := binding.Validator.ValidateStruct(form) == nil; valid != tc.valid {
+			t.Errorf("geocity_db_url %s valid = %t, want %t", tc.value, valid, tc.valid)
+		}
 	}
 }

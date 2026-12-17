@@ -43,6 +43,7 @@ const (
 	K8SVictimTimeoutPodSettingKey = "k8s.victim.timeout.pod"
 	K8SVictimTimeoutVPCSettingKey = "k8s.victim.timeout.vpc"
 
+	GeoCityDBURLSettingKey             = "geocity_db.url"
 	CheatIPExcludeSettingKey           = "cheat.ip.exclude"
 	WebhookAllowedTargetsSettingKey    = "webhook.allowed_targets"
 	RegistrationEnabledSettingKey      = "registration.enabled"

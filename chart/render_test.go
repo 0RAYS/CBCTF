@@ -346,6 +346,15 @@ func TestVictimTimeoutsReachTheConfig(t *testing.T) {
 // Every key under `cbctf` in values.yaml has to reach the rendered
 // configuration under the same path, or the value silently does nothing for the
 // operator who sets it.
+func TestGeoCityDBURLReachesTheConfig(t *testing.T) {
+	const source = "https://mirror.example.com/GeoLite2-City.mmdb"
+	config := appConfig(t, render(t, "cbctf.geocity_db.url="+source))
+	geocity := config["geocity_db"].(map[string]any)
+	if geocity["url"] != source {
+		t.Fatalf("geocity_db.url = %v, want %s", geocity["url"], source)
+	}
+}
+
 func TestEveryPlatformValueReachesTheConfig(t *testing.T) {
 	raw, err := os.ReadFile("values.yaml")
 	if err != nil {

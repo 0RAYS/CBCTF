@@ -126,6 +126,9 @@ type Config struct {
 			Image      int `mapstructure:"image" json:"image"`
 		} `mapstructure:"concurrency" json:"concurrency"`
 	} `mapstructure:"asynq" json:"asynq"`
+	GeoCityDB struct {
+		URL string `mapstructure:"url" json:"url"`
+	} `mapstructure:"geocity_db" json:"geocity_db"`
 	Registration struct {
 		Enabled      bool `mapstructure:"enabled" json:"enabled"`
 		DefaultGroup uint `mapstructure:"default_group" json:"default_group"`

@@ -38,6 +38,7 @@ type UpdateSettingForm struct {
 	K8SVictimTimeoutPod *int `form:"k8s_victim_timeout_pod" json:"k8s_victim_timeout_pod" binding:"omitempty,gte=1"`
 	K8SVictimTimeoutVPC *int `form:"k8s_victim_timeout_vpc" json:"k8s_victim_timeout_vpc" binding:"omitempty,gte=1"`
 
+	GeoCityDBURL             *string   `form:"geocity_db_url" json:"geocity_db_url" binding:"omitempty,url|len=0"`
 	CheatIPExclude           *[]string `form:"cheat_ip_exclude" json:"cheat_ip_exclude" binding:"omitempty,dive,ip|cidr"`
 	WebhookAllowedTargets    *[]string `form:"webhook_allowed_targets" json:"webhook_allowed_targets" binding:"omitempty,dive,ip|cidr|hostname|hostname_port"`
 	RegistrationEnabled      *bool     `form:"registration_enabled" json:"registration_enabled"`

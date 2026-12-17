@@ -182,6 +182,10 @@ cbctf:
       nginx_image: "nginx:latest"
       frps: []
 
+  geocity_db:
+    # GeoLite2-City database download URL; empty disables the scheduled update.
+    url: "https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz"
+
   cheat:
     ip:
       exclude:

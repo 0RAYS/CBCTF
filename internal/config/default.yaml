@@ -107,6 +107,9 @@ cheat:
       - 100.64.0.0/10
 webhook:
   allowed_targets: []
+geocity_db:
+  # GeoLite2-City database download URL; empty disables the scheduled update
+  url: https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz
 registration:
   # Allow new user registration
   enabled: true

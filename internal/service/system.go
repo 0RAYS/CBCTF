@@ -209,6 +209,7 @@ func UpdateSystemSettings(tx *gorm.DB, form dto.UpdateSettingForm) model.RetVal 
 		model.K8SVictimTimeoutPodSettingKey: form.K8SVictimTimeoutPod,
 		model.K8SVictimTimeoutVPCSettingKey: form.K8SVictimTimeoutVPC,
 
+		model.GeoCityDBURLSettingKey:             form.GeoCityDBURL,
 		model.CheatIPExcludeSettingKey:           form.CheatIPExclude,
 		model.WebhookAllowedTargetsSettingKey:    form.WebhookAllowedTargets,
 		model.RegistrationEnabledSettingKey:      form.RegistrationEnabled,

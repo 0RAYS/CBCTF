@@ -2,16 +2,15 @@ package router
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
-	"CBCTF/internal/config"
 	"CBCTF/internal/dto"
 	"CBCTF/internal/i18n"
 	"CBCTF/internal/model"
 	"CBCTF/internal/resp"
+	"CBCTF/internal/service"
 	"CBCTF/internal/utils"
 )
 
@@ -20,7 +19,7 @@ func SearchIP(ctx *gin.Context) {
 	if !bindForm(ctx, &form) {
 		return
 	}
-	ip, err := utils.SearchIP(form.IP, filepath.Join(config.DataDir, "GeoLite2-City.mmdb"))
+	ip, err := utils.SearchIP(form.IP, service.GeoCityDBPath())
 	if err != nil {
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoIP", form.IP, err))
 		return

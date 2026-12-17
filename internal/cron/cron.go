@@ -39,6 +39,7 @@ var (
 		model.ClearCheatMutexCronJob:      {name: model.ClearCheatMutexCronJob, run: clearCheatMutexTask},
 		model.ClearJoinTeamMutexCronJob:   {name: model.ClearJoinTeamMutexCronJob, run: clearJoinTeamMutexTask},
 		model.ReindexPostgresCronJob:      {name: model.ReindexPostgresCronJob, run: reindexPostgresTask},
+		model.UpdateGeoCityDBCronJob:      {name: model.UpdateGeoCityDBCronJob, run: updateGeoCityDBTask},
 		model.DetectImagesCronJob:         {name: model.DetectImagesCronJob, run: detectImagesTask},
 	}
 )

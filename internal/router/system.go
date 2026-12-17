@@ -4,10 +4,9 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
+	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/oschwald/geoip2-golang/v2"
 	"github.com/shirou/gopsutil/v4/net"
 
 	"CBCTF/internal/config"
@@ -80,9 +79,11 @@ func SystemConfig(ctx *gin.Context) {
 		frps.Token = ""
 		maskedFrps[i] = frps
 	}
-	geocityDBPath := filepath.Join(config.DataDir, "GeoLite2-City.mmdb")
-	if _, err := os.Stat(geocityDBPath); err != nil {
-		geocityDBPath = ""
+	geocityDBPath := ""
+	geocityDBUpdatedAt := ""
+	if modified := service.GeoCityDBModifiedAt(); !modified.IsZero() {
+		geocityDBPath = service.GeoCityDBPath()
+		geocityDBUpdatedAt = modified.Format(time.RFC3339)
 	}
 	data := gin.H{
 		"public_url": config.Get().PublicURL,
@@ -141,6 +142,8 @@ func SystemConfig(ctx *gin.Context) {
 		"registration_enabled":       config.Get().Registration.Enabled,
 		"registration_default_group": config.Get().Registration.DefaultGroup,
 		"geocity_db":                 geocityDBPath,
+		"geocity_db_url":             config.Get().GeoCityDB.URL,
+		"geocity_db_updated_at":      geocityDBUpdatedAt,
 	}
 	resp.JSON(ctx, model.SuccessRetVal(data))
 }
@@ -166,28 +169,25 @@ func UploadGeoCityDB(ctx *gin.Context) {
 		return
 	}
 	ctx.Set(middleware.CTXEventTypeKey, model.UploadGeoCityDBEventType)
-	path := filepath.Join(config.DataDir, "GeoLite2-City.mmdb")
-	tempPath, err := saveUploadedTemp(file, path)
+	path := service.GeoCityDBPath()
+	source, err := file.Open()
 	if err != nil {
-		log.Logger.Warningf("Failed to save GeoCityDB: %s", err)
+		log.Logger.Warningf("Failed to open GeoCityDB upload: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))
 		return
 	}
-	defer func() { _ = os.Remove(tempPath) }()
-	reader, err := geoip2.Open(tempPath)
-	if err != nil {
-		log.Logger.Warningf("Failed to load GeoCityDB: %s", err)
+	defer func() { _ = source.Close() }()
+	if err = service.InstallGeoCityDB(source); err != nil {
+		log.Logger.Warningf("Failed to install GeoCityDB: %s", err)
 		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))
 		return
 	}
-	_ = reader.Close()
-	if err = os.Rename(tempPath, path); err != nil {
-		log.Logger.Warningf("Failed to replace GeoCityDB: %s", err)
-		resp.JSON(ctx, model.FailRetVal(i18n.Common.UnknownError, "GeoCityDB", path, err))
-		return
+	updatedAt := ""
+	if modified := service.GeoCityDBModifiedAt(); !modified.IsZero() {
+		updatedAt = modified.Format(time.RFC3339)
 	}
 	ctx.Set(middleware.CTXEventSuccessKey, true)
-	resp.JSON(ctx, model.SuccessRetVal(gin.H{"geocity_db": path}))
+	resp.JSON(ctx, model.SuccessRetVal(gin.H{"geocity_db": path, "geocity_db_updated_at": updatedAt}))
 }
 
 func RestartSystem(ctx *gin.Context) {
