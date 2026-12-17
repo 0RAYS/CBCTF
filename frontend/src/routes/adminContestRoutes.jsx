@@ -10,7 +10,7 @@ const AdminContestLeaderboard = lazy(() => import('@/pages/admin/contests/leader
 const AdminContestTeams = lazy(() => import('@/pages/admin/contests/teams'));
 const AdminContestSettings = lazy(() => import('@/pages/admin/contests/settings'));
 const AdminContestNotices = lazy(() => import('@/pages/admin/contests/notice'));
-const AdminContestImagesPull = lazy(() => import('@/pages/admin/contests/images-pull.jsx'));
+const AdminContestImagesPull = lazy(() => import('@/pages/admin/contests/imagesPull.jsx'));
 const ContestContainers = lazy(() => import('@/pages/admin/contests/containers'));
 const AdminContestCheats = lazy(() => import('@/pages/admin/contests/cheats'));
 const AdminContestGenerators = lazy(() => import('@/pages/admin/contests/generators.jsx'));

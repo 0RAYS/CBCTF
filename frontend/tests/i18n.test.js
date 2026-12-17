@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createInstance } from 'i18next';
 import { Trans } from 'react-i18next';
-import { auditMessages } from '#scripts/i18n-audit.mjs';
+import { auditMessages } from '#scripts/i18nAudit.mjs';
 import en from '@/i18n/locales/en.json' with { type: 'json' };
 import zh from '@/i18n/locales/zh-CN.json' with { type: 'json' };
 
@@ -67,7 +67,7 @@ test('translation audit preserves dynamic scopes, metadata references and plural
 });
 
 test('application locales have matching keys/parameters, valid references and no unused candidates or aliases', () => {
-  const script = fileURLToPath(import.meta.resolve('#scripts/i18n-audit.mjs'));
+  const script = fileURLToPath(import.meta.resolve('#scripts/i18nAudit.mjs'));
   const report = JSON.parse(execFileSync(process.execPath, [script, '--check'], { encoding: 'utf8' }));
   assert.equal(report.keys.en, report.keys['zh-CN']);
   assert.equal(report.unusedCandidates, 0);

@@ -11,12 +11,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:report": "node scripts/bundle-report.mjs",
-    "i18n:audit": "node scripts/i18n-audit.mjs --details",
-    "i18n:check": "node scripts/i18n-audit.mjs --check",
+    "build:report": "node scripts/bundleReport.mjs",
+    "i18n:audit": "node scripts/i18nAudit.mjs --details",
+    "i18n:check": "node scripts/i18nAudit.mjs --check",
     "lint": "eslint . --fix",
     "lint:check": "eslint src --no-fix --max-warnings 0 --rule react-hooks/rules-of-hooks:error",
-    "test": "node --import ./tests/register-alias.mjs --test tests/*.test.js",
+    "test": "node --import ./tests/registerAlias.mjs --test tests/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

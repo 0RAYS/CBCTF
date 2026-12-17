@@ -6,7 +6,7 @@ import AdminTopbar from '@/components/features/Admin/AdminTopbar';
 import Footer from '@/components/features/layouts/Footer';
 import { getFooterConfig } from '@/config/footer';
 import { useBranding } from '@/hooks/useBranding';
-import '@/i18n/admin-translations';
+import '@/i18n/adminTranslations';
 
 function AdminShellLayout({
   children,

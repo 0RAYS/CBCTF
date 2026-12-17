@@ -7,4 +7,4 @@
 - A challenge belongs to the contest it was created in or copied to. Ownership is fixed after creation; cross-contest reuse goes through copy.
 - Flag template changes keep existing solves; only "Reset Solves" clears them, and it always confirms first.
 - Use common Modal for every dialog. Guard async responses against closed or replaced sessions.
-- Pure query, selection and payload helpers belong in `challengeData.js` and `tests/contest-management.test.js`.
+- Pure query, selection and payload helpers belong in `challengeData.js` and `tests/contestManagement.test.js`.

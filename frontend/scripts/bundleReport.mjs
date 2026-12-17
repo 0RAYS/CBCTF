@@ -49,7 +49,7 @@ console.log(JSON.stringify({ scope: 'entry static JS + CSS (excludes lazy routes
   verifiedGzipFiles: compressedFiles.length, totals, files: rows }, null, 2));
 
 // A route boundary is ineffective if its dependencies leak back into the entry graph.
-const forbidden = /(?:vendor-(?:monaco|echarts)|Admin(?:Shell|Contests)?Layout|adminNavigation|admin-translations|Login-)/;
+const forbidden = /(?:vendor-(?:monaco|echarts)|Admin(?:Shell|Contests)?Layout|adminNavigation|adminTranslations|Login-)/;
 if (rows.some(({ file }) => forbidden.test(file))) {
   console.error('Heavy admin/chart/editor resources must stay outside the entry graph.');
   process.exitCode = 1;
