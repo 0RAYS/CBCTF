@@ -11,14 +11,14 @@
     "inspect": "rspress inspect"
   },
   "dependencies": {
-    "@rspress/core": "^2.1.6"
+    "@rspress/core": "^2.2.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.29.0"
 }
