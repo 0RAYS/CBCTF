@@ -100,23 +100,26 @@ type NetworkPolicy struct {
 
 type NetworkPolicies []NetworkPolicy
 
+func (p NetworkPolicy) deepCopy() NetworkPolicy {
+	return NetworkPolicy{
+		Service:       p.Service,
+		AllowInternet: p.AllowInternet,
+		EgressCIDRs:   append([]string(nil), p.EgressCIDRs...),
+		Peers:         append([]string(nil), p.Peers...),
+		From:          copyIPBlocks(p.From),
+		To:            copyIPBlocks(p.To),
+	}
+}
+
 // DeepCopy 返回网络策略的深拷贝。
-// NetworkPolicy 内含 []*netv1.IPBlock 指针，Value() 序列化时会就地裁剪这些块，
-// 共享指针会造成跨副本的意外修改。
+// NetworkPolicy 内含 []*netv1.IPBlock 指针，复制时须隔离这些块。
 func (n NetworkPolicies) DeepCopy() NetworkPolicies {
 	if n == nil {
 		return nil
 	}
 	result := make(NetworkPolicies, 0, len(n))
 	for _, policy := range n {
-		result = append(result, NetworkPolicy{
-			Service:       policy.Service,
-			AllowInternet: policy.AllowInternet,
-			EgressCIDRs:   append([]string(nil), policy.EgressCIDRs...),
-			Peers:         append([]string(nil), policy.Peers...),
-			From:          copyIPBlocks(policy.From),
-			To:            copyIPBlocks(policy.To),
-		})
+		result = append(result, policy.deepCopy())
 	}
 	return result
 }
@@ -158,18 +161,25 @@ func (n NetworkPolicies) Value() (driver.Value, error) {
 		})
 	}
 
-	for i, policy := range n {
-		n[i].From = tidy(policy.From)
-		n[i].To = tidy(policy.To)
-		n[i].EgressCIDRs = slices.DeleteFunc(policy.EgressCIDRs, func(cidr string) bool {
-			_, err := netip.ParsePrefix(cidr)
-			return err != nil
-		})
-		n[i].Peers = slices.DeleteFunc(policy.Peers, func(peer string) bool {
-			return peer == ""
-		})
+	var cleaned NetworkPolicies
+	if n != nil {
+		cleaned = make(NetworkPolicies, len(n))
+		for i, policy := range n {
+			cleaned[i] = policy.deepCopy()
+		}
+		for i, policy := range cleaned {
+			cleaned[i].From = tidy(policy.From)
+			cleaned[i].To = tidy(policy.To)
+			cleaned[i].EgressCIDRs = slices.DeleteFunc(policy.EgressCIDRs, func(cidr string) bool {
+				_, err := netip.ParsePrefix(cidr)
+				return err != nil
+			})
+			cleaned[i].Peers = slices.DeleteFunc(policy.Peers, func(peer string) bool {
+				return peer == ""
+			})
+		}
 	}
-	return json.Marshal(n)
+	return json.Marshal(cleaned)
 }
 
 func (n *NetworkPolicies) Scan(value any) error {

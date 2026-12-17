@@ -36,7 +36,7 @@ func (n Networks) DeepCopy() Networks {
 }
 
 func (n Networks) Value() (driver.Value, error) {
-	return json.Marshal(slices.DeleteFunc(n, func(n Network) bool {
+	return json.Marshal(slices.DeleteFunc(slices.Clone(n), func(n Network) bool {
 		if n.Definition.CIDR == "" || n.Definition.Gateway == "" || n.Attachment.IP == "" {
 			return true
 		}
@@ -86,7 +86,7 @@ func (e Exposes) DeepCopy() Exposes {
 }
 
 func (e Exposes) Value() (driver.Value, error) {
-	return json.Marshal(slices.DeleteFunc(e, func(n Expose) bool {
+	return json.Marshal(slices.DeleteFunc(slices.Clone(e), func(n Expose) bool {
 		return n.Port < 0 || n.Port > 65535
 	}))
 }
