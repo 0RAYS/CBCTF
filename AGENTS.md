@@ -26,6 +26,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 ## Backend
 
 - Entry flow is `main.go` -> `cmd.Cmd()` -> `preInit()` -> `run()` in `cmd/run.go`.
+- Go code files use a single lowercase word, and test files use `<word>_test.go`. Platform variants get an explicit `//go:build` tag when the filename no longer carries a GOOS suffix.
 - Startup is intentionally two-phase: config/log/db from file first, then DB-backed system settings reload log/db before Redis, Kubernetes clients, email, webhook, Asynq tasks, cron, and Gin router start.
 - Routes are registered centrally in `internal/router/router.go`; per-domain router files call service packages, which use GORM models in `internal/model`.
 - An import keeps the name of its package. A rename is only for a name that would collide with another import or a local identifier, and the Kubernetes API groups keep the `corev1` style aliases.
@@ -59,6 +60,7 @@ CBCTF is a Kubernetes-native CTF platform, not a challenge repo: Go/Gin backend 
 ## Frontend
 
 - Trust `frontend/package.json`, not stale `frontend/README.md`: current stack is React 19, Vite 8, Tailwind CSS 4, React Router 7, Redux Toolkit 2, i18next 27, ECharts 6, Monaco, and motion 15.
+- Frontend code files use camelCase, with an uppercase first letter for React components and page files. Non-code assets keep their domain names, such as font family files and `zh-CN.json` locale data.
 - Vite serves the platform under `base: '/platform/'`; the Go router redirects `/` to `/platform` and serves embedded static files at `/platform`.
 - App routing uses `HashRouter`; route definitions are in `frontend/src/routes`, with Redux stores in `frontend/src/store` and API wrappers in `frontend/src/api`.
 - Frontend imports never use relative paths. App source imports `frontend/src` through the `@` alias (e.g. `@/components/common`); tests, scripts and build helpers use the `package.json` subpath imports (`#tests/`, `#scripts/`, `#build/`). The architecture test enforces this across source, tests, scripts and build config.
