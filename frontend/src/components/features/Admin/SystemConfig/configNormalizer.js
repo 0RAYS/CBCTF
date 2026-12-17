@@ -14,7 +14,6 @@ export function normalizeConfig(source) {
   }
   return {
     public_url: fallback(source?.public_url, ''),
-    data_dir: fallback(source?.data_dir, ''),
     asynq: {
       log: {
         level: upperLevel(fallback(source?.asynq_log_level, '')),

@@ -2513,7 +2513,6 @@
       },
       "labels": {
         "publicUrl": "Public URL",
-        "dataDir": "Data Directory",
         "geocity_db": "GeoCityDB Database",
         "workerLog": "Task Queue Log Level",
         "victimConcurrency": "Victim Task Concurrency",
