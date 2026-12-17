@@ -284,7 +284,7 @@ export default function ChallengeEditorDialog({
               />
             </div>
           )}
-          {challenge.type !== 'pods' && (
+          {!isEditMode && challenge.type !== 'pods' && (
             <div className="rounded-md border border-neutral-700/70 bg-black/10 p-3">
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-lg font-mono text-neutral-50">{t('admin.challengeModal.sections.flags')}</h3>

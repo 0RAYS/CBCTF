@@ -558,7 +558,7 @@ test('internet egress covers public addresses only and extra ranges unlock priva
 });
 
 for (const type of ['static', 'dynamic']) {
-  test(`${type} create/update payload preserves flag representations and IDs`, () => {
+  test(`${type} create payload preserves flag representations and update leaves flags to the flag panel`, () => {
     const challenge = {
       id: 7,
       name: 'Example',
@@ -574,11 +574,7 @@ for (const type of ['static', 'dynamic']) {
     const created = buildChallengePayload(challenge, 'add');
     const updated = buildChallengePayload(challenge, 'edit');
     assert.deepEqual(created.flags, ['static{one}', 'leet{two}', '']);
-    assert.deepEqual(updated.flags, [
-      { id: 0, value: 'static{one}' },
-      { id: 12, value: 'leet{two}' },
-      { id: 0, value: '' },
-    ]);
+    assert.equal(Object.hasOwn(updated, 'flags'), false);
     assert.equal(Object.hasOwn(created, 'docker_compose'), false);
     assert.equal(Object.hasOwn(updated, 'network_policies'), false);
     assert.equal(Object.hasOwn(created, 'id'), false);

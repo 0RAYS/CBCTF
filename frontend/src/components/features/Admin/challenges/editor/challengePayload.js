@@ -13,18 +13,13 @@ export const buildChallengePayload = (challenge, mode, initialCompose = []) => {
   };
   if (mode === 'add') payload.contest_id = challenge.contest_id || 0;
 
-  let flags;
-  if (challenge.type === 'pods') flags = [];
-  else if (mode === 'add') flags = challenge.flags.map((flag) => (typeof flag === 'string' ? flag : flag.value || ''));
-  else if (mode === 'edit')
-    flags = challenge.flags.map((flag) =>
-      typeof flag === 'string' ? { id: 0, value: flag } : { id: flag.id || 0, value: flag.value || '' }
-    );
-
-  if (challenge.type === 'static') payload.flags = flags || [];
-  else if (challenge.type === 'dynamic') {
-    payload.flags = flags || [];
-    payload.generator_image = challenge.generator_image || '';
+  if (challenge.type === 'static' || challenge.type === 'dynamic') {
+    if (mode === 'add') {
+      payload.flags = challenge.flags.map((flag) => (typeof flag === 'string' ? flag : flag.value || ''));
+    }
+    if (challenge.type === 'dynamic') {
+      payload.generator_image = challenge.generator_image || '';
+    }
   } else if (challenge.type === 'pods') {
     if (mode === 'add') payload.docker_compose = challenge.docker_compose || '';
     else {

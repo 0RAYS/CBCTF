@@ -116,8 +116,10 @@ func UpdateChallenge(tx *gorm.DB, challenge model.Challenge, form dto.UpdateChal
 		repo := db.InitChallengeRepo(tx)
 		switch challenge.Type {
 		case model.StaticChallengeType, model.DynamicChallengeType:
-			if ret := syncChallengeFlags(tx, contest, challenge, form.Flags); !ret.OK {
-				return ret
+			if form.Flags != nil {
+				if ret := syncChallengeFlags(tx, contest, challenge, form.Flags); !ret.OK {
+					return ret
+				}
 			}
 			return repo.Update(challenge.ID, options)
 		case model.PodsChallengeType:
