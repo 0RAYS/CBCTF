@@ -34,7 +34,7 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 
 | 设置 | 生效时机 |
 | --- | --- |
-| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP | 当前平台实例的后续操作使用新值 |
+| 注册开关、默认分组、公开地址、Webhook 允许目标、作弊排除 IP、GeoCityDB 下载地址 | 当前平台实例的后续操作或下一次任务执行使用新值 |
 | 抓包开关、生成器镜像、生成器池容量、FRP 镜像等 | 后续新建工作负载使用；已有实例不自动重建 |
 | Gin 模式、可信代理、CORS、上传限制；任务并发；Kubernetes 命名空间 | 需要在后台执行「重启」 |
 | 固定部署配置 | 修改文件/values 后重新创建 Pod；后台重启不会重新读取配置文件 |
@@ -70,6 +70,7 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 | `valkey.host`                 | 缓存与任务队列地址，由 Chart 从 `valkey.*` 渲染            | `cbctf-valkey.cbctf.svc`   |
 | `valkey.port`                 | 缓存与任务队列端口                               | `6379`                      |
 | `valkey.pwd`                  | 缓存与任务队列密码                               | `example-valkey-password`   |
+| `geocity_db.url`             | GeoCityDB 自动更新下载地址，留空关闭定时下载；首次启动后以「系统管理」中的设置为准 | `https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz` |
 | `registration.enabled`       | 是否允许公开注册                                   | `true`                      |
 | `registration.default_group` | 新用户默认分组 ID，`0` 表示不指定                       | `0`                         |
 
@@ -134,7 +135,7 @@ Helm 会把以下值渲染进应用配置 Secret：
 
 管理后台会展示固定部署参数；数据库连接、Valkey、监听地址和监听端口只能通过部署配置修改。
 
-GeoLite2-City 数据库可通过管理后台上传，保存到 `data/GeoLite2-City.mmdb`。
+GeoLite2-City 数据库保存在 `data/GeoLite2-City.mmdb`，可在「系统管理」查看数据库路径和最近更新时间。数据库既可通过管理后台上传，也可由 `UpdateGeoCityDB` 定时任务按「GeoCityDB 下载地址」自动下载更新；地址默认为 `https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz`，留空后定时任务跳过下载，手动上传仍可用。上传和下载支持原始 `.mmdb` 以及 `.gz`、`.zip`、`.tar`、`.tar.gz`、`.bz2` 压缩包，会按文件内容选择解压方式并校验新数据库；无效文件不会替换当前数据库。
 
 固定部署参数修改后需要重新创建 Pod。`registration.default_group: 0` 表示不指定注册用户组；应先到 RBAC 页面查看实际分组 ID，再选择普通用户分组，避免新用户没有参赛权限。
 

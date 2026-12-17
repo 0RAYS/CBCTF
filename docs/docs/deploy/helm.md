@@ -105,6 +105,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 | `cbctf.gin.metrics.allow_ips`      | 允许访问 `/metrics` 的 IP 或 CIDR | `10.0.0.0/8`              |
 | `cbctf.gin.pprof.allow_ips`        | 允许访问 `/debug/pprof/*` 的 IP 或 CIDR | `127.0.0.1`              |
 | `cbctf.asynq.concurrency.traffic`       | 靶机流量解析任务并发                  | `2`                       |
+| `cbctf.geocity_db.url`             | GeoCityDB 自动更新下载地址，留空关闭定时下载；运行时以「系统管理」中的设置为准 | `https://cdn.jsdelivr.net/npm/geolite2-city/GeoLite2-City.mmdb.gz` |
 | `cbctf.registration.enabled`       | 是否允许公开注册                    | `true`                    |
 | `cbctf.registration.default_group` | 新用户默认分组 ID，`0` 表示不指定        | `0`                       |
 | `cbctf.cheat.ip.exclude`           | 作弊检测排除的 IP                 | `10.0.0.0/8`              |
