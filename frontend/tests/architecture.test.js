@@ -235,7 +235,6 @@ test('extracted business models/parsers/serializers stay isolated from runtime l
     'components/features/Admin/rbac/payloads.js',
     'components/features/Admin/smtp/payload.js',
     'components/features/Admin/tasks/taskModel.js',
-    'components/features/Admin/traffic/trafficDemo.js',
     'components/features/Admin/traffic/trafficLayout.js',
     'components/features/Admin/traffic/trafficPresentation.js',
     'components/features/Admin/traffic/trafficAnalysisModel.js',

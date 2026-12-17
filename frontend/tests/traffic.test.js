@@ -22,7 +22,7 @@ import {
     resolveVisibleInlineItems,
     sanitizeSlice,
 } from '@/components/features/Admin/traffic/trafficPresentation.js';
-import {createDemoTopology} from '@/components/features/Admin/traffic/trafficDemo.js';
+import {createDemoTopology} from './helpers/trafficDemo.js';
 import { formatBytes } from '@/utils/format.js';
 
 test('byte formatting preserves units and precision', () => {
