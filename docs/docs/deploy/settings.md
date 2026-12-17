@@ -13,8 +13,9 @@ CBCTF 从内置默认值和 `config.yaml` 读取配置。Helm 会把 values 渲�
 
 - 数据库连接配置：`database.*`
 - 缓存与任务队列连接信息：`valkey.*`
-- 数据存储目录：`data_dir`
 - Gin 监听地址和端口：`gin.host`、`gin.port`
+
+数据目录固定为相对工作目录的 `data`（容器内为 `/app/data`），平台日志固定写入相对工作目录的 `logs`（容器内为 `/app/logs`）。
 
 :::info
 内置服务由官方 [Valkey Chart](https://valkey.io/valkey-helm/) 部署，Helm values 使用 `valkey.*`。
@@ -47,7 +48,6 @@ Chart 只负责把 `valkey.*` 的地址、端口和密码写入配置文件的 `
 | 配置项                          | 说明                                         | 示例                          |
 |------------------------------|--------------------------------------------|-----------------------------|
 | `public_url`               | 平台对外访问地址，用于根路径跳转、邮件链接、OAuth 回调等，不带尾部 `/`   | `https://ctf.example.com`   |
-| `data_dir`                | 数据根目录，存放附件、动态附件、流量文件、GeoIP 数据库、平台日志文件等            | `./data`                    |
 | `gin.mode`                   | Gin 模式                                     | `release`                   |
 | `gin.host`                   | HTTP 监听地址                                  | `0.0.0.0`                   |
 | `gin.port`                   | HTTP 监听端口                                  | `8000`                      |
@@ -133,9 +133,9 @@ Helm 会把以下值渲染进应用配置 Secret：
 
 ## 在线配置
 
-管理后台会展示固定部署参数；数据库连接、Valkey、数据目录、监听地址和监听端口只能通过部署配置修改。
+管理后台会展示固定部署参数；数据库连接、Valkey、监听地址和监听端口只能通过部署配置修改。
 
-GeoLite2-City 数据库可通过管理后台上传，保存到 `{path}/GeoLite2-City.mmdb`。
+GeoLite2-City 数据库可通过管理后台上传，保存到 `data/GeoLite2-City.mmdb`。
 
 固定部署参数修改后需要重新创建 Pod。`registration.default_group: 0` 表示不指定注册用户组；应先到 RBAC 页面查看实际分组 ID，再选择普通用户分组，避免新用户没有参赛权限。
 

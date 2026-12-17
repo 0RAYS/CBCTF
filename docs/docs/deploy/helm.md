@@ -112,7 +112,7 @@ Chart 默认使用 `appVersion` 作为镜像标签，发布版本对应不可变
 
 PostgreSQL 和 Valkey 密钥会写入 `/app/config.yaml`。JWT 签名密钥在首次启动时自动生成随机值写入数据库，并始终以数据库为准；轮换在「系统管理」页面进行。
 
-管理后台不能修改数据库连接、缓存与任务队列、数据目录、监听地址和监听端口。
+管理后台不能修改数据库连接、缓存与任务队列、监听地址和监听端口。
 
 ## PostgreSQL 和 Valkey
 
@@ -192,7 +192,7 @@ Valkey 需提供可直接连接的单实例地址；平台使用与 Redis 协议
 
 ## 共享数据卷与镜像凭据
 
-- 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷。
+- 平台挂载 `/app/data`，共享 PVC 固定命名为 `{namespace}-shared-volume`，后端的生成器和抓包容器使用同一卷；平台日志写入独立于共享卷的 `/app/logs`（`emptyDir`）。
 - `persistence.enabled: false` 仅使平台数据使用临时卷，不会为运行时 Pod 创建共享 PVC；这不适用于需要动态附件或抓包的部署。
 - `imagePullSecrets` 用于 Chart 管理的平台和 PostgreSQL Pod，同时写入运行时 ServiceAccount（默认 `{namespace}-runtime`），因此后端创建的题目、生成器、FRPC 和预热 Job 也能用同一份凭据拉取私有镜像。Valkey 由官方 Chart 渲染，从 Docker Hub 拉取 `valkey/valkey`，私有镜像仓库请使用 `valkey.image.registry` 与 `valkey.imagePullSecrets`。运行时 ServiceAccount 只存在于 release 命名空间，运行命名空间必须与之一致。VM 的 containerDisk 私有镜像还需按 KubeVirt 的拉取凭据机制单独验证。
 - `cbctf.k8s.image_pull_secret` 指向运维自带的镜像仓库 Secret，平台读取其中的仓库凭据来比较节点镜像与仓库当前提供的镜像，Chart 只为这一个 Secret 授予读取权限，不创建镜像仓库 Secret。该 Secret 也会加入平台 Pod 与运行时 ServiceAccount 的拉取列表。
