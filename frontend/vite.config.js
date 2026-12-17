@@ -47,6 +47,8 @@ export default defineConfig({
   },
   build: {
     manifest: true,
+    // Monaco and ECharts are lazy-loaded vendors whose chunks stay large by design.
+    chunkSizeWarningLimit: 3000,
     rolldownOptions: {
       output: {
         strictExecutionOrder: true,
