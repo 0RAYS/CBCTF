@@ -217,7 +217,10 @@ func HandleStopVictimTask(ctx context.Context, t *asynq.Task) error {
 	defer progress.Finish()
 	return db.WithWorkloadLock(ctx, db.WorkloadLockDB, "victim", payload.Victim.ID, func() error {
 		victimRepo := db.InitVictimRepo(db.TaskDB.WithContext(ctx))
-		victim, ret := victimRepo.GetByID(payload.Victim.ID, db.GetOptions{Preloads: map[string]db.GetOptions{"Pods": {}}})
+		victim, ret := victimRepo.GetByID(payload.Victim.ID, db.GetOptions{
+			Preloads: map[string]db.GetOptions{"Pods": {Deleted: true}},
+			Deleted:  true,
+		})
 		if !ret.OK {
 			if ret.Msg == i18n.Model.NotFound {
 				return nil
@@ -244,19 +247,21 @@ func HandleStopVictimTask(ctx context.Context, t *asynq.Task) error {
 				victim.ID, victim.UserID.V, victim.TeamID.V, victim.ChallengeID, err,
 			)
 		}
-		ret = db.WithTransactionDB(db.TaskDB.WithContext(ctx), func(tx *db.Tx) model.RetVal {
-			if ret = db.InitVictimRepo(tx).Update(victim.ID, db.UpdateVictimOptions{
-				Duration: new(time.Now().Sub(victim.Start)),
-			}); !ret.OK {
-				return ret
+		if !victim.DeletedAt.Valid {
+			ret = db.WithTransactionDB(db.TaskDB.WithContext(ctx), func(tx *db.Tx) model.RetVal {
+				if ret = db.InitVictimRepo(tx).Update(victim.ID, db.UpdateVictimOptions{
+					Duration: new(time.Now().Sub(victim.Start)),
+				}); !ret.OK {
+					return ret
+				}
+				if ret = db.InitVictimRepo(tx).Delete(victim.ID); !ret.OK {
+					return ret
+				}
+				return model.SuccessRetVal()
+			})
+			if !ret.OK {
+				return fmt.Errorf("stop victim cleanup failed: %w", ret.AsError())
 			}
-			if ret = db.InitVictimRepo(tx).Delete(victim.ID); !ret.OK {
-				return ret
-			}
-			return model.SuccessRetVal()
-		})
-		if !ret.OK {
-			return fmt.Errorf("stop victim cleanup failed: %w", ret.AsError())
 		}
 		log.Logger.Infof("Victim stopped: victim_id=%d user_id=%d team_id=%d challenge_id=%d", victim.ID, victim.UserID.V, victim.TeamID.V, victim.ChallengeID)
 		return nil

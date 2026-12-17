@@ -310,6 +310,12 @@ func UpdateTeamCaptcha(tx *gorm.DB, team model.Team, captcha string) model.RetVa
 
 func DeleteTeam(tx *gorm.DB, team model.Team) model.RetVal {
 	return db.WithTransactionDB(tx, func(tx *gorm.DB) model.RetVal {
+		if ret := stopVictimResources(tx, db.GetOptions{Conditions: map[string]any{"team_id": team.ID}}); !ret.OK {
+			return ret
+		}
+		if ret := db.InitVictimRepo(tx).DeleteByTeamID(team.ID); !ret.OK {
+			return ret
+		}
 		return db.InitTeamRepo(tx).Delete(team.ID)
 	})
 }

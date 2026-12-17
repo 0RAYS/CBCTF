@@ -103,6 +103,9 @@ func DeleteContest(tx *gorm.DB, contest model.Contest) model.RetVal {
 		if ret := stopGeneratorResources(tx, db.GetOptions{Conditions: map[string]any{"contest_id": contest.ID}}); !ret.OK {
 			return ret
 		}
+		if ret := stopVictimResources(tx, db.GetOptions{Conditions: map[string]any{"contest_id": contest.ID}}); !ret.OK {
+			return ret
+		}
 		return db.InitContestRepo(tx).Delete(contest.ID)
 	})
 }
