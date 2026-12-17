@@ -33,3 +33,14 @@ func TestMetricDecodeFailureDoesNotTruncateLaterSamples(t *testing.T) {
 		t.Fatalf("lost later samples: %+v skipped=%d %+v", metrics, skipped, ret)
 	}
 }
+
+func TestCollectMetricsWorksBeforeDataDirectoryExists(t *testing.T) {
+	t.Chdir(t.TempDir())
+	metrics, err := CollectMetrics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metrics == nil || metrics.Disk < 0 || metrics.CPU < 0 {
+		t.Fatalf("unexpected metrics: %+v", metrics)
+	}
+}

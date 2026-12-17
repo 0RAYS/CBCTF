@@ -3,6 +3,7 @@ package redis
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
@@ -33,13 +34,21 @@ func CollectMetrics() (*SystemMetrics, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := disk.Usage(config.DataDir)
+	diskPath := config.DataDir
+	if _, statErr := os.Stat(diskPath); statErr != nil {
+		diskPath = "."
+	}
+	d, err := disk.Usage(diskPath)
 	if err != nil {
 		return nil, err
 	}
+	var cpuPercent float64
+	if len(c) > 0 {
+		cpuPercent = c[0]
+	}
 	return &SystemMetrics{
 		Timestamp: time.Now().Format(time.RFC3339Nano),
-		CPU:       c[0],
+		CPU:       cpuPercent,
 		Mem:       m.UsedPercent,
 		Disk:      d.UsedPercent,
 	}, nil
