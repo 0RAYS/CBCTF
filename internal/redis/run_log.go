@@ -85,6 +85,20 @@ func StartRunLog(ctx context.Context, target, operation, source string) (string,
 	return id, nil
 }
 
+// appendRunLogEntryScript appends the line and refreshes updated_at only when
+// the target still points at this run, so a newer run is never overwritten by
+// progress of an older one.
+var appendRunLogEntryScript = redis.NewScript(`
+redis.call('RPUSH', KEYS[1], ARGV[1])
+redis.call('LTRIM', KEYS[1], -tonumber(ARGV[2]), -1)
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+if redis.call('HGET', KEYS[2], 'id') == ARGV[4] then
+	redis.call('HSET', KEYS[2], 'updated_at', ARGV[5])
+	redis.call('EXPIRE', KEYS[2], ARGV[3])
+end
+return 1
+`)
+
 // AppendRunLogEntry adds one progress line to the log of one run.
 func AppendRunLogEntry(ctx context.Context, target, operation, id string, entry model.RunLogEntry) error {
 	if id == "" {
@@ -94,19 +108,17 @@ func AppendRunLogEntry(ctx context.Context, target, operation, id string, entry 
 	if err != nil {
 		return err
 	}
-	entries := runLogEntriesKey(id)
-	pipe := RDB.TxPipeline()
-	pipe.RPush(ctx, entries, data)
-	pipe.LTrim(ctx, entries, -runLogEntryLimit, -1)
-	pipe.Expire(ctx, entries, runLogTTL)
-	// Only the log the target points at may record the progress.
-	current, err := RDB.HGet(ctx, runLogKey(target, operation), "id").Result()
-	if err == nil && current == id {
-		pipe.HSet(ctx, runLogKey(target, operation), "updated_at", entry.Time.Format(time.RFC3339Nano))
-		pipe.Expire(ctx, runLogKey(target, operation), runLogTTL)
-	}
-	_, err = pipe.Exec(ctx)
-	return err
+	ttl := strconv.FormatInt(int64(runLogTTL/time.Second), 10)
+	return appendRunLogEntryScript.Run(
+		ctx,
+		RDB,
+		[]string{runLogEntriesKey(id), runLogKey(target, operation)},
+		string(data),
+		runLogEntryLimit,
+		ttl,
+		id,
+		entry.Time.Format(time.RFC3339Nano),
+	).Err()
 }
 
 // TrackRunLogTask registers a task that works on one run log.
