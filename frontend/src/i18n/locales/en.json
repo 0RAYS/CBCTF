@@ -1371,7 +1371,6 @@
       "testModal": {
         "title": "Test",
         "toast": {
-          "statusRefreshSuccess": "Status refreshed",
           "fetchStatusFailed": "Failed to fetch test status",
           "actionSuccess": "Action dispatched",
           "actionFailed": "Action failed",
@@ -1700,8 +1699,6 @@
       },
       "composeGuide": {
         "modes": {
-          "raw": "Edit Mode",
-          "guide": "Guided Mode",
           "pod": {
             "name": "Shared Pod",
             "description": "All services share one Pod and one network namespace, they reach each other over 127.0.0.1. The form has no custom network or range topology settings, switch to the VPC network mode when the challenge needs them."
@@ -1727,7 +1724,6 @@
           "add": "Add",
           "addService": "Add Service",
           "addNetwork": "Add Network",
-          "addRoute": "Add Route",
           "generateMac": "Generate Random MAC"
         },
         "fields": {
@@ -1820,7 +1816,6 @@
         },
         "serviceIndexed": "Service {{index}}",
         "networkIndexed": "Network {{index}}",
-        "previewTitle": "docker-compose.yaml Preview",
         "loadingEditor": "Loading editor...",
         "validation": {
           "noTabs": "Line {{line}}: tab indentation is not allowed",

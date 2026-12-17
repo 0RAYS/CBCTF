@@ -1371,7 +1371,6 @@
       "testModal": {
         "title": "测试",
         "toast": {
-          "statusRefreshSuccess": "状态刷新成功",
           "fetchStatusFailed": "获取测试状态失败",
           "actionSuccess": "任务下发成功",
           "actionFailed": "操作失败",
@@ -1700,8 +1699,6 @@
       },
       "composeGuide": {
         "modes": {
-          "raw": "编辑模式",
-          "guide": "引导模式",
           "pod": {
             "name": "共享 Pod",
             "description": "所有 service 合并进同一个 Pod 共用网络命名空间，容器之间用 127.0.0.1 互通。表单不提供自定义网段与靶场拓扑，需要时切换到 VPC 网络形态。"
@@ -1727,7 +1724,6 @@
           "add": "添加",
           "addService": "添加 Service",
           "addNetwork": "添加 Network",
-          "addRoute": "添加互通",
           "generateMac": "生成随机 MAC"
         },
         "fields": {
@@ -1820,7 +1816,6 @@
         },
         "serviceIndexed": "Service {{index}}",
         "networkIndexed": "网络 {{index}}",
-        "previewTitle": "docker-compose.yaml 预览",
         "loadingEditor": "正在加载编辑器...",
         "validation": {
           "noTabs": "Line {{line}}: 不允许使用 tab 缩进",
