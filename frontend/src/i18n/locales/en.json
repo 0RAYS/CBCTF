@@ -149,7 +149,9 @@
   },
   "admin": {
     "batch": {
-      "states": { "success": "Batch completed" },
+      "states": {
+        "success": "Batch completed"
+      },
       "summary": "Requested {{requested}} · Succeeded {{succeeded}} · Failed {{failed}} · Skipped {{skipped}} · Not attempted {{not_attempted}}",
       "unknownOutcome": "Unable to confirm the outcome. Refresh the list before retrying.",
       "randomRetryHint": "Starting again selects a new random set of teams. Check the challenges and team percentage first."
@@ -417,11 +419,120 @@
         }
       },
       "trafficGraph": {
-        "title": "Network Traffic Graph",
+        "title": "Network Traffic Analysis",
+        "views": {
+          "topology": "Topology & Replay",
+          "analysis": "Analysis & Evidence"
+        },
+        "actions": {
+          "download": "Download PCAP"
+        },
+        "hero": {
+          "victim": "Victim #{{id}}",
+          "kicker": "Traffic Replay & Analysis",
+          "subtitle": "Traffic for {{challenge}}",
+          "windowAt": "Window {{start}} - {{end}}",
+          "clientIPs": "Client IPs"
+        },
+        "controls": {
+          "timeSlice": "Time slice",
+          "milliseconds": "ms",
+          "playReplay": "Replay",
+          "pauseReplay": "Pause",
+          "jumpStart": "Start",
+          "jumpEnd": "End",
+          "speed": "Speed",
+          "fullCapture": "Full capture",
+          "customSlice": "Custom slice length in milliseconds"
+        },
+        "stats": {
+          "totalTraffic": "Window Traffic",
+          "packets": "{{count}} packets",
+          "ingress": "Ingress",
+          "egress": "Egress",
+          "internal": "Internal",
+          "connections": "Connections",
+          "processes": "Processes",
+          "directionMix": "Traffic mix by direction"
+        },
+        "canvas": {
+          "title": "Traffic Topology",
+          "subtitle": "Inbound left · victim network center · outbound right",
+          "zoomHint": "Wheel to zoom, drag to pan, click a node or line to focus",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out",
+          "empty": "No traffic matches this time window or protocol filter.",
+          "zones": {
+            "ingress": "Inbound",
+            "victim": "Victim network",
+            "egress": "Outbound"
+          }
+        },
+        "nodeZone": {
+          "victim": "Victim",
+          "private": "Private network",
+          "external": "External",
+          "loopback": "Loopback"
+        },
+        "filter": {
+          "label": "Protocol filter",
+          "clear": "Clear"
+        },
+        "direction": {
+          "ingress": "Ingress",
+          "egress": "Egress",
+          "internal": "Internal",
+          "external": "External"
+        },
+        "panel": {
+          "protocol": "Protocol",
+          "selectedFlow": "Selected connection",
+          "selectedFlowHint": "Click a line to inspect it.",
+          "edgeBytes": "Traffic",
+          "edgePackets": "Packets",
+          "connections": "Connections",
+          "selectedNode": "Selected node",
+          "nodeTraffic": "Traffic",
+          "nodeConnections": "Connections",
+          "processes": "Processes"
+        },
+        "timeline": {
+          "title": "Traffic Timeline",
+          "hint": "Click or drag to scrub the replay window; arrow keys step frames.",
+          "packets": "{{count}} pkt",
+          "peak": "Peak {{value}}",
+          "empty": "No timeline data for this capture.",
+          "markers": {
+            "flag": "{{count}} flags",
+            "indicator": "{{count}} clues"
+          }
+        },
+        "rankings": {
+          "connections": "{{count}} conn",
+          "protocols": "Transport protocols",
+          "applications": "Application protocols",
+          "ports": "Top service ports",
+          "regions": "GeoIP origins",
+          "talkers": "Top talkers",
+          "topEdges": "Top connections",
+          "empty": "No traffic in this window.",
+          "distributionMeta": "{{packets}} packets · {{connections}} connections"
+        },
+        "footer": {
+          "window": "Window: {{start}} - {{end}}",
+          "timeSlice": "Time slice: {{count}}",
+          "connectionCount": "Connections: {{count}}",
+          "visibleNodes": "Nodes: {{nodes}} · Lines: {{edges}}",
+          "playing": "Frame {{current}}/{{total}}",
+          "updatedAt": "Updated: {{time}}"
+        },
+        "toast": {
+          "fetchFailed": "Failed to load traffic data",
+          "downloadFailed": "Failed to download traffic file"
+        },
         "analysis": {
-          "title": "Traffic analysis & evidence",
+          "title": "Traffic Analysis & Evidence",
           "scope": "Covers all capture files; the same packet may be recorded at multiple capture points.",
-          "hints": "Select evidence to replay its time range. Review flags and attack clues alongside submissions and surrounding activity.",
           "refresh": "Refresh analysis",
           "loading": "Analyzing captured traffic…",
           "error": "Unable to load the analysis. Refresh to retry.",
@@ -439,7 +550,7 @@
           "team": "Team #{{id}}",
           "victims": "Instances: {{ids}}",
           "currentWindow": "Current replay time range",
-          "selectedOnly": "Only selected node / flow",
+          "selectedOnly": "Only selected node / connection",
           "overlapHint": "See which teams accessed instances from the same IP during the contest. Shared networks or VPNs can cause overlap. Replay filters do not apply to this list.",
           "seek": "Replay at this time",
           "empty": "No matching records. Try adjusting the filters or refreshing the analysis.",
@@ -453,6 +564,12 @@
             "sessions": "Sessions",
             "accesses": "Client IPs",
             "overlaps": "Cross-team overlap"
+          },
+          "directions": {
+            "ingress": "Ingress",
+            "egress": "Egress",
+            "internal": "Internal",
+            "external": "External"
           },
           "sources": {
             "tcp_syn": "Inbound TCP SYN",
@@ -493,79 +610,31 @@
             "zip_incomplete": "Incomplete ZIP archive",
             "archive_limit": "Archive extraction limit reached",
             "archive_entry_unreadable": "Unreadable or encrypted archive entry"
+          },
+          "charts": {
+            "verifiedFlags": "Verified flags",
+            "candidateFlags": "Flag candidates",
+            "indicators": "Attack clues",
+            "http": "HTTP records",
+            "dns": "DNS records",
+            "sessions": "Sessions",
+            "accesses": "Client IPs",
+            "attackRules": "Attack clues by type",
+            "httpMethods": "HTTP methods",
+            "httpStatuses": "HTTP status classes",
+            "httpHosts": "Top HTTP hosts",
+            "dnsTypes": "DNS query types",
+            "dnsDomains": "Top DNS domains",
+            "sessionDirections": "Session volume by direction",
+            "clientIPs": "Top client IPs",
+            "flagEncodings": "Flag encodings",
+            "empty": "No records",
+            "sessionsMeta": "{{count}} sessions · {{packets}} packets"
+          },
+          "evidence": {
+            "title": "Evidence explorer",
+            "search": "Search evidence"
           }
-        },
-        "hero": {
-          "victim": "Victim #{{id}}",
-          "kicker": "Traffic Topology",
-          "subtitle": "Live traffic topology for {{challenge}}.",
-          "windowAt": "Window {{start}} - {{end}}"
-        },
-        "controls": {
-          "timeShift": "Time Offset:",
-          "timeSlice": "Time Slice:",
-          "milliseconds": "ms",
-          "playReplay": "Replay",
-          "pauseReplay": "Pause"
-        },
-        "stats": {
-          "totalTraffic": "Window Traffic",
-          "ingress": "Ingress",
-          "egress": "Egress",
-          "processes": "Processes"
-        },
-        "canvas": {
-          "title": "Topology Canvas",
-          "subtitle": "Ingress left, victim center, egress right.",
-          "zoomHint": "Wheel to zoom, drag to pan."
-        },
-        "filter": {
-          "label": "Protocol filter:",
-          "clear": "Clear"
-        },
-        "legend": {
-          "ingress": "Ingress",
-          "egress": "Egress",
-          "internal": "Internal"
-        },
-        "direction": {
-          "ingress": "Ingress",
-          "egress": "Egress",
-          "internal": "Internal",
-          "external": "External"
-        },
-        "panel": {
-          "protocol": "Protocol",
-          "selectedFlow": "Selected Flow",
-          "selectedFlowHint": "Click a line to inspect the hottest path.",
-          "edgeBytes": "Traffic",
-          "edgePackets": "Packets",
-          "selectedNode": "Selected Node",
-          "nodeTraffic": "Traffic",
-          "nodeConnections": "Connections",
-          "processes": "Processes"
-        },
-        "timeline": {
-          "title": "Timeline",
-          "at": "T+{{value}}"
-        },
-        "rankings": {
-          "connections": "{{count}} conn",
-          "topTalkers": "Top Talkers",
-          "topEdges": "Top Edges"
-        },
-        "footer": {
-          "ipCount": "IP count: {{count}}",
-          "connectionCount": "Connections: {{count}}",
-          "maxDuration": "Max duration: {{count}}",
-          "window": "Window: {{start}} - {{end}}",
-          "timeSlice": "Time slice: {{count}}",
-          "playing": "Playing: frame {{current}}/{{total}}",
-          "updatedAt": "Updated at: {{time}}"
-        },
-        "toast": {
-          "fetchFailed": "Failed to load traffic data",
-          "downloadFailed": "Failed to download traffic file"
         }
       },
       "notices": {
@@ -2593,57 +2662,57 @@
       }
     },
     "routes": {
-        "global": {
-          "title": "Global rate limit",
-          "hint": "Counts the requests of every route together, per client IP.",
-          "value": "Current limit",
-          "exemptIps": "Exempt IPs"
-        },
-        "searchPlaceholder": "Search by method or path",
-        "empty": "No routes",
-        "unlimited": "Unlimited",
-        "columns": {
-          "method": "Method",
-          "path": "Path",
-          "limit": "Limit",
-          "window": "Window",
-          "subject": "Counted by",
-          "source": "Source"
-        },
-        "subject": {
-          "auto": "Automatic",
-          "ip": "Client IP"
-        },
-        "source": {
-          "default": "Default",
-          "customized": "Customized"
-        },
-        "modal": {
-          "editTitle": "Edit Route Rate Limit",
-          "globalTitle": "Edit Global Rate Limit",
-          "hint": "The change applies to the running platform, no restart needed."
-        },
-        "form": {
-          "limitLabel": "Requests per window",
-          "limitHint": "0 means no limit.",
-          "windowLabel": "Window (seconds)",
-          "windowHint": "The requests of the window are counted together.",
-          "subjectLabel": "Counted by",
-          "subjectHint": "Automatic counts the signed-in users of a protected route per user and every other caller per IP.",
-          "exemptIpsLabel": "Rate limit exempt IPs",
-          "exemptIpsHint": "The clients of these addresses or CIDRs skip every limit.",
-          "warning": "A limit that is too high lets a flood of requests through and may destabilize the platform or the cluster, a limit that is too low blocks the legitimate users of this route."
-        },
-        "actions": {
-          "resetToDefault": "Reset to default"
-        },
-        "toast": {
-          "fetchFailed": "Failed to load the route rate limits",
-          "updateSuccess": "The rate limit has been updated",
-          "updateFailed": "Failed to update the rate limit",
-          "resetSuccess": "The rate limit is back to its default",
-          "resetFailed": "Failed to reset the rate limit"
-        }
+      "global": {
+        "title": "Global rate limit",
+        "hint": "Counts the requests of every route together, per client IP.",
+        "value": "Current limit",
+        "exemptIps": "Exempt IPs"
+      },
+      "searchPlaceholder": "Search by method or path",
+      "empty": "No routes",
+      "unlimited": "Unlimited",
+      "columns": {
+        "method": "Method",
+        "path": "Path",
+        "limit": "Limit",
+        "window": "Window",
+        "subject": "Counted by",
+        "source": "Source"
+      },
+      "subject": {
+        "auto": "Automatic",
+        "ip": "Client IP"
+      },
+      "source": {
+        "default": "Default",
+        "customized": "Customized"
+      },
+      "modal": {
+        "editTitle": "Edit Route Rate Limit",
+        "globalTitle": "Edit Global Rate Limit",
+        "hint": "The change applies to the running platform, no restart needed."
+      },
+      "form": {
+        "limitLabel": "Requests per window",
+        "limitHint": "0 means no limit.",
+        "windowLabel": "Window (seconds)",
+        "windowHint": "The requests of the window are counted together.",
+        "subjectLabel": "Counted by",
+        "subjectHint": "Automatic counts the signed-in users of a protected route per user and every other caller per IP.",
+        "exemptIpsLabel": "Rate limit exempt IPs",
+        "exemptIpsHint": "The clients of these addresses or CIDRs skip every limit.",
+        "warning": "A limit that is too high lets a flood of requests through and may destabilize the platform or the cluster, a limit that is too low blocks the legitimate users of this route."
+      },
+      "actions": {
+        "resetToDefault": "Reset to default"
+      },
+      "toast": {
+        "fetchFailed": "Failed to load the route rate limits",
+        "updateSuccess": "The rate limit has been updated",
+        "updateFailed": "Failed to update the rate limit",
+        "resetSuccess": "The rate limit is back to its default",
+        "resetFailed": "Failed to reset the rate limit"
+      }
     },
     "branding": {
       "identityHint": "Manage site branding in one place.",

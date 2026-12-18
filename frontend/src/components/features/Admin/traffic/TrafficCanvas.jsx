@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { IconZoomIn, IconZoomOut } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Chip } from '@/components/common';
+import { Button, Card } from '@/components/common';
 import {
   buildLines,
   buildPositions,
@@ -13,11 +13,57 @@ import {
 import {
   buildCompactNodeLabel,
   buildCompactNodeMeta,
+  buildTrafficFocus,
+  directionColor,
+  edgeTone,
   ellipsis,
+  TRAFFIC_DIRECTION_ORDER,
 } from '@/components/features/Admin/traffic/trafficPresentation.js';
 import useTopologyViewport from '@/components/features/Admin/traffic/useTopologyViewport.js';
+import { formatBytes } from '@/utils/format';
 
-const TOPOLOGY_CANVAS_FIXED_HEIGHT = 'min(800px, calc(100vh - 48px))';
+const TOPOLOGY_CANVAS_HEIGHT = 'clamp(420px, calc(100vh - 280px), 720px)';
+const NODE_ZONE_COLORS = {
+  victim: '#597ef7',
+  private: '#00a888',
+  external: '#d28e05',
+  loopback: '#8a8a8a',
+};
+
+function NodeGlyph({ zone }) {
+  if (zone === 'victim') {
+    return (
+      <g stroke="currentColor" strokeWidth="1.1" fill="none" strokeLinecap="round">
+        <rect x="-4" y="-5" width="8" height="4" rx="1" />
+        <rect x="-4" y="1" width="8" height="4" rx="1" />
+        <path d="M -1.5 3 H -0.5 M 1 3 H 2" />
+      </g>
+    );
+  }
+  if (zone === 'private') {
+    return (
+      <g stroke="currentColor" strokeWidth="1.1" fill="none" strokeLinecap="round">
+        <rect x="-5" y="-4.5" width="4.5" height="4" rx="1" />
+        <rect x="0.5" y="0.5" width="4.5" height="4" rx="1" />
+        <path d="M -2.8 -0.5 V 2.5 H 0.5" />
+      </g>
+    );
+  }
+  if (zone === 'loopback') {
+    return (
+      <g stroke="currentColor" strokeWidth="1.1" fill="none" strokeLinecap="round">
+        <path d="M -4.5 0 A 4.5 4.5 0 1 1 0 4.5" />
+        <path d="M -4.5 0 L -2.5 -1.5 M -4.5 0 L -2.6 1.5" />
+      </g>
+    );
+  }
+  return (
+    <g stroke="currentColor" strokeWidth="1.1" fill="none" strokeLinecap="round">
+      <circle cx="0" cy="0" r="4.8" />
+      <path d="M -4.8 0 H 4.8 M 0 -4.8 C 2.4 -2.4 2.4 2.4 0 4.8 C -2.4 2.4 -2.4 -2.4 0 -4.8" />
+    </g>
+  );
+}
 
 export default function TrafficCanvas({
   scopeKey,
@@ -31,6 +77,8 @@ export default function TrafficCanvas({
   selectedEdgeId,
   selectedEdge,
   selectedNode,
+  focusNodeId,
+  focusEdgeId,
   onSelectEdge,
   onSelectNode,
 }) {
@@ -45,6 +93,7 @@ export default function TrafficCanvas({
     () => resolveEdgeLabels(lines, positions, selectedEdgeId),
     [lines, positions, selectedEdgeId]
   );
+  const focus = useMemo(() => buildTrafficFocus(edges, focusNodeId, focusEdgeId), [edges, focusNodeId, focusEdgeId]);
   const orderedLines = useMemo(
     () =>
       [...lines].sort((a, b) => {
@@ -81,35 +130,25 @@ export default function TrafficCanvas({
             <div className="mt-1 text-xs text-neutral-500">{t('admin.contests.trafficGraph.canvas.subtitle')}</div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Chip
-              label={t('admin.contests.trafficGraph.legend.ingress')}
-              variant="tag"
-              size="sm"
-              colorClass="border-geek-400/30 bg-geek-400/10 text-geek-400"
-            />
-            <Chip
-              label={t('admin.contests.trafficGraph.legend.egress')}
-              variant="tag"
-              size="sm"
-              colorClass="border-neutral-400/30 bg-neutral-400/10 text-neutral-300"
-            />
-            <Chip
-              label={t('admin.contests.trafficGraph.legend.internal')}
-              variant="tag"
-              size="sm"
-              colorClass="border-neutral-500/30 bg-neutral-500/10 text-neutral-300"
-            />
-            <Chip
-              label={`x${zoom.toFixed(2)}`}
-              variant="tag"
-              size="sm"
-              colorClass="border-neutral-500/30 bg-black/20 text-neutral-300"
-            />
+            {TRAFFIC_DIRECTION_ORDER.map((direction) => (
+              <span key={direction} className="inline-flex items-center gap-1.5 text-xs text-neutral-300">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-[2px] w-4 rounded-full"
+                  style={{ backgroundColor: directionColor(direction) }}
+                />
+                {t(`admin.contests.trafficGraph.direction.${direction}`)}
+              </span>
+            ))}
+            <span className="rounded border border-neutral-500/30 bg-black/20 px-2 py-0.5 font-mono text-xs text-neutral-300">
+              x{zoom.toFixed(2)}
+            </span>
             <Button
               variant="ghost"
               size="icon"
               className="!h-8 !w-8 !text-neutral-300 hover:!text-neutral-100"
               onClick={() => applyZoom(zoom - ZOOM_STEP)}
+              title={t('admin.contests.trafficGraph.canvas.zoomOut')}
             >
               <IconZoomOut size={16} />
             </Button>
@@ -118,6 +157,7 @@ export default function TrafficCanvas({
               size="icon"
               className="!h-8 !w-8 !text-neutral-300 hover:!text-neutral-100"
               onClick={() => applyZoom(zoom + ZOOM_STEP)}
+              title={t('admin.contests.trafficGraph.canvas.zoomIn')}
             >
               <IconZoomIn size={16} />
             </Button>
@@ -133,7 +173,7 @@ export default function TrafficCanvas({
         </div>
         {universeProtocols.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-neutral-700/80 px-4 py-2">
-            <span className="text-xs text-neutral-400 shrink-0">{t('admin.contests.trafficGraph.filter.label')}</span>
+            <span className="shrink-0 text-xs text-neutral-400">{t('admin.contests.trafficGraph.filter.label')}</span>
             {universeProtocols.map((proto) => {
               const active = protocolFilter.has(proto);
               const inCurrentFrame = activeProtocolSet.has(proto);
@@ -141,9 +181,10 @@ export default function TrafficCanvas({
                 <button
                   key={proto}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => toggleProtocol(proto)}
                   className={[
-                    'inline-flex items-center rounded border px-2 py-0.5 text-xs font-mono transition-colors',
+                    'inline-flex items-center rounded border px-2 py-0.5 font-mono text-xs transition-colors',
                     active
                       ? 'border-geek-400/60 bg-geek-400/20 text-geek-300'
                       : inCurrentFrame
@@ -159,7 +200,7 @@ export default function TrafficCanvas({
               <button
                 type="button"
                 onClick={() => setProtocolFilter(new Set())}
-                className="ml-1 text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+                className="ml-1 text-xs text-neutral-500 transition-colors hover:text-neutral-300"
               >
                 {t('admin.contests.trafficGraph.filter.clear')}
               </button>
@@ -168,8 +209,8 @@ export default function TrafficCanvas({
         ) : null}
         <div
           ref={canvasRef}
-          style={{ height: TOPOLOGY_CANVAS_FIXED_HEIGHT }}
-          className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,.05))] cursor-grab active:cursor-grabbing"
+          style={{ height: TOPOLOGY_CANVAS_HEIGHT }}
+          className="relative cursor-grab overflow-hidden bg-[linear-gradient(180deg,rgba(0,0,0,.14),rgba(0,0,0,.05))] active:cursor-grabbing"
           onPointerMove={onDrag}
           onPointerUp={stopDrag}
           onPointerLeave={stopDrag}
@@ -178,6 +219,13 @@ export default function TrafficCanvas({
           <div className="absolute left-3 top-3 z-10 text-xs text-neutral-400">
             {t('admin.contests.trafficGraph.canvas.zoomHint')}
           </div>
+          {edges.length === 0 ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center">
+              <span className="rounded-md border border-neutral-700 bg-neutral-900/90 px-3 py-1.5 text-xs text-neutral-400">
+                {t('admin.contests.trafficGraph.canvas.empty')}
+              </span>
+            </div>
+          ) : null}
           <svg
             viewBox={viewBox}
             className="absolute inset-0 h-full w-full select-none touch-none"
@@ -185,36 +233,72 @@ export default function TrafficCanvas({
             textRendering="geometricPrecision"
             onPointerDown={startDrag}
           >
-            <g opacity="0.18">
+            <defs>
+              {TRAFFIC_DIRECTION_ORDER.map((direction) => (
+                <marker
+                  key={direction}
+                  id={`traffic-arrow-${direction}`}
+                  viewBox="0 0 10 10"
+                  refX="8.5"
+                  refY="5"
+                  markerWidth="9"
+                  markerHeight="9"
+                  orient="auto"
+                  markerUnits="userSpaceOnUse"
+                >
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill={edgeTone(direction).hard} />
+                </marker>
+              ))}
+              <marker
+                id="traffic-arrow-selected"
+                viewBox="0 0 10 10"
+                refX="8.5"
+                refY="5"
+                markerWidth="10"
+                markerHeight="10"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#f5f5f5" />
+              </marker>
+            </defs>
+            <g opacity="0.9" fontFamily="Maple Mono" fontSize="10">
+              <text x="186" y="58" textAnchor="middle" fill="#737373">
+                {t('admin.contests.trafficGraph.canvas.zones.ingress')}
+              </text>
+              <text x={VIEWBOX_WIDTH / 2} y="58" textAnchor="middle" fill="#737373">
+                {t('admin.contests.trafficGraph.canvas.zones.victim')}
+              </text>
+              <text x={VIEWBOX_WIDTH - 186} y="58" textAnchor="middle" fill="#737373">
+                {t('admin.contests.trafficGraph.canvas.zones.egress')}
+              </text>
               <path
-                d={`M 34 ${CENTER_Y - 132} H ${VIEWBOX_WIDTH - 34}`}
+                d={`M 350 70 V ${CENTER_Y * 2 - 44}`}
                 stroke="#404040"
                 strokeWidth="1"
+                opacity="0.45"
                 vectorEffect="non-scaling-stroke"
               />
               <path
-                d={`M 34 ${CENTER_Y} H ${VIEWBOX_WIDTH - 34}`}
+                d={`M ${VIEWBOX_WIDTH - 350} 70 V ${CENTER_Y * 2 - 44}`}
                 stroke="#404040"
                 strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-              <path
-                d={`M 34 ${CENTER_Y + 132} H ${VIEWBOX_WIDTH - 34}`}
-                stroke="#404040"
-                strokeWidth="1"
+                opacity="0.45"
                 vectorEffect="non-scaling-stroke"
               />
             </g>
             {orderedLines.map((edge) => {
               const label = labelPlacements.get(edge.id);
               const selected = selectedEdge?.id === edge.id;
+              const dimmed = focus && !focus.edgeIds.has(edge.id);
               return (
-                <g key={edge.id}>
+                <g key={edge.id} opacity={dimmed ? 0.12 : 1}>
+                  <title>{`${edge.source} -> ${edge.target} · ${formatBytes(edge.bytes, 1)}`}</title>
                   <path
                     d={edge.path}
                     fill="none"
                     stroke={edge.tone.hard}
-                    strokeWidth={selected ? 8.5 : 7}
+                    strokeWidth={selected ? 9 : 7}
                     opacity={selected ? 0.22 : 0.08 + edge.intensity * 0.1}
                     vectorEffect="non-scaling-stroke"
                   />
@@ -223,15 +307,24 @@ export default function TrafficCanvas({
                     fill="none"
                     stroke={edge.tone.soft}
                     strokeWidth={2.2 + edge.intensity * 3.2}
-                    className="traffic-line"
-                    opacity={selected ? 0.95 : 0.78}
-                    onClick={() => handleSelectEdge(edge.id)}
+                    markerEnd={selected ? 'url(#traffic-arrow-selected)' : `url(#traffic-arrow-${edge.direction})`}
+                    opacity={selected ? 0.98 : 0.82}
                     vectorEffect="non-scaling-stroke"
+                  />
+                  <path
+                    d={edge.path}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth="18"
+                    vectorEffect="non-scaling-stroke"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => handleSelectEdge(edge.id)}
                   />
                   {label ? (
                     <g
                       transform={`translate(${label.x + label.w / 2}, ${label.y + label.h / 2})`}
                       onClick={() => handleSelectEdge(edge.id)}
+                      style={{ cursor: 'pointer' }}
                     >
                       <rect
                         x={-label.w / 2}
@@ -257,28 +350,35 @@ export default function TrafficCanvas({
               const isGhost = !activeNodeIds.has(node.id);
               const active = !isGhost && selectedNode?.id === node.id;
               const isVictim = node.kind === 'victim';
+              const zoneColor = NODE_ZONE_COLORS[node.zone] || NODE_ZONE_COLORS.external;
+              const dimmed = focus && !focus.nodeIds.has(node.id);
               const x = pos.x - pos.w / 2;
               const y = pos.y - pos.h / 2;
               const title = buildCompactNodeLabel(node);
-              const meta = buildCompactNodeMeta(node, (count) =>
-                t('admin.contests.trafficGraph.rankings.connections', { count })
-              );
+              const meta = node.dominant_process
+                ? `${formatBytes(node.bytes, 1)} · ${ellipsis(node.dominant_process, 11)}`
+                : buildCompactNodeMeta(node, (count) =>
+                    t('admin.contests.trafficGraph.rankings.connections', { count })
+                  );
               return (
                 <g
                   key={node.id}
                   transform={`translate(${x}, ${y})`}
                   onClick={isGhost ? undefined : () => handleSelectNode(node.id)}
                   style={{ cursor: isGhost ? 'default' : 'pointer' }}
-                  opacity={isGhost ? 0.45 : 1}
+                  opacity={isGhost ? 0.45 : dimmed ? 0.22 : 1}
                 >
+                  <title>
+                    {`${node.label || node.ip} · ${formatBytes(node.bytes, 1)} · ${t('admin.contests.trafficGraph.rankings.connections', { count: node.connections || 0 })}`}
+                  </title>
                   <rect
                     x={active ? -2.5 : 0}
                     y={active ? -2.5 : 0}
                     width={active ? pos.w + 5 : pos.w}
                     height={active ? pos.h + 5 : pos.h}
                     rx="15"
-                    fill={isGhost ? 'rgba(24,24,27,0.7)' : isVictim ? 'rgba(89,126,247,.12)' : 'rgba(24,24,27,.94)'}
-                    stroke={active ? '#f5f5f5' : isGhost ? 'rgba(100,100,100,0.55)' : isVictim ? '#597ef7' : '#666666'}
+                    fill={isGhost ? 'rgba(24,24,27,0.7)' : isVictim ? 'rgba(89,126,247,.14)' : 'rgba(24,24,27,.94)'}
+                    stroke={active ? '#f5f5f5' : isGhost ? 'rgba(100,100,100,0.55)' : zoneColor}
                     strokeWidth={active ? 1.7 : 1.1}
                     vectorEffect="non-scaling-stroke"
                   />
@@ -286,10 +386,17 @@ export default function TrafficCanvas({
                     cx="18"
                     cy={pos.h / 2}
                     r={isVictim ? 9.5 : 8}
-                    fill={isGhost ? 'rgba(55,55,62,0.7)' : isVictim ? 'rgba(89,126,247,.14)' : 'rgba(82,82,91,.62)'}
-                    stroke={isGhost ? 'rgba(130,130,130,0.5)' : isVictim ? '#597ef7' : '#8a8a8a'}
+                    fill={isGhost ? 'rgba(55,55,62,0.7)' : 'rgba(10,10,10,0.55)'}
+                    stroke={isGhost ? 'rgba(130,130,130,0.5)' : zoneColor}
                     vectorEffect="non-scaling-stroke"
                   />
+                  <g
+                    transform={`translate(18, ${pos.h / 2})`}
+                    color={isGhost ? '#8a8a8a' : zoneColor}
+                    pointerEvents="none"
+                  >
+                    <NodeGlyph zone={node.zone} />
+                  </g>
                   <text
                     x="34"
                     y={pos.h / 2 - 4}
@@ -306,7 +413,7 @@ export default function TrafficCanvas({
                     fontSize="9.4"
                     fontFamily="Maple Mono"
                   >
-                    {ellipsis(meta, 20)}
+                    {ellipsis(meta, 21)}
                   </text>
                 </g>
               );

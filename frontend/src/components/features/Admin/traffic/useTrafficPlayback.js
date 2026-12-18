@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { clamp, DEFAULT_SLICE_MS, sanitizeSlice } from '@/components/features/Admin/traffic/trafficPresentation.js';
+import {
+  clamp,
+  DEFAULT_SLICE_MS,
+  PLAYBACK_SPEEDS,
+  sanitizeSlice,
+} from '@/components/features/Admin/traffic/trafficPresentation.js';
 
 const PLAYBACK_INTERVAL_MS = 900;
 
@@ -7,6 +12,7 @@ export default function useTrafficPlayback({ isOpen, containerId, scopeKey, topo
   const [shift, setShift] = useState(0);
   const [slice, setSlice] = useState(DEFAULT_SLICE_MS);
   const [sliceInput, setSliceInput] = useState(String(DEFAULT_SLICE_MS));
+  const [speed, setSpeedState] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const windowInfo = topology?.window || {
     start: 0,
@@ -30,6 +36,7 @@ export default function useTrafficPlayback({ isOpen, containerId, scopeKey, topo
       setShift(0);
       setSlice(DEFAULT_SLICE_MS);
       setSliceInput(String(DEFAULT_SLICE_MS));
+      setSpeedState(1);
     }
   }
   // A shorter capture pulls the position back to the last reachable frame.
@@ -53,22 +60,28 @@ export default function useTrafficPlayback({ isOpen, containerId, scopeKey, topo
 
   useEffect(() => {
     if (!isPlaying || !isOpen || !containerId || ended || isFetching) return;
+    const delay = Math.max(120, Math.round(PLAYBACK_INTERVAL_MS / Math.max(speed, 0.25)));
     const timer = window.setTimeout(() => {
       setShift((current) => Math.min(current + slice, maxShift));
-    }, PLAYBACK_INTERVAL_MS);
+    }, delay);
     return () => window.clearTimeout(timer);
-  }, [containerId, ended, isFetching, isOpen, isPlaying, maxShift, shift, slice]);
+  }, [containerId, ended, isFetching, isOpen, isPlaying, maxShift, shift, slice, speed]);
 
   const stepPlayback = (direction) => {
     setIsPlaying(false);
     setShift((current) => clamp(current + direction * slice, 0, maxShift));
   };
   const handleSliceInputChange = (event) => setSliceInput(event.target.value);
-  const commitSliceInput = () => {
-    const nextSlice = sanitizeSlice(sliceInput);
-    setSliceInput(String(nextSlice));
+  const applySlice = (value) => {
+    const nextSlice = sanitizeSlice(value);
     setSlice(nextSlice);
+    setSliceInput(String(nextSlice));
     setIsPlaying(false);
+  };
+  const commitSliceInput = () => applySlice(sliceInput);
+  const setSpeed = (value) => {
+    const nextSpeed = Number(value);
+    if (PLAYBACK_SPEEDS.includes(nextSpeed)) setSpeedState(nextSpeed);
   };
   const togglePlayback = () => {
     if (isPlaying) {
@@ -86,14 +99,18 @@ export default function useTrafficPlayback({ isOpen, containerId, scopeKey, topo
     sliceInput,
     isPlaying,
     setIsPlaying,
+    speed,
+    setSpeed,
     windowInfo,
     totalDuration,
+    availableSlices: topology?.available_slices || [],
     maxShift,
     playbackFrames,
     playbackIndex,
     canStepBackward: shift > 0,
     canStepForward: shift < maxShift,
     stepPlayback,
+    applySlice,
     handleSliceInputChange,
     commitSliceInput,
     togglePlayback,

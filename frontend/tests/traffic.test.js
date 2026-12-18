@@ -12,15 +12,21 @@ import {
 import {
     buildCompactNodeLabel,
     buildCompactNodeMeta,
+    buildDirectionShares,
+    buildTrafficFocus,
     edgeChipClass,
     edgeTone,
     ellipsis,
     filterTraffic,
     formatDurationMs,
+    formatProcessGeo,
     formatProcessLabel,
     resolveTrafficSelection,
     resolveVisibleInlineItems,
+    sampleTimeline,
     sanitizeSlice,
+    timelineSampleParts,
+    trafficSlicePresets,
 } from '@/components/features/Admin/traffic/trafficPresentation.js';
 import {createDemoTopology} from '#tests/helpers/trafficDemo.js';
 import { formatBytes } from '@/utils/format.js';
@@ -80,6 +86,17 @@ test('compact labels keep service, process and PID precedence', () => {
   assert.equal(buildCompactNodeMeta({ processes: [{ process_name: 'nginx', pid: 42 }] }), 'nginx (42)');
   assert.equal(buildCompactNodeMeta({ service: 'web', ip: '10.0.0.1' }), '10.0.0.1');
   assert.equal(buildCompactNodeMeta({ bytes: 1024, connections: 2 }), '1.0 KB / 2 conn');
+  assert.equal(formatProcessGeo(null), '');
+  assert.equal(
+    formatProcessGeo({
+      geoip_city: 'Tokyo',
+      geoip_country_code: 'JP',
+      geoip_as_org: 'Example Net',
+    }),
+    'Tokyo, JP · Example Net'
+  );
+  assert.equal(formatProcessGeo({ geoip_asn: 13335 }), 'AS13335');
+  assert.equal(formatProcessGeo({ geoip_country_name: 'United States' }), 'United States');
 });
 
 test('inline chips reserve overflow width without losing or mutating items', () => {
@@ -213,9 +230,67 @@ test('curves preserve direction, traffic order and missing-endpoint handling', (
     ['edge-e', 'edge-d', 'edge-b', 'edge-c', 'edge-a']
   );
   assert.ok(sorted.every((line) => !line.path.includes('NaN')));
-  assert.equal(edgeTone('egress').hard, '#a3a3a3');
-  assert.equal(edgeTone('internal').hard, '#737373');
+  assert.equal(edgeTone('egress').hard, '#e76624');
+  assert.equal(edgeTone('internal').hard, '#00a888');
+  assert.equal(edgeTone('external').hard, '#d28e05');
   assert.match(edgeChipClass('ingress'), /text-geek-400/);
+});
+
+test('slice presets, direction shares, sampled timeline and focus stay deterministic', () => {
+  assert.deepEqual(trafficSlicePresets(90000, [1000, 5000, 15000, 30000, 60000, 90000], 1000), [
+    1000, 5000, 15000, 30000, 60000, 90000,
+  ]);
+  assert.deepEqual(trafficSlicePresets(0, [], 2500), [2500]);
+  assert.deepEqual(trafficSlicePresets(5000, [1000, 15000], 1000), [1000, 5000]);
+  const shares = buildDirectionShares({ ingress_bytes: 60, egress_bytes: 20, internal_bytes: 20 });
+  assert.deepEqual(
+    shares.map((item) => [item.direction, item.ratio]),
+    [
+      ['ingress', 0.6],
+      ['egress', 0.2],
+      ['internal', 0.2],
+      ['external', 0],
+    ]
+  );
+  const timeline = [
+    { timestamp_ms: 0, bytes: 100, packets: 1, connections: 1, ingress_bytes: 100 },
+    { timestamp_ms: 1000, bytes: 50, packets: 2, connections: 2, egress_bytes: 50 },
+    { timestamp_ms: 2000, bytes: 20, packets: 1, connections: 1, internal_bytes: 20 },
+    { timestamp_ms: 3000, bytes: 10, packets: 1, connections: 1, external_bytes: 10 },
+  ];
+  const samples = sampleTimeline(timeline, 1000, 2);
+  assert.equal(samples.length, 2);
+  assert.deepEqual(samples[0], {
+    startMs: 0,
+    endMs: 2000,
+    bytes: 150,
+    packets: 3,
+    connections: 3,
+    ingress_bytes: 100,
+    egress_bytes: 50,
+    internal_bytes: 0,
+    external_bytes: 0,
+  });
+  assert.deepEqual(samples[1].startMs, 2000);
+  assert.deepEqual(samples[1].endMs, 4000);
+  assert.deepEqual(timelineSampleParts(samples[0]), [
+    { direction: 'ingress', value: 100 },
+    { direction: 'egress', value: 50 },
+  ]);
+  assert.deepEqual(sampleTimeline([], 1000), []);
+  assert.equal(buildTrafficFocus([], '', ''), null);
+  const edges = [
+    { id: 'ab', source: 'a', target: 'b' },
+    { id: 'bc', source: 'b', target: 'c' },
+    { id: 'cd', source: 'c', target: 'd' },
+  ];
+  const nodeFocus = buildTrafficFocus(edges, 'b', '');
+  assert.deepEqual([...nodeFocus.nodeIds].sort(), ['a', 'b', 'c']);
+  assert.deepEqual([...nodeFocus.edgeIds].sort(), ['ab', 'bc']);
+  const edgeFocus = buildTrafficFocus(edges, 'b', 'cd');
+  assert.deepEqual([...edgeFocus.nodeIds].sort(), ['c', 'd']);
+  assert.deepEqual([...edgeFocus.edgeIds], ['cd']);
+  assert.deepEqual([...buildTrafficFocus(edges, 'z', '').nodeIds], ['z']);
 });
 
 test('edge labels prioritize selection and bound fallback when collisions fill the canvas', () => {

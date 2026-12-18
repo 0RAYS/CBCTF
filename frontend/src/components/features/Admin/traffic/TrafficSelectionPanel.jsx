@@ -3,27 +3,40 @@ import { Card, Chip } from '@/components/common';
 import {
   edgeChipClass,
   ellipsis,
+  formatProcessGeo,
   formatProcessLabel,
 } from '@/components/features/Admin/traffic/trafficPresentation.js';
 import { formatBytes } from '@/utils/format';
 
-function ProcessList({ processes }) {
+function ProcessList({ processes, limit = 4 }) {
   const { t } = useTranslation();
   if (!processes?.length) return null;
   return (
-    <div className="mt-3 rounded-lg border border-neutral-700 bg-black/20 px-2 py-2">
+    <div className="mt-3 rounded-lg border border-neutral-700 bg-black/20 px-2.5 py-2">
       <div className="text-xs text-neutral-500">{t('admin.contests.trafficGraph.panel.processes')}</div>
-      <div className="mt-2 grid gap-1.5">
-        {processes.slice(0, 3).map((process, index) => (
-          <div
-            key={`${formatProcessLabel(process)}-${index}`}
-            className="flex items-center justify-between gap-2 text-xs font-mono"
-          >
-            <span className="min-w-0 truncate text-neutral-100">{formatProcessLabel(process) || '--'}</span>
-            <span className="shrink-0 text-geek-400">{formatBytes(process.bytes, 1)}</span>
-          </div>
-        ))}
+      <div className="mt-2 grid gap-2">
+        {processes.slice(0, limit).map((process, index) => {
+          const geo = formatProcessGeo(process);
+          return (
+            <div key={`${formatProcessLabel(process)}-${index}`} className="grid gap-0.5 text-xs font-mono">
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-neutral-100">{formatProcessLabel(process) || '--'}</span>
+                <span className="shrink-0 tabular-nums text-neutral-300">{formatBytes(process.bytes, 1)}</span>
+              </div>
+              {geo ? <div className="truncate text-[11px] text-neutral-500">{geo}</div> : null}
+            </div>
+          );
+        })}
       </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
+      <div className="truncate text-[11px] text-neutral-500">{label}</div>
+      <div className="mt-0.5 truncate font-mono text-xs text-neutral-100">{value}</div>
     </div>
   );
 }
@@ -39,7 +52,7 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
               <div className="text-xs font-mono text-neutral-300">
                 {t('admin.contests.trafficGraph.panel.selectedFlow')}
               </div>
-              <div className="mt-1 truncate text-xs text-neutral-500">
+              <div className="mt-1 truncate font-mono text-xs text-neutral-400">
                 {selectedEdge
                   ? `${selectedEdge.source} -> ${selectedEdge.target}`
                   : t('admin.contests.trafficGraph.panel.selectedFlowHint')}
@@ -56,22 +69,39 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
           </div>
           {selectedEdge ? (
             <>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-mono">
-                <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.edgeBytes')}</div>
-                  <div className="mt-1 text-geek-400">{formatBytes(selectedEdge.bytes, 1)}</div>
+              {selectedEdge.source_service || selectedEdge.target_service ? (
+                <div className="mt-1.5 truncate text-[11px] text-neutral-500">
+                  {[selectedEdge.source_service, selectedEdge.target_service].filter(Boolean).join(' -> ')}
                 </div>
-                <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.edgePackets')}</div>
-                  <div className="mt-1 text-neutral-100">{selectedEdge.packets || 0}</div>
-                </div>
-                <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.protocol')}</div>
-                  <div className="mt-1 truncate text-neutral-100">
-                    {selectedEdge.dominant_proto || selectedEdge.dominant_app || '--'}
-                  </div>
-                </div>
+              ) : null}
+              <div className="mt-3 grid grid-cols-4 gap-1.5">
+                <Stat
+                  label={t('admin.contests.trafficGraph.panel.edgeBytes')}
+                  value={formatBytes(selectedEdge.bytes, 1)}
+                />
+                <Stat label={t('admin.contests.trafficGraph.panel.edgePackets')} value={selectedEdge.packets || 0} />
+                <Stat
+                  label={t('admin.contests.trafficGraph.panel.connections')}
+                  value={selectedEdge.connections || 0}
+                />
+                <Stat
+                  label={t('admin.contests.trafficGraph.panel.protocol')}
+                  value={selectedEdge.dominant_proto || selectedEdge.dominant_app || '--'}
+                />
               </div>
+              {(selectedEdge.protocols || []).length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(selectedEdge.protocols || []).slice(0, 5).map((protocol) => (
+                    <Chip
+                      key={protocol}
+                      label={protocol}
+                      variant="tag"
+                      size="sm"
+                      colorClass="border-neutral-600 bg-black/20 text-neutral-300"
+                    />
+                  ))}
+                </div>
+              ) : null}
               <ProcessList processes={selectedEdge.processes} />
             </>
           ) : null}
@@ -83,8 +113,11 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
           {selectedNode ? (
             <>
               <div className="mt-1 truncate text-xs text-white">{selectedNode.label || selectedNode.ip}</div>
-              <div className="mt-1 truncate text-xs text-neutral-500">
+              <div className="mt-1 truncate text-[11px] text-neutral-500">
                 {selectedNode.service ? `${selectedNode.service} / ${selectedNode.ip}` : selectedNode.ip}
+                {selectedNode.zone
+                  ? ` · ${t(`admin.contests.trafficGraph.nodeZone.${selectedNode.zone}`, { defaultValue: selectedNode.zone })}`
+                  : ''}
               </div>
               {(selectedNode.services || []).length > 1 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -94,26 +127,25 @@ export default function TrafficSelectionPanel({ selectedEdge, selectedNode }) {
                       label={ellipsis(service, 18)}
                       variant="tag"
                       size="sm"
-                      colorClass="border-geek-400/30 bg-geek-400/10 text-geek-400"
+                      colorClass="border-neutral-600 bg-black/20 text-neutral-300"
                     />
                   ))}
                 </div>
               ) : null}
-              <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-mono">
-                <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.nodeTraffic')}</div>
-                  <div className="mt-1 text-geek-400">{formatBytes(selectedNode.bytes, 1)}</div>
-                </div>
-                <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.nodeConnections')}</div>
-                  <div className="mt-1 text-neutral-100">{selectedNode.connections || 0}</div>
-                </div>
-                <div className="rounded-lg border border-neutral-700 bg-black/20 px-2 py-1.5">
-                  <div className="text-neutral-500">{t('admin.contests.trafficGraph.panel.protocol')}</div>
-                  <div className="mt-1 truncate text-neutral-100">
-                    {(selectedNode.protocols || []).slice(0, 2).join(' / ') || '--'}
-                  </div>
-                </div>
+              <div className="mt-3 grid grid-cols-4 gap-1.5">
+                <Stat
+                  label={t('admin.contests.trafficGraph.panel.nodeTraffic')}
+                  value={formatBytes(selectedNode.bytes, 1)}
+                />
+                <Stat label={t('admin.contests.trafficGraph.panel.edgePackets')} value={selectedNode.packets || 0} />
+                <Stat
+                  label={t('admin.contests.trafficGraph.panel.nodeConnections')}
+                  value={selectedNode.connections || 0}
+                />
+                <Stat
+                  label={t('admin.contests.trafficGraph.panel.protocol')}
+                  value={(selectedNode.protocols || []).slice(0, 2).join(' / ') || '--'}
+                />
               </div>
               <ProcessList processes={selectedNode.processes} />
             </>

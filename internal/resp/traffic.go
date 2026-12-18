@@ -86,11 +86,41 @@ type TrafficEdgeResp struct {
 }
 
 type TrafficTimelineBucketResp struct {
-	TimestampMs  int64 `json:"timestamp_ms"`
-	Bytes        int64 `json:"bytes"`
-	Packets      int64 `json:"packets"`
-	IngressBytes int64 `json:"ingress_bytes"`
-	EgressBytes  int64 `json:"egress_bytes"`
+	TimestampMs   int64 `json:"timestamp_ms"`
+	Bytes         int64 `json:"bytes"`
+	Packets       int64 `json:"packets"`
+	Connections   int64 `json:"connections"`
+	IngressBytes  int64 `json:"ingress_bytes"`
+	EgressBytes   int64 `json:"egress_bytes"`
+	InternalBytes int64 `json:"internal_bytes"`
+	ExternalBytes int64 `json:"external_bytes"`
+}
+
+type TrafficDistributionResp struct {
+	Name        string `json:"name"`
+	Bytes       int64  `json:"bytes"`
+	Packets     int64  `json:"packets"`
+	Connections int64  `json:"connections"`
+}
+
+type TrafficPortResp struct {
+	Port        string `json:"port"`
+	Protocol    string `json:"protocol"`
+	Direction   string `json:"direction"`
+	Service     string `json:"service,omitempty"`
+	Bytes       int64  `json:"bytes"`
+	Packets     int64  `json:"packets"`
+	Connections int64  `json:"connections"`
+}
+
+type TrafficRegionResp struct {
+	CountryCode string `json:"country_code"`
+	CountryName string `json:"country_name"`
+	ASN         *int64 `json:"asn,omitempty"`
+	ASOrg       string `json:"as_org,omitempty"`
+	Bytes       int64  `json:"bytes"`
+	Packets     int64  `json:"packets"`
+	Connections int64  `json:"connections"`
 }
 
 type TrafficRankingResp struct {
@@ -122,4 +152,8 @@ type TrafficTopologyResp struct {
 	TopTalkers       []TrafficRankingResp        `json:"top_talkers"`
 	TopEdges         []TrafficRankingResp        `json:"top_edges"`
 	IPs              []string                    `json:"ips"`
+	Protocols        []TrafficDistributionResp   `json:"protocols"`
+	Applications     []TrafficDistributionResp   `json:"applications"`
+	Ports            []TrafficPortResp           `json:"ports"`
+	Regions          []TrafficRegionResp         `json:"regions"`
 }

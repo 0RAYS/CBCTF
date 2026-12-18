@@ -63,11 +63,40 @@ type trafficProcessAggregate struct {
 }
 
 type trafficBucketAggregate struct {
-	TimestampMs  int64
-	Bytes        int64
-	Packets      int64
-	IngressBytes int64
-	EgressBytes  int64
+	TimestampMs   int64
+	Bytes         int64
+	Packets       int64
+	IngressBytes  int64
+	EgressBytes   int64
+	InternalBytes int64
+	ExternalBytes int64
+	flows         map[string]bool
+}
+
+type trafficDistributionAggregate struct {
+	Bytes   int64
+	Packets int64
+	flows   map[string]bool
+}
+
+type trafficPortAggregate struct {
+	Port      string
+	Protocol  string
+	Direction string
+	Service   string
+	Bytes     int64
+	Packets   int64
+	flows     map[string]bool
+}
+
+type trafficRegionAggregate struct {
+	CountryCode string
+	CountryName string
+	ASN         *int64
+	ASOrg       string
+	Bytes       int64
+	Packets     int64
+	flows       map[string]bool
 }
 
 type trafficRankingAggregate struct {
@@ -84,6 +113,7 @@ type trafficRankingAggregate struct {
 }
 
 const DefaultTrafficDurationMs int64 = 1000
+const trafficDistributionLimit = 8
 
 func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficForm) (resp.TrafficTopologyResp, model.RetVal) {
 	snapshot, ret := loadTrafficSnapshot(ctx, victim)
@@ -145,6 +175,7 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 	summary.VisibleNodes = len(nodeList)
 	summary.ProcessCount = countTrafficProcesses(windowConnections)
 	summary.TotalConnections = len(allFlows)
+	protocols, applications, ports, regions := buildTrafficDistributions(windowConnections, internalIPs, servicesByIP)
 
 	return resp.TrafficTopologyResp{
 		StartedAt:        connections[0].Time.UTC().Format(time.RFC3339Nano),
@@ -164,14 +195,218 @@ func GetTraffic(ctx context.Context, victim model.Victim, form dto.GetTrafficFor
 			Label:   buildTrafficCenterLabel(victim),
 			Exposed: victim.RemoteAddr(),
 		},
-		Summary:    summary,
-		Nodes:      nodeList,
-		Edges:      edgeList,
-		Timeline:   timeline,
-		TopTalkers: buildTrafficRankingResp(topTalkers, 6),
-		TopEdges:   buildTrafficRankingResp(topEdges, 6),
-		IPs:        ips,
+		Summary:      summary,
+		Nodes:        nodeList,
+		Edges:        edgeList,
+		Timeline:     timeline,
+		TopTalkers:   buildTrafficRankingResp(topTalkers, 6),
+		TopEdges:     buildTrafficRankingResp(topEdges, 6),
+		IPs:          ips,
+		Protocols:    protocols,
+		Applications: applications,
+		Ports:        ports,
+		Regions:      regions,
 	}, model.SuccessRetVal()
+}
+
+// buildTrafficDistributions aggregates transport protocols, application protocols,
+// service ports and GeoIP origins observed in the window.
+func buildTrafficDistributions(
+	connections []traffic.Connection,
+	internalIPs map[string]bool,
+	servicesByIP map[string][]string,
+) ([]resp.TrafficDistributionResp, []resp.TrafficDistributionResp, []resp.TrafficPortResp, []resp.TrafficRegionResp) {
+	protocols := make(map[string]*trafficDistributionAggregate)
+	applications := make(map[string]*trafficDistributionAggregate)
+	ports := make(map[string]*trafficPortAggregate)
+	regions := make(map[string]*trafficRegionAggregate)
+	flowPorts := make(map[string]trafficPortFlow)
+	flowRegion := make(map[string]string)
+	for _, connection := range connections {
+		flow := connection.FlowKey()
+		size := int64(connection.Size)
+		protocol := normalizeTrafficProtocol(connection.Type)
+		if protocol != "Unknown" {
+			addTrafficDistribution(protocols, protocol, flow, size)
+		}
+		application := normalizeTrafficSubtype(connection.Subtype)
+		if application != "Unknown" {
+			addTrafficDistribution(applications, application, flow, size)
+		}
+		if connection.SrcPort != "" || connection.DstPort != "" {
+			meta, seen := flowPorts[flow]
+			if !seen {
+				meta = resolveTrafficPortFlow(connection, internalIPs, servicesByIP)
+				flowPorts[flow] = meta
+			}
+			if meta.Port != "" {
+				key := meta.Protocol + "|" + meta.Direction + "|" + meta.Port + "|" + meta.Service
+				item := ports[key]
+				if item == nil {
+					item = &trafficPortAggregate{Port: meta.Port, Protocol: meta.Protocol, Direction: meta.Direction, Service: meta.Service, flows: make(map[string]bool)}
+					ports[key] = item
+				}
+				item.Bytes += size
+				item.Packets++
+				item.flows[flow] = true
+			}
+		}
+		if process := connection.Process; process != nil && (process.GeoIPCountryCode != "" || process.GeoIPCountryName != "" || process.GeoIPASOrg != "") {
+			key, seen := flowRegion[flow]
+			if !seen {
+				asn := ""
+				if process.GeoIPASN != nil {
+					asn = strconv.FormatInt(*process.GeoIPASN, 10)
+				}
+				key = strings.Join([]string{process.GeoIPCountryCode, process.GeoIPCountryName, asn, process.GeoIPASOrg}, "|")
+				flowRegion[flow] = key
+				region := regions[key]
+				if region == nil {
+					region = &trafficRegionAggregate{CountryCode: process.GeoIPCountryCode, CountryName: process.GeoIPCountryName, ASN: process.GeoIPASN, ASOrg: process.GeoIPASOrg, flows: make(map[string]bool)}
+					regions[key] = region
+				}
+			}
+			region := regions[key]
+			region.Bytes += size
+			region.Packets++
+			region.flows[flow] = true
+		}
+	}
+	return buildTrafficProtocolResp(protocols), buildTrafficProtocolResp(applications), buildTrafficPortResp(ports), buildTrafficRegionResp(regions)
+}
+
+type trafficPortFlow struct {
+	Port      string
+	Protocol  string
+	Direction string
+	Service   string
+}
+
+func resolveTrafficPortFlow(connection traffic.Connection, internalIPs map[string]bool, servicesByIP map[string][]string) trafficPortFlow {
+	port := resolveTrafficServicePort(connection.SrcPort, connection.DstPort)
+	protocol := normalizeTrafficProtocol(connection.Type)
+	if port == "" || protocol == "Unknown" {
+		return trafficPortFlow{}
+	}
+	serverIP, clientIP := connection.DstIP, connection.SrcIP
+	if connection.SrcPort == port && connection.DstPort != port {
+		serverIP, clientIP = connection.SrcIP, connection.DstIP
+	}
+	service := ""
+	if internalIPs[serverIP] {
+		service = dominantTrafficService(servicesByIP[serverIP])
+	}
+	return trafficPortFlow{
+		Port:      port,
+		Protocol:  protocol,
+		Direction: trafficDirection(internalIPs[clientIP], internalIPs[serverIP]),
+		Service:   service,
+	}
+}
+
+// resolveTrafficServicePort treats the lower endpoint port as the listening side,
+// so ephemeral client ports do not fragment the port distribution.
+func resolveTrafficServicePort(srcPort, dstPort string) string {
+	if dstPort == "" {
+		return srcPort
+	}
+	if srcPort == "" {
+		return dstPort
+	}
+	src, srcErr := strconv.Atoi(srcPort)
+	dst, dstErr := strconv.Atoi(dstPort)
+	if srcErr != nil || dstErr != nil {
+		return dstPort
+	}
+	if src < dst {
+		return srcPort
+	}
+	return dstPort
+}
+
+func addTrafficDistribution(stats map[string]*trafficDistributionAggregate, name, flow string, size int64) {
+	item := stats[name]
+	if item == nil {
+		item = &trafficDistributionAggregate{flows: make(map[string]bool)}
+		stats[name] = item
+	}
+	item.Bytes += size
+	item.Packets++
+	item.flows[flow] = true
+}
+
+func buildTrafficProtocolResp(stats map[string]*trafficDistributionAggregate) []resp.TrafficDistributionResp {
+	names := make([]string, 0, len(stats))
+	for name := range stats {
+		names = append(names, name)
+	}
+	slices.SortFunc(names, func(a, b string) int {
+		if stats[a].Bytes != stats[b].Bytes {
+			return cmp.Compare(stats[b].Bytes, stats[a].Bytes)
+		}
+		return cmp.Compare(a, b)
+	})
+	if len(names) > trafficDistributionLimit {
+		names = names[:trafficDistributionLimit]
+	}
+	result := make([]resp.TrafficDistributionResp, 0, len(names))
+	for _, name := range names {
+		item := stats[name]
+		result = append(result, resp.TrafficDistributionResp{Name: name, Bytes: item.Bytes, Packets: item.Packets, Connections: int64(len(item.flows))})
+	}
+	return result
+}
+
+func buildTrafficPortResp(stats map[string]*trafficPortAggregate) []resp.TrafficPortResp {
+	items := make([]*trafficPortAggregate, 0, len(stats))
+	for _, item := range stats {
+		items = append(items, item)
+	}
+	slices.SortFunc(items, func(a, b *trafficPortAggregate) int {
+		if a.Bytes != b.Bytes {
+			return cmp.Compare(b.Bytes, a.Bytes)
+		}
+		if a.Port != b.Port {
+			return cmp.Compare(a.Port, b.Port)
+		}
+		return cmp.Compare(a.Protocol+"|"+a.Direction+"|"+a.Service, b.Protocol+"|"+b.Direction+"|"+b.Service)
+	})
+	if len(items) > trafficDistributionLimit {
+		items = items[:trafficDistributionLimit]
+	}
+	result := make([]resp.TrafficPortResp, 0, len(items))
+	for _, item := range items {
+		result = append(result, resp.TrafficPortResp{
+			Port: item.Port, Protocol: item.Protocol, Direction: item.Direction, Service: item.Service,
+			Bytes: item.Bytes, Packets: item.Packets, Connections: int64(len(item.flows)),
+		})
+	}
+	return result
+}
+
+func buildTrafficRegionResp(stats map[string]*trafficRegionAggregate) []resp.TrafficRegionResp {
+	keys := make([]string, 0, len(stats))
+	for key := range stats {
+		keys = append(keys, key)
+	}
+	slices.SortFunc(keys, func(a, b string) int {
+		if stats[a].Bytes != stats[b].Bytes {
+			return cmp.Compare(stats[b].Bytes, stats[a].Bytes)
+		}
+		return cmp.Compare(a, b)
+	})
+	if len(keys) > trafficDistributionLimit {
+		keys = keys[:trafficDistributionLimit]
+	}
+	result := make([]resp.TrafficRegionResp, 0, len(keys))
+	for _, key := range keys {
+		item := stats[key]
+		result = append(result, resp.TrafficRegionResp{
+			CountryCode: item.CountryCode, CountryName: item.CountryName, ASN: item.ASN, ASOrg: item.ASOrg,
+			Bytes: item.Bytes, Packets: item.Packets, Connections: int64(len(item.flows)),
+		})
+	}
+	return result
 }
 
 // aggregateTrafficConnections 把窗口内的连接汇总进节点、边与流量统计。
@@ -404,11 +639,14 @@ func buildTrafficTimeline(buckets map[int64]*trafficBucketAggregate) []resp.Traf
 	for _, timestampMs := range timestamps {
 		bucket := buckets[timestampMs]
 		timeline = append(timeline, resp.TrafficTimelineBucketResp{
-			TimestampMs:  bucket.TimestampMs,
-			Bytes:        bucket.Bytes,
-			Packets:      bucket.Packets,
-			IngressBytes: bucket.IngressBytes,
-			EgressBytes:  bucket.EgressBytes,
+			TimestampMs:   bucket.TimestampMs,
+			Bytes:         bucket.Bytes,
+			Packets:       bucket.Packets,
+			Connections:   int64(len(bucket.flows)),
+			IngressBytes:  bucket.IngressBytes,
+			EgressBytes:   bucket.EgressBytes,
+			InternalBytes: bucket.InternalBytes,
+			ExternalBytes: bucket.ExternalBytes,
 		})
 	}
 	return timeline
@@ -456,12 +694,16 @@ func emptyTrafficTopology(victim model.Victim, form dto.GetTrafficForm) resp.Tra
 			Label:   buildTrafficCenterLabel(victim),
 			Exposed: victim.RemoteAddr(),
 		},
-		Summary:    resp.TrafficSummaryResp{InternalNodes: len(nodes), VisibleNodes: len(nodes)},
-		Nodes:      nodes,
-		Edges:      make([]resp.TrafficEdgeResp, 0),
-		Timeline:   make([]resp.TrafficTimelineBucketResp, 0),
-		TopTalkers: make([]resp.TrafficRankingResp, 0),
-		TopEdges:   make([]resp.TrafficRankingResp, 0),
+		Summary:      resp.TrafficSummaryResp{InternalNodes: len(nodes), VisibleNodes: len(nodes)},
+		Nodes:        nodes,
+		Edges:        make([]resp.TrafficEdgeResp, 0),
+		Timeline:     make([]resp.TrafficTimelineBucketResp, 0),
+		TopTalkers:   make([]resp.TrafficRankingResp, 0),
+		TopEdges:     make([]resp.TrafficRankingResp, 0),
+		Protocols:    make([]resp.TrafficDistributionResp, 0),
+		Applications: make([]resp.TrafficDistributionResp, 0),
+		Ports:        make([]resp.TrafficPortResp, 0),
+		Regions:      make([]resp.TrafficRegionResp, 0),
 	}
 }
 
@@ -511,11 +753,12 @@ func buildTrafficTimelineBuckets(
 		bucketStart := (timestampMs / bucketSizeMs) * bucketSizeMs
 		bucket := buckets[bucketStart]
 		if bucket == nil {
-			bucket = &trafficBucketAggregate{TimestampMs: bucketStart}
+			bucket = &trafficBucketAggregate{TimestampMs: bucketStart, flows: make(map[string]bool)}
 			buckets[bucketStart] = bucket
 		}
 		bucket.Bytes += packetBytes
 		bucket.Packets++
+		bucket.flows[connection.FlowKey()] = true
 
 		srcInternal := internalIPs[connection.SrcIP]
 		dstInternal := internalIPs[connection.DstIP]
@@ -524,6 +767,10 @@ func buildTrafficTimelineBuckets(
 			bucket.IngressBytes += packetBytes
 		case "egress":
 			bucket.EgressBytes += packetBytes
+		case "internal":
+			bucket.InternalBytes += packetBytes
+		default:
+			bucket.ExternalBytes += packetBytes
 		}
 	}
 	return buckets

@@ -3,6 +3,16 @@ import { formatBytes } from '@/utils/format.js';
 export const DEFAULT_SLICE_MS = 1000;
 export const MIN_SLICE_MS = 1;
 export const INPUT_STEP_MS = 100;
+export const PLAYBACK_SPEEDS = [0.5, 1, 2, 4];
+export const TRAFFIC_DIRECTION_ORDER = ['ingress', 'egress', 'internal', 'external'];
+export const SERIES_ACCENT = '#597ef7';
+
+const DIRECTION_TONES = {
+  ingress: { color: '#597ef7', hard: '#597ef7', soft: 'rgba(89,126,247,0.34)' },
+  egress: { color: '#e76624', hard: '#e76624', soft: 'rgba(231,102,36,0.34)' },
+  internal: { color: '#00a888', hard: '#00a888', soft: 'rgba(0,168,136,0.34)' },
+  external: { color: '#d28e05', hard: '#d28e05', soft: 'rgba(210,142,5,0.34)' },
+};
 
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -42,16 +52,15 @@ export const resolveVisibleInlineItems = (items, containerWidth) => {
   return { visibleItems: items.slice(0, visibleCount), hiddenItems: items.slice(visibleCount) };
 };
 
-export const edgeTone = (direction) => {
-  if (direction === 'ingress') return { hard: '#597ef7', soft: 'rgba(89,126,247,0.24)' };
-  if (direction === 'egress') return { hard: '#a3a3a3', soft: 'rgba(163,163,163,0.18)' };
-  return { hard: '#737373', soft: 'rgba(115,115,115,0.18)' };
-};
+export const edgeTone = (direction) => DIRECTION_TONES[direction] || DIRECTION_TONES.internal;
+
+export const directionColor = (direction) => edgeTone(direction).color;
 
 export const edgeChipClass = (direction) => {
   if (direction === 'ingress') return 'border-geek-400/30 bg-geek-400/10 text-geek-400';
-  if (direction === 'egress') return 'border-neutral-400/30 bg-neutral-400/10 text-neutral-300';
-  return 'border-neutral-500/30 bg-neutral-500/10 text-neutral-300';
+  if (direction === 'egress') return 'border-orange-400/30 bg-orange-400/10 text-orange-300';
+  if (direction === 'external') return 'border-amber-400/30 bg-amber-400/10 text-amber-300';
+  return 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300';
 };
 
 export const buildCompactNodeLabel = (node) => {
@@ -69,6 +78,18 @@ export const formatProcessLabel = (process) => {
   return '';
 };
 
+export const formatProcessGeo = (process) => {
+  if (!process) return '';
+  const parts = [];
+  if (process.geoip_city && process.geoip_country_code)
+    parts.push(`${process.geoip_city}, ${process.geoip_country_code}`);
+  else if (process.geoip_country_name) parts.push(process.geoip_country_name);
+  else if (process.geoip_country_code) parts.push(process.geoip_country_code);
+  if (process.geoip_as_org) parts.push(process.geoip_as_org);
+  else if (process.geoip_asn) parts.push(`AS${process.geoip_asn}`);
+  return parts.join(' · ');
+};
+
 export const buildCompactNodeMeta = (node, formatConnections = (count) => `${count} conn`) => {
   const process = node.dominant_process || formatProcessLabel((node.processes || [])[0]);
   if (process) return ellipsis(process, 22);
@@ -77,6 +98,91 @@ export const buildCompactNodeMeta = (node, formatConnections = (count) => `${cou
 };
 
 export const sanitizeSlice = (value) => Math.max(MIN_SLICE_MS, Math.round(Number(value) || 0));
+
+export const trafficSlicePresets = (totalDuration, availableSlices = [], currentSlice = DEFAULT_SLICE_MS) => {
+  const values = new Set();
+  for (const candidate of availableSlices || []) {
+    const value = Math.round(Number(candidate) || 0);
+    if (value > 0 && (!totalDuration || value <= totalDuration)) values.add(value);
+  }
+  if (currentSlice > 0) values.add(Math.round(currentSlice));
+  if (totalDuration > 0) values.add(totalDuration);
+  if (!values.size) values.add(DEFAULT_SLICE_MS);
+  return [...values].sort((a, b) => a - b);
+};
+
+export const buildDirectionShares = (summary = {}) => {
+  const values = {
+    ingress: summary.ingress_bytes || 0,
+    egress: summary.egress_bytes || 0,
+    internal: summary.internal_bytes || 0,
+    external: summary.external_bytes || 0,
+  };
+  const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+  return TRAFFIC_DIRECTION_ORDER.map((direction) => ({
+    direction,
+    bytes: values[direction],
+    ratio: total > 0 ? values[direction] / total : 0,
+  }));
+};
+
+export const sampleTimeline = (timeline, bucketMs = 1000, maxBars = 120) => {
+  if (!timeline?.length) return [];
+  const step = bucketMs > 0 ? bucketMs : 1000;
+  const groupSize = Math.max(1, Math.ceil(timeline.length / Math.max(1, maxBars)));
+  const samples = [];
+  for (let index = 0; index < timeline.length; index += groupSize) {
+    const group = timeline.slice(index, index + groupSize);
+    const sample = {
+      startMs: group[0].timestamp_ms,
+      endMs: group[group.length - 1].timestamp_ms + step,
+      bytes: 0,
+      packets: 0,
+      connections: 0,
+      ingress_bytes: 0,
+      egress_bytes: 0,
+      internal_bytes: 0,
+      external_bytes: 0,
+    };
+    for (const bucket of group) {
+      sample.bytes += bucket.bytes || 0;
+      sample.packets += bucket.packets || 0;
+      sample.connections += bucket.connections || 0;
+      sample.ingress_bytes += bucket.ingress_bytes || 0;
+      sample.egress_bytes += bucket.egress_bytes || 0;
+      sample.internal_bytes += bucket.internal_bytes || 0;
+      sample.external_bytes += bucket.external_bytes || 0;
+    }
+    samples.push(sample);
+  }
+  return samples;
+};
+
+export const timelineSampleParts = (sample) =>
+  TRAFFIC_DIRECTION_ORDER.map((direction) => ({
+    direction,
+    value: sample[`${direction}_bytes`] || 0,
+  })).filter((part) => part.value > 0);
+
+export function buildTrafficFocus(edges, focusNodeId, focusEdgeId) {
+  if (focusEdgeId) {
+    const edge = edges.find((item) => item.id === focusEdgeId);
+    if (edge) return { nodeIds: new Set([edge.source, edge.target]), edgeIds: new Set([edge.id]) };
+  }
+  if (focusNodeId) {
+    const nodeIds = new Set([focusNodeId]);
+    const edgeIds = new Set();
+    for (const edge of edges) {
+      if (edge.source === focusNodeId || edge.target === focusNodeId) {
+        edgeIds.add(edge.id);
+        nodeIds.add(edge.source);
+        nodeIds.add(edge.target);
+      }
+    }
+    return { nodeIds, edgeIds };
+  }
+  return null;
+}
 
 export function filterTraffic(topology, universeNodes, protocolFilter) {
   const rawNodes = topology?.nodes || [];

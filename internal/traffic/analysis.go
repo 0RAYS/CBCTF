@@ -190,6 +190,12 @@ func AnalyzeDir(ctx context.Context, path string, options AnalysisOptions) (Anal
 	slices.SortStableFunc(a.report.Flags, func(x, y FlagFinding) int {
 		return x.Evidence.Time.Compare(y.Evidence.Time)
 	})
+	slices.SortStableFunc(a.report.HTTP, func(x, y HTTPRecord) int {
+		return x.Evidence.Time.Compare(y.Evidence.Time)
+	})
+	slices.SortStableFunc(a.report.DNS, func(x, y DNSRecord) int {
+		return x.Evidence.Time.Compare(y.Evidence.Time)
+	})
 	slices.Sort(a.report.Warnings)
 	return a.report, nil
 }

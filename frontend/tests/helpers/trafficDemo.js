@@ -130,12 +130,18 @@ export const createDemoTopology = (shift = 0, duration = DEFAULT_SLICE_MS, id = 
   const timeline = Array.from({ length: 90 }).map((_, index) => {
     const timestampMs = index * 1000;
     const bytes = Math.round(16000 + Math.abs(Math.sin((index + seed) * 0.31)) * 54000 + ((index + seed) % 7) * 2100);
+    const ingress = Math.round(bytes * 0.54);
+    const egress = Math.round(bytes * 0.35);
+    const internal = Math.round(bytes * 0.08);
     return {
       timestamp_ms: timestampMs,
       bytes,
       packets: 7 + ((index + seed) % 11),
-      ingress_bytes: Math.round(bytes * 0.54),
-      egress_bytes: Math.round(bytes * 0.35),
+      connections: 2 + ((index + seed) % 3),
+      ingress_bytes: ingress,
+      egress_bytes: egress,
+      internal_bytes: internal,
+      external_bytes: Math.max(0, bytes - ingress - egress - internal),
     };
   });
   return {
@@ -151,15 +157,36 @@ export const createDemoTopology = (shift = 0, duration = DEFAULT_SLICE_MS, id = 
     center: { label: `Victim #${id}`, ips: ['10.10.0.10', '10.10.0.11'], exposed: ['tcp://43.155.12.20:24001'] },
     summary: {
       total_bytes: 690000 + seed * 18000,
+      total_packets: 115,
+      total_connections: 115,
       ingress_bytes: 349000,
       egress_bytes: 256000,
       internal_bytes: 82000,
+      external_bytes: 3000,
       visible_edges: 5,
       visible_nodes: 6,
+      process_count: 4,
     },
     nodes,
     edges,
     timeline,
+    protocols: [
+      { name: 'TCP', bytes: 512000, packets: 82, connections: 74 },
+      { name: 'UDP', bytes: 178000, packets: 33, connections: 41 },
+    ],
+    applications: [
+      { name: 'HTTP', bytes: 420000, packets: 64, connections: 44 },
+      { name: 'DNS', bytes: 178000, packets: 33, connections: 41 },
+      { name: 'HTTPS', bytes: 92000, packets: 18, connections: 30 },
+    ],
+    ports: [
+      { port: '80', protocol: 'TCP', direction: 'ingress', service: 'web', bytes: 202000, packets: 98, connections: 31 },
+      { port: '53', protocol: 'UDP', direction: 'egress', bytes: 175000, packets: 94, connections: 29 },
+      { port: '443', protocol: 'TCP', direction: 'egress', bytes: 102000, packets: 56, connections: 18 },
+    ],
+    regions: [
+      { country_code: 'US', country_name: 'United States', asn: 13335, as_org: 'Cloudflare', bytes: 175000, packets: 94, connections: 29 },
+    ],
     top_talkers: nodes
       .filter((node) => node.kind === 'peer')
       .sort((a, b) => b.bytes - a.bytes)
