@@ -25,9 +25,9 @@ import { formatBytes } from '@/utils/format';
 const TOPOLOGY_CANVAS_HEIGHT = 'clamp(420px, calc(100vh - 280px), 720px)';
 const NODE_ZONE_COLORS = {
   victim: '#597ef7',
-  private: '#00a888',
-  external: '#d28e05',
-  loopback: '#8a8a8a',
+  private: '#b3b3b3',
+  external: '#8a8a8a',
+  loopback: '#6f6f6f',
 };
 
 function NodeGlyph({ zone }) {

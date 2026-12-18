@@ -7,11 +7,13 @@ export const PLAYBACK_SPEEDS = [0.5, 1, 2, 4];
 export const TRAFFIC_DIRECTION_ORDER = ['ingress', 'egress', 'internal', 'external'];
 export const SERIES_ACCENT = '#597ef7';
 
+// Direction tones stay in the platform's blue/neutral palette: the accent marks
+// ingress traffic and neutral steps separate the remaining directions.
 const DIRECTION_TONES = {
   ingress: { color: '#597ef7', hard: '#597ef7', soft: 'rgba(89,126,247,0.34)' },
-  egress: { color: '#e76624', hard: '#e76624', soft: 'rgba(231,102,36,0.34)' },
-  internal: { color: '#00a888', hard: '#00a888', soft: 'rgba(0,168,136,0.34)' },
-  external: { color: '#d28e05', hard: '#d28e05', soft: 'rgba(210,142,5,0.34)' },
+  egress: { color: '#c2c2c2', hard: '#c2c2c2', soft: 'rgba(194,194,194,0.32)' },
+  internal: { color: '#8a8a8a', hard: '#8a8a8a', soft: 'rgba(138,138,138,0.38)' },
+  external: { color: '#5e5e5e', hard: '#5e5e5e', soft: 'rgba(94,94,94,0.48)' },
 };
 
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
@@ -57,10 +59,10 @@ export const edgeTone = (direction) => DIRECTION_TONES[direction] || DIRECTION_T
 export const directionColor = (direction) => edgeTone(direction).color;
 
 export const edgeChipClass = (direction) => {
-  if (direction === 'ingress') return 'border-geek-400/30 bg-geek-400/10 text-geek-400';
-  if (direction === 'egress') return 'border-orange-400/30 bg-orange-400/10 text-orange-300';
-  if (direction === 'external') return 'border-amber-400/30 bg-amber-400/10 text-amber-300';
-  return 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300';
+  if (direction === 'ingress') return 'border-geek-400/30 bg-geek-400/10 text-geek-300';
+  if (direction === 'egress') return 'border-neutral-300/30 bg-neutral-300/10 text-neutral-200';
+  if (direction === 'external') return 'border-neutral-500/40 bg-neutral-500/15 text-neutral-300';
+  return 'border-neutral-400/40 bg-neutral-400/10 text-neutral-300';
 };
 
 export const buildCompactNodeLabel = (node) => {

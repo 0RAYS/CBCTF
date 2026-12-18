@@ -230,10 +230,11 @@ test('curves preserve direction, traffic order and missing-endpoint handling', (
     ['edge-e', 'edge-d', 'edge-b', 'edge-c', 'edge-a']
   );
   assert.ok(sorted.every((line) => !line.path.includes('NaN')));
-  assert.equal(edgeTone('egress').hard, '#e76624');
-  assert.equal(edgeTone('internal').hard, '#00a888');
-  assert.equal(edgeTone('external').hard, '#d28e05');
-  assert.match(edgeChipClass('ingress'), /text-geek-400/);
+  assert.equal(edgeTone('egress').hard, '#c2c2c2');
+  assert.equal(edgeTone('internal').hard, '#8a8a8a');
+  assert.equal(edgeTone('external').hard, '#5e5e5e');
+  assert.match(edgeChipClass('ingress'), /text-geek-300/);
+  assert.match(edgeChipClass('egress'), /border-neutral-300/);
 });
 
 test('slice presets, direction shares, sampled timeline and focus stay deterministic', () => {
